@@ -27,8 +27,9 @@ export function StickyNavbar() {
   const language = useLandingStore((s) => s.language);
   const setLanguage = useLandingStore((s) => s.setLanguage);
   const setShowAssetGuide = useLandingStore((s) => s.setShowAssetGuide);
-  const openLaunchModal = useLandingStore((s) => s.openLaunchModal);
+  const setActiveView = useLandingStore((s) => s.setActiveView);
   const t = translations[language];
+  const isAz = language === 'az';
 
   return (
     <header className="sticky-navbar">
@@ -84,10 +85,10 @@ export function StickyNavbar() {
           <button
             type="button"
             className="enter-world-cta"
-            onClick={() => openLaunchModal()}
+            onClick={() => setActiveView('table1-seat')}
           >
             <Play size={14} />
-            <span>{t.nav.enterBtn}</span>
+            <span>{isAz ? '1-ci Stolda Otur' : 'Sit at Table 01'}</span>
           </button>
         </div>
       </div>
@@ -103,7 +104,7 @@ export function HeroTavernSection() {
   const setHoveredMode = useLandingStore((s) => s.setHoveredMode);
   const tablePlayStyle = useLandingStore((s) => s.tablePlayStyle);
   const setTablePlayStyle = useLandingStore((s) => s.setTablePlayStyle);
-  const openLaunchModal = useLandingStore((s) => s.openLaunchModal);
+  const setActiveView = useLandingStore((s) => s.setActiveView);
 
   const t = translations[language];
   const isAz = language === 'az';
@@ -214,10 +215,10 @@ export function HeroTavernSection() {
             <button
               type="button"
               className="action-btn-gold"
-              onClick={() => openLaunchModal(selectedMode ?? 'story-cards')}
+              onClick={() => setActiveView('table1-seat')}
             >
               <Play size={15} />
-              <span>{isAz ? 'Hazır Dünyanı Sına' : 'Enter Ready-Made World'}</span>
+              <span>{isAz ? '1-ci Stolda Otur & Engine Test Et' : 'Sit at Table 01 & Test Engine'}</span>
             </button>
             <a href="#cards-sheet" className="hero-scroll-btn">
               <ArrowDown size={15} />

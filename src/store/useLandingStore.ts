@@ -4,6 +4,7 @@ export type Language = 'en' | 'az';
 export type GameModeId = 'story-cards' | 'figurine-map' | 'living-world';
 export type TablePlayStyle = 'cards' | 'cardless-sheet';
 export type ProgressionMode = 'level-tree' | 'sequence';
+export type AppWorkspaceView = 'landing' | 'table1-seat';
 
 export interface ModularMechanicsState {
   hpEnabled: boolean;
@@ -15,6 +16,7 @@ export interface ModularMechanicsState {
 }
 
 interface LandingState {
+  activeView: AppWorkspaceView;
   language: Language;
   selectedMode: GameModeId | null;
   hoveredMode: GameModeId | null;
@@ -24,6 +26,7 @@ interface LandingState {
   launchRole: 'dm' | 'player';
   launchMode: GameModeId;
   mechanics: ModularMechanicsState;
+  setActiveView: (view: AppWorkspaceView) => void;
   setLanguage: (lang: Language) => void;
   selectMode: (mode: GameModeId | null) => void;
   toggleMode: (mode: GameModeId) => void;
@@ -40,6 +43,7 @@ interface LandingState {
 }
 
 export const useLandingStore = create<LandingState>((set) => ({
+  activeView: 'landing',
   language: 'en',
   selectedMode: null,
   hoveredMode: null,
@@ -56,6 +60,7 @@ export const useLandingStore = create<LandingState>((set) => ({
     progression: 'sequence',
     customDieSides: 20,
   },
+  setActiveView: (activeView) => set({ activeView }),
   setLanguage: (language) => set({ language }),
   selectMode: (selectedMode) => set({ selectedMode }),
   toggleMode: (mode) =>

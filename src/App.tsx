@@ -5,13 +5,20 @@ import { MeshyForgeSection } from './components/MeshyForgeSection';
 import { DmDirectorSection } from './components/DmDirectorSection';
 import { MeshyAssetModal } from './components/MeshyAssetModal';
 import { LaunchWorldModal } from './components/LaunchWorldModal';
+import { TableOneWorkspace } from './components/TableOneWorkspace';
 import { useLandingStore } from './store/useLandingStore';
 
 export function App() {
+  const activeView = useLandingStore((s) => s.activeView);
   const language = useLandingStore((s) => s.language);
   const setLanguage = useLandingStore((s) => s.setLanguage);
+  const setActiveView = useLandingStore((s) => s.setActiveView);
   const openLaunchModal = useLandingStore((s) => s.openLaunchModal);
   const isAz = language === 'az';
+
+  if (activeView === 'table1-seat') {
+    return <TableOneWorkspace />;
+  }
 
   return (
     <div id="top" className="page-shell">
@@ -56,10 +63,10 @@ export function App() {
             <button
               type="button"
               className="action-btn-gold large"
-              onClick={() => openLaunchModal()}
+              onClick={() => setActiveView('table1-seat')}
             >
               <Play size={17} />
-              <span>{isAz ? 'Hazır Dünyanı Aç' : 'Launch Ready World'}</span>
+              <span>{isAz ? '1-ci Stolda Otur (Canlı Test)' : 'Sit at Table 01 (Live Engine)'}</span>
             </button>
           </div>
         </section>

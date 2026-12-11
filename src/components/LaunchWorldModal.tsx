@@ -11,6 +11,7 @@ export function LaunchWorldModal() {
   const launchMode = useLandingStore((s) => s.launchMode);
   const setLaunchMode = useLandingStore((s) => s.setLaunchMode);
   const selectMode = useLandingStore((s) => s.selectMode);
+  const setActiveView = useLandingStore((s) => s.setActiveView);
   const mechanics = useLandingStore((s) => s.mechanics);
 
   if (!showLaunchModal) return null;
@@ -20,7 +21,7 @@ export function LaunchWorldModal() {
   const handlePreviewFocus = () => {
     selectMode(launchMode);
     closeLaunchModal();
-    document.getElementById('top')?.scrollIntoView({ behavior: 'smooth' });
+    setActiveView('table1-seat');
   };
 
   return (
