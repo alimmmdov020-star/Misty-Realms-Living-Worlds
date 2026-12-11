@@ -3173,3 +3173,809 @@ a {
   border-color: #fde047;
   transform: scale(1.1);
 }
+
+/* ================= FLOATING ASTRA CAROUSEL DOCK, POPOVERS, CARDS & WIZARD ================= */
+.ws-campaign-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  background: rgba(18, 12, 10, 0.86);
+  backdrop-filter: blur(12px);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.18s ease;
+}
+
+.ws-campaign-pill:hover {
+  border-color: #fbbf24;
+}
+
+.ws-campaign-pill code {
+  font-size: 10.5px;
+  color: var(--cyan-arcane);
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.wiz-trigger-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--gold-light);
+}
+
+.gold-icon {
+  color: var(--gold-primary);
+}
+
+.ws-unspent-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid #fbbf24;
+  background: linear-gradient(135deg, #f59e0b, #b45309);
+  color: #160a03;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Minimal Bottom-Center Floating Astra Carousel Dock */
+.astra-floating-dock {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(16, 11, 9, 0.84);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(245, 158, 11, 0.36);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.68);
+  max-width: 94vw;
+  overflow-x: auto;
+}
+
+.astra-cam-cluster {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.astra-cam-pill {
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.astra-cam-pill.is-active {
+  border-color: rgba(251, 191, 36, 0.65);
+  background: rgba(245, 158, 11, 0.22);
+}
+
+.astra-dock-divider {
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.astra-tools-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.astra-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.astra-dock-btn:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.astra-dock-btn.is-active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(180, 83, 9, 0.42));
+  border-color: #fbbf24;
+  color: #fff9ee;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.22);
+}
+
+/* Compact Translucent Popover Panel (Never blocks table center or companion faces!) */
+.astra-popover-panel {
+  position: absolute;
+  right: 18px;
+  bottom: 72px;
+  width: min(378px, 92vw);
+  max-height: min(52vh, 460px);
+  z-index: 28;
+  border-radius: 16px;
+  background: rgba(17, 12, 10, 0.86);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: popFadeUp 0.2s ease-out;
+}
+
+@keyframes popFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.popover-topbar {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  color: var(--gold-soft);
+}
+
+.popover-close-btn {
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
+  border: none;
+  background: rgba(255, 255, 255, 0.07);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.popover-scroll-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 158, 11, 0.35) transparent;
+}
+
+.popover-inline-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.8px;
+}
+
+.mini-text-link {
+  border: none;
+  background: transparent;
+  color: var(--gold-light);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.compact-subcard {
+  padding: 9px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dark-input.compact {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.ability-tree-canvas.compact {
+  height: 205px;
+}
+
+/* 45-Point Stat Allocator List */
+.point-buy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.point-buy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.pb-label {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.pb-label strong {
+  font-size: 12.5px;
+  color: var(--gold-soft);
+}
+
+.pb-label span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pb-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pb-controls button {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  background: rgba(245, 158, 11, 0.14);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.pb-val {
+  min-width: 34px;
+  text-align: center;
+  font-size: 13.5px;
+}
+
+.pb-val em {
+  font-style: normal;
+  font-size: 10.5px;
+  color: #34d399;
+  margin-left: 3px;
+}
+
+.pb-val small {
+  font-size: 10px;
+  color: #67e8f9;
+  margin-left: 3px;
+}
+
+/* Global <-> Campaign Library Popover */
+.lib-filter-pills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.search-box-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #0f0b09;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.search-box-wrap input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  outline: none;
+}
+
+.library-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lib-item-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lib-item-row img {
+  width: 38px;
+  height: 38px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.lib-item-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lib-tier-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--cyan-arcane);
+}
+
+.lib-item-meta strong {
+  font-size: 11.8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Bottom-Left Playable Enchanted Card Fan & Floating Inspector */
+.ingame-card-fan {
+  position: absolute;
+  left: 20px;
+  bottom: 14px;
+  z-index: 24;
+  display: flex;
+  align-items: flex-end;
+}
+
+.fan-mini-card {
+  position: relative;
+  width: 78px;
+  height: 110px;
+  margin-right: -18px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid rgba(245, 158, 11, 0.55);
+  background: #17100d;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.fan-mini-card:hover,
+.fan-mini-card.is-open {
+  z-index: 5;
+  border-color: #fde047;
+  transform: translateY(-22px) scale(1.08) !important;
+}
+
+.fan-mini-card.is-bound {
+  border-color: #67e8f9;
+}
+
+.fan-mini-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fan-mini-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 35%, rgba(10, 7, 5, 0.94) 100%);
+}
+
+.fan-mini-title {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #fff7e8;
+  text-align: left;
+}
+
+.fan-qty-badge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.8);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fde047;
+}
+
+.fan-bound-dot {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font-size: 11px;
+  color: #67e8f9;
+}
+
+.floating-card-inspector-wrap {
+  position: absolute;
+  left: 20px;
+  bottom: 136px;
+  z-index: 30;
+  width: min(335px, 88vw);
+}
+
+.enchanted-card.compact-ingame {
+  width: 100%;
+  padding: 12px;
+  gap: 8px;
+}
+
+.ecard-art-frame.compact {
+  height: 145px;
+}
+
+.ecard-enchanted-scroll.compact {
+  height: 125px;
+  padding: 8px 9px;
+}
+
+.card-close-mini {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ecard-swap-art-chip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(12, 8, 6, 0.82);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ingame-card-trait-form {
+  display: flex;
+  gap: 5px;
+}
+
+.ingame-card-trait-form input {
+  flex: 1;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 11px;
+}
+
+.ingame-card-trait-form button {
+  width: 28px;
+  border-radius: 8px;
+  border: 1px solid #fbbf24;
+  background: rgba(245, 158, 11, 0.25);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ecard-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+/* 4-Step 3D Campaign Setup Wizard Modal & Intro Curtain */
+.wizard-modal {
+  width: min(670px, 95vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 18px;
+  background: #150f0c;
+  border: 1px solid var(--border-gold-bright);
+  padding: 22px;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.88);
+}
+
+.wizard-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.wizard-header h2 {
+  margin: 5px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.wizard-steps-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 15px 0 18px;
+}
+
+.wiz-step-pill {
+  padding: 8px 6px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.wiz-step-pill.is-active {
+  border-color: #fbbf24;
+  background: rgba(245, 158, 11, 0.22);
+  color: #fff8eb;
+}
+
+.wiz-step-pill.is-done {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #a7f3d0;
+}
+
+.wizard-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wiz-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wiz-radio-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.wiz-radio-card {
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wiz-radio-card.is-selected,
+.wiz-option-row.is-selected {
+  border-color: var(--gold-primary);
+  background: rgba(245, 158, 11, 0.18);
+  color: #fff9ee;
+}
+
+.wiz-stack-options {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.wiz-option-row {
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.2px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stepper-box {
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stepper-box > span {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.stepper-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stepper-controls button {
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.14);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stepper-controls strong {
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--gold-soft);
+}
+
+.stat-toggle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stat-pick-chip {
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.stat-pick-chip.is-on {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.13);
+  color: #d1fae5;
+}
+
+.stat-pick-chip.is-off {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.input-error {
+  border-color: #ef4444 !important;
+}
+
+.error-note {
+  font-size: 11px;
+  color: #f87171;
+}
+
+.wizard-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Campaign Intro Curtain */
+.intro-curtain-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(5, 4, 3, 0.92);
+  backdrop-filter: blur(14px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.intro-curtain-card {
+  width: min(780px, 95vw);
+  border-radius: 20px;
+  overflow: hidden;
+  background: #120c0a;
+  border: 1px solid var(--border-gold-bright);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.9);
+}
+
+.intro-video-player {
+  width: 100%;
+  max-height: 420px;
+  background: #000;
+  display: block;
+}
+
+.intro-cinematic-banner {
+  position: relative;
+  height: 330px;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: flex-end;
+  padding: 28px;
+}
+
+.intro-cinematic-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 7, 5, 0.25) 0%, rgba(10, 7, 5, 0.94) 100%);
+}
+
+.intro-cinematic-text {
+  position: relative;
+  z-index: 2;
+}
+
+.intro-code-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(103, 232, 249, 0.45);
+  font-size: 11px;
+  font-weight: 800;
+  color: #cffafe;
+}
+
+.intro-cinematic-text h1 {
+  margin: 10px 0 6px;
+  font-family: var(--font-display);
+  font-size: 30px;
+}
+
+.intro-cinematic-text p {
+  margin: 0;
+  color: var(--gold-soft);
+  font-size: 13.5px;
+}
+
+.intro-curtain-footer {
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.intro-hint {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}

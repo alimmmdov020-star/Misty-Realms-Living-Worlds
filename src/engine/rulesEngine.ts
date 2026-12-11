@@ -52,6 +52,12 @@ export function collectCharacterModifiers(
       mods.push(...node.modifiers);
     }
   }
+  // Stack modifiers from bound Enchanted Cards & unsealed Relics!
+  for (const card of character.inventoryCards ?? []) {
+    if (card.isBound || (card.type === 'SEALED_ARTIFACT' && card.isUnsealed)) {
+      mods.push(...card.modifiers);
+    }
+  }
   return mods;
 }
 

@@ -4,6 +4,27 @@ export type ProgressionSystem =
   | 'ABILITY_TREE_ONLY'
   | 'NO_LEVEL_SEQUENCE';
 
+export type LevelSystemKind = 'XP_AND_SACRIFICE' | 'MANUAL' | 'NO_LEVEL_SEQUENCE';
+export type StatPointPermission = 'PLAYER_CAN_SPEND' | 'PLAYER_APPROVE_REQUIRED' | 'DM_ONLY';
+export type DicePresentationMode = 'CINEMATIC_TRAY' | 'FAST_TRAYLESS';
+export type LibraryVisibilityTier = 'DRAFT' | 'PERSONAL' | 'GLOBAL';
+
+export interface CampaignIdentityConfig {
+  id: string;
+  name: string;
+  dmName: string;
+  campaignCode: string;
+  startingStage: 'story-cards' | 'figurine-map' | 'living-world';
+  levelSystem: LevelSystemKind;
+  startingStatPoints: number;
+  startingMoney: number;
+  statPointPermission: StatPointPermission;
+  dicePresentation: DicePresentationMode;
+  weaponBondEnabled: boolean;
+  introVideoUrl?: string;
+  introSkipMode: 'ALWAYS' | 'AFTER_FIRST' | 'NEVER';
+}
+
 export interface CampaignMechanicsConfig {
   hpEnabled: boolean;
   diceStatsEnabled: boolean;
@@ -168,6 +189,30 @@ export interface ModularPawnAppearance {
   expression: CharacterExpression;
 }
 
+export interface PlayableCardItem {
+  id: string;
+  sourceTemplateId?: string;
+  campaignId?: string;
+  visibility: LibraryVisibilityTier;
+  type: 'WEAPON' | 'ACTIVE_ABILITY' | 'SEALED_ARTIFACT' | 'PAPER';
+  rarity: 'COMMON' | 'RARE' | 'LEGENDARY' | 'MYTHIC' | 'GRADE_1';
+  title: { en: string; az: string };
+  artUrl: string;
+  levelLabel: { en: string; az: string };
+  price: number;
+  quantity: number;
+  isUnique?: boolean; // Sealed Artifacts never stack!
+  isBound?: boolean;
+  isUnsealed?: boolean;
+  linkedHandItem?: HandItemStyle;
+  linkedDieId?: string;
+  sanityBacklash?: number;
+  modifiers: StatModifier[];
+  traits: { en: string[]; az: string[] };
+  flowingLore: { en: string[]; az: string[] };
+  secretDmNote?: { en: string; az: string };
+}
+
 export interface TabletopCharacter {
   id: string;
   name: string;
@@ -177,15 +222,19 @@ export interface TabletopCharacter {
   maxHp: number;
   sanity: number;
   maxSanity: number;
+  isLosingControl?: boolean;
   digestionProgress: number; // 0..100 for Sequence mode
   sequenceRank: number; // 9 down to 0
   level: number;
+  unspentStatPoints: number;
+  pendingStatAllocations: Record<string, number>;
   abilityPoints: number;
   currency: number;
   baseDiceStats: Record<string, number>;
   allocatedDiceStats: Record<string, number>;
   basePhysicalStats: Record<string, number>;
   unlockedNodeIds: string[];
+  inventoryCards: PlayableCardItem[];
   appearance: ModularPawnAppearance;
 }
 

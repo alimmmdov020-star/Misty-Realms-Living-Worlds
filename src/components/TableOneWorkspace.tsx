@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  BarChart3,
+  BookOpen,
+  Check,
   ChevronRight,
   Crown,
   Dices,
@@ -9,17 +12,20 @@ import {
   GitBranch,
   Globe,
   ImagePlus,
+  Layers,
   Lock,
   Map as MapIcon,
-  PanelRightClose,
-  PanelRightOpen,
+  Minus,
   Plus,
+  RefreshCw,
+  Search,
   Shield,
   Sliders,
   Sparkles,
   Trophy,
   Upload,
   UserCheck,
+  Wand2,
   X,
 } from 'lucide-react';
 import { useLandingStore } from '../store/useLandingStore';
@@ -31,24 +37,32 @@ import {
   checkAbilityNodeUnlock,
   collectCharacterModifiers,
 } from '../engine/rulesEngine';
-import { CharacterExpression, HandItemStyle, HatStyle, ProgressionSystem } from '../engine/types';
+import {
+  CharacterExpression,
+  HandItemStyle,
+  HatStyle,
+  LibraryVisibilityTier,
+  ProgressionSystem,
+} from '../engine/types';
+import { CampaignIntroCurtain, CampaignSetupWizardModal } from './CampaignSetupWizardModal';
+import { InGameEnchantedCardHand } from './InGameEnchantedCardHand';
 
 const HAT_OPTIONS: { id: HatStyle; en: string; az: string }[] = [
   { id: 'none', en: 'No Hat', az: 'Papaqsız' },
   { id: 'wizard-hat', en: 'Wizard Hat', az: 'Büyücü Papağı' },
-  { id: 'knight-helm', en: 'Knight Helm', az: 'Cəngavər Dəbilqəsi' },
+  { id: 'knight-helm', en: 'Knight Helm', az: 'Dəbilqə' },
   { id: 'ranger-hood', en: 'Ranger Hood', az: 'Oxçu Başlığı' },
   { id: 'crown', en: 'Royal Crown', az: 'Qızıl Tac' },
-  { id: 'tricorne', en: 'Tricorne', az: 'Səyyah Papağı' },
+  { id: 'tricorne', en: 'Tricorne', az: 'Səyyah' },
 ];
 
 const HAND_OPTIONS: { id: HandItemStyle; en: string; az: string }[] = [
-  { id: 'none', en: 'Empty Hand', az: 'Boş Əl' },
-  { id: 'sword', en: 'Knight Sword', az: 'Qılınc' },
-  { id: 'moonbow', en: 'Runic Moonbow', az: 'Runa Kamanı' },
+  { id: 'none', en: 'Empty', az: 'Boş' },
+  { id: 'sword', en: 'Sword', az: 'Qılınc' },
+  { id: 'moonbow', en: 'Moonbow', az: 'Runa Kamanı' },
   { id: 'wizard-staff', en: 'Crystal Staff', az: 'Kristal Əsa' },
-  { id: 'sealed-lantern', en: 'Sealed Lantern', az: 'Möhürlü Fənər' },
-  { id: 'tankard', en: 'Ale Tankard', az: 'Pivə Parçı' },
+  { id: 'sealed-lantern', en: 'Relic Lantern', az: 'Möhürlü Fənər' },
+  { id: 'tankard', en: 'Ale Mug', az: 'Pivə Parçı' },
 ];
 
 const EXPRESSION_OPTIONS: { id: CharacterExpression; label: string }[] = [
@@ -69,17 +83,21 @@ export function TableOneWorkspace() {
   const isAz = language === 'az';
 
   const {
+    campaign,
+    setShowSetupWizard,
     activeRoleView,
     setActiveRoleView,
     seatTilt,
     setSeatTilt,
     activeDockTab,
-    setActiveDockTab,
+    toggleDockTab,
+    closeDockPopover,
     activeCharacterId,
     setActiveCharacterId,
     mechanics,
     statDefs,
     physicalStatDefs,
+    globalLibrary,
     customDice,
     percentChecks,
     abilityTree,
@@ -95,6 +113,11 @@ export function TableOneWorkspace() {
     toggleCampaignMechanic,
     setCampaignProgression,
     addCustomStatDef,
+    allocateStatPoint,
+    approvePendingStatPoints,
+    resetCharacterToZeroPointBuy,
+    pullLibraryCardToActiveCharacter,
+    deduplicateCharacterInventory,
     addCustomDie,
     rollDie,
     runPercentCheck,
@@ -107,10 +130,10 @@ export function TableOneWorkspace() {
     dismissToast,
   } = useGameEngineStore();
 
-  const [dockOpen, setDockOpen] = useState(true);
   const [secretRollToggle, setSecretRollToggle] = useState(false);
 
   // Dice Forge local inputs
+  const [showDiceForgeForm, setShowDiceForgeForm] = useState(false);
   const [forgeName, setForgeName] = useState('');
   const [forgeSides, setForgeSides] = useState(20);
   const [forgeBaseColor, setForgeBaseColor] = useState('#1d1426');
@@ -120,7 +143,11 @@ export function TableOneWorkspace() {
   const [forgeGlbUrl, setForgeGlbUrl] = useState<string | undefined>(undefined);
   const [forgeGlbName, setForgeGlbName] = useState<string | undefined>(undefined);
 
-  // Ability Tree feedback & custom stat / custom reaction inputs
+  // Library Filter & Search
+  const [libTierFilter, setLibTierFilter] = useState<'ALL' | LibraryVisibilityTier>('ALL');
+  const [libSearch, setLibSearch] = useState('');
+
+  // Ability Tree & Custom Stat / Reaction
   const [selectedNodeId, setSelectedNodeId] = useState<string>('node-root');
   const [treeNotice, setTreeNotice] = useState<string | null>(null);
   const [newStatCode, setNewStatCode] = useState('');
@@ -132,6 +159,19 @@ export function TableOneWorkspace() {
   const activeCharMods = collectCharacterModifiers(activeChar, abilityTree);
   const unlockedAchievementIds = achievements.filter((a) => a.unlockedAt).map((a) => a.id);
   const selectedNode = abilityTree.find((n) => n.id === selectedNodeId) ?? abilityTree[0];
+  const pendingPointsSum = Object.values(activeChar.pendingStatAllocations).reduce((a, b) => a + b, 0);
+
+  const treesVisible = mechanics.progression !== 'LEVEL_ONLY';
+
+  const DOCK_TABS: { id: EngineDockTab; icon: React.ReactNode; en: string; az: string; hidden?: boolean }[] = [
+    { id: 'dice', icon: <Dices size={15} />, en: 'Dice', az: 'Zər' },
+    { id: 'sheet', icon: <BarChart3 size={15} />, en: 'Sheet & Pts', az: 'Stat & Xal' },
+    { id: 'tree', icon: <GitBranch size={15} />, en: 'Tree', az: 'Ağac', hidden: !treesVisible },
+    { id: 'library', icon: <BookOpen size={15} />, en: 'Library', az: 'Kitabxana', hidden: activeRoleView === 'player' },
+    { id: 'map-rules', icon: <MapIcon size={15} />, en: 'Map & DM', az: 'Xəritə & DM' },
+    { id: 'avatar', icon: <UserCheck size={15} />, en: 'Pawns', az: 'Fiqur' },
+    { id: 'reactions', icon: <Trophy size={15} />, en: 'Reactions', az: 'Reaksiya' },
+  ];
 
   const handleCreateDie = (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,53 +191,30 @@ export function TableOneWorkspace() {
     setForgeFaceImg(undefined);
     setForgeGlbUrl(undefined);
     setForgeGlbName(undefined);
+    setShowDiceForgeForm(false);
   };
 
-  const handleCreateCustomStat = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newStatCode.trim()) return;
-    addCustomStatDef(newStatCode, newStatLabel || newStatCode, newStatLabel || newStatCode);
-    setNewStatCode('');
-    setNewStatLabel('');
-  };
-
-  const handleCreateReaction = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newReactionName.trim()) return;
-    addCustomReactionRule({
-      titleEn: newReactionName.trim(),
-      titleAz: newReactionName.trim(),
-      streakTarget: newReactionStreak,
-      rewardCrowns: 50,
-    });
-    setNewReactionName('');
-  };
-
-  const handleUnlockSelectedNode = () => {
-    const res = unlockAbilityNode(selectedNode.id, language);
-    if (!res.ok) {
-      setTreeNotice(res.reason ?? 'Locked');
-    } else {
-      setTreeNotice(isAz ? `✦ "${selectedNode.title.az}" açıldı!` : `✦ Unlocked "${selectedNode.title.en}"!`);
+  const filteredLibrary = globalLibrary.filter((item) => {
+    if (libTierFilter !== 'ALL' && item.visibility !== libTierFilter) return false;
+    if (libSearch.trim()) {
+      const q = libSearch.toLowerCase();
+      return (
+        item.title.en.toLowerCase().includes(q) ||
+        item.title.az.toLowerCase().includes(q) ||
+        item.type.toLowerCase().includes(q)
+      );
     }
-  };
-
-  const DOCK_TABS: { id: EngineDockTab; icon: React.ReactNode; en: string; az: string }[] = [
-    { id: 'dice', icon: <Dices size={15} />, en: 'Dice & Forge', az: 'Zər & Forge' },
-    { id: 'tree', icon: <GitBranch size={15} />, en: 'Ability Tree', az: 'Bacarıq Ağacı' },
-    { id: 'reactions', icon: <Trophy size={15} />, en: 'Reactions', az: 'Reaksiyalar' },
-    { id: 'map-rules', icon: <MapIcon size={15} />, en: 'Map & DM', az: 'Xəritə & DM' },
-    { id: 'avatar', icon: <UserCheck size={15} />, en: 'Pawns', az: 'Fiqurlar' },
-  ];
+    return true;
+  });
 
   return (
     <div className="table1-workspace-root">
-      {/* LIVE 3D SEATED TABLE 01 STAGE (Buckshot Roulette / Liar's Bar First-Person Seat POV!) */}
+      {/* FULL-SCREEN 3D SEATED TABLE 01 STAGE */}
       <div className="table1-3d-viewport">
         <SeatedTableOneScene />
       </div>
 
-      {/* FLOATING ACHIEVEMENT / REACTION TOAST BANNER (e.g., 3x Nat 20!) */}
+      {/* FLOATING ACHIEVEMENT & REACTION TOASTS */}
       {toasts.length > 0 && (
         <div className="reaction-toast-stack">
           {toasts.map((toast) => (
@@ -205,65 +222,88 @@ export function TableOneWorkspace() {
               <span className="toast-emoji">{toast.icon}</span>
               <div className="toast-copy">
                 <span className="toast-kicker">
-                  {isAz ? '🏆 REAKSİYA / NAİLİYYƏT AÇILDI!' : '🏆 REACTION / ACHIEVEMENT UNLOCKED!'}
+                  {isAz ? 'MISTY REALMS BİLDİRİŞİ' : 'MISTY REALMS EVENT'}
                 </span>
                 <strong>{toast.title}</strong>
                 <span>{toast.subtitle}</span>
               </div>
               <button type="button" className="toast-close" onClick={() => dismissToast(toast.id)}>
-                <X size={14} />
+                <X size={13} />
               </button>
             </div>
           ))}
         </div>
       )}
 
-      {/* TOP FLOATING WORKSPACE HUD */}
+      {/* ULTRA-SLIM TOP SANCTUARY BAR */}
       <header className="ws-topbar">
         <div className="ws-top-left">
           <button type="button" className="ws-back-btn" onClick={() => setActiveView('landing')}>
-            <ArrowLeft size={15} />
-            <span>{isAz ? 'Tanıtım Səhifəsi' : 'Landing Showcase'}</span>
+            <ArrowLeft size={14} />
+            <span>{isAz ? 'Vitrin' : 'Showcase'}</span>
           </button>
 
+          {/* Active Campaign Pill + 4-Step Setup Wizard Trigger */}
+          <button
+            type="button"
+            className="ws-campaign-pill"
+            onClick={() => setShowSetupWizard(true)}
+            title={isAz ? 'Kampaniya Setup Wizard aç' : 'Open 3D Campaign Setup Wizard'}
+          >
+            <Wand2 size={13} className="gold-icon" />
+            <strong>{campaign.name}</strong>
+            <code>{campaign.campaignCode}</code>
+            <span className="wiz-trigger-tag">{isAz ? 'Yeni / Ayarla' : 'Setup Wizard'}</span>
+          </button>
+        </div>
+
+        {/* Compact Character Vitals Strip */}
+        <div className="ws-char-telemetry">
+          <span className="ws-char-name">{activeChar.name}</span>
+          <span className="ws-chip">
+            {mechanics.hpEnabled
+              ? `❤️ ${activeChar.hp}/${activeChar.maxHp}`
+              : `🧠 ${activeChar.sanity}%${activeChar.isLosingControl ? ' ⚠️' : ''}`}
+          </span>
+          <span className="ws-chip">
+            🪙 {activeChar.currency} <small>{mechanics.currencyName}</small>
+          </span>
+          {activeChar.unspentStatPoints > 0 && (
+            <button
+              type="button"
+              className="ws-unspent-pill"
+              onClick={() => toggleDockTab('sheet')}
+            >
+              +{activeChar.unspentStatPoints} {isAz ? 'Stat Xalı' : 'Pts'}
+            </button>
+          )}
+          {consecutiveMaxRolls > 0 && (
+            <span className="ws-chip is-hot">🔥 {consecutiveMaxRolls}/3</span>
+          )}
+        </div>
+
+        <div className="ws-top-right">
           <div className="ws-role-switch">
             <button
               type="button"
               className={activeRoleView === 'dm' ? 'is-active' : ''}
               onClick={() => setActiveRoleView('dm')}
             >
-              <Eye size={13} />
-              <span>{isAz ? 'Master DM' : 'Master DM'}</span>
+              <Eye size={12} />
+              <span>DM</span>
             </button>
             <button
               type="button"
               className={activeRoleView === 'player' ? 'is-active' : ''}
               onClick={() => setActiveRoleView('player')}
             >
-              <Shield size={13} />
+              <Shield size={12} />
               <span>{isAz ? 'Oyunçu' : 'Player'}</span>
             </button>
           </div>
-        </div>
 
-        {/* Live Character Telemetry Pill */}
-        <div className="ws-char-telemetry">
-          <span className="ws-char-name">{activeChar.name}</span>
-          <span className="ws-chip">
-            {mechanics.hpEnabled
-              ? `❤️ ${activeChar.hp}/${activeChar.maxHp} HP`
-              : `🧠 ${activeChar.sanity}% ${isAz ? 'Ağıl' : 'Sanity'}`}
-          </span>
-          <span className="ws-chip">🪙 {activeChar.currency}</span>
-          <span className="ws-chip">🌿 {activeChar.abilityPoints} AP</span>
-          <span className={`ws-chip ${consecutiveMaxRolls > 0 ? 'is-hot' : ''}`}>
-            🔥 {isAz ? 'Max Seriya' : 'Crit Streak'}: {consecutiveMaxRolls}/3
-          </span>
-        </div>
-
-        <div className="ws-top-right">
           <div className="lang-switch">
-            <Globe size={13} className="lang-globe" />
+            <Globe size={12} className="lang-globe" />
             <button type="button" className={`lang-btn ${language === 'en' ? 'is-active' : ''}`} onClick={() => setLanguage('en')}>
               EN
             </button>
@@ -271,686 +311,758 @@ export function TableOneWorkspace() {
               AZ
             </button>
           </div>
-
-          <button type="button" className="ws-toggle-dock-btn" onClick={() => setDockOpen((v) => !v)}>
-            {dockOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
-            <span>{dockOpen ? (isAz ? 'Paneli Gizlət' : 'Hide Panel') : isAz ? 'DM Panelini Aç' : 'Open DM Panel'}</span>
-          </button>
         </div>
       </header>
 
-      {/* BOTTOM-LEFT SEATED CAMERA TILT CONTROLS (Buckshot Roulette / Liar's Bar Feel!) */}
-      <div className="seat-camera-bar">
-        {(
-          [
-            { id: 'companions', en: '👀 Look Up (Companions)', az: '👀 Yuxarı Bax (Yoldaşlar)' },
-            { id: 'balanced', en: '🪑 Balanced Seat POV', az: '🪑 Normal Masa Baxışı' },
-            { id: 'table-map', en: '🗺️ Look Down (Map & Dice)', az: '🗺️ Aşağı Bax (Xəritə & Zər)' },
-          ] as { id: SeatCameraTilt; en: string; az: string }[]
-        ).map((cam) => (
-          <button
-            key={cam.id}
-            type="button"
-            className={`seat-cam-btn ${seatTilt === cam.id ? 'is-active' : ''}`}
-            onClick={() => setSeatTilt(cam.id)}
-          >
-            {isAz ? cam.az : cam.en}
-          </button>
-        ))}
-      </div>
+      {/* BOTTOM-LEFT PLAYABLE ENCHANTED CARD HAND & FLOATING 3D INSPECTOR */}
+      <InGameEnchantedCardHand />
 
-      {/* RIGHT MISTY REALMS DM & PLAYER ENGINE DOCK */}
-      {dockOpen && (
-        <aside className="ws-right-dock">
-          {/* 5 Engine Tabs */}
-          <div className="ws-dock-tabs">
-            {DOCK_TABS.map((tab) => (
+      {/* BOTTOM-CENTER MINIMAL FLOATING ASTRA CAROUSEL DOCK */}
+      <nav className="astra-floating-dock" aria-label="In-Game Controls">
+        {/* Seated Camera POV Selector integrated cleanly on left of dock */}
+        <div className="astra-cam-cluster">
+          {(
+            [
+              { id: 'companions', icon: '👀', title: isAz ? 'Yoldaşlara Bax' : 'Look at Companions' },
+              { id: 'balanced', icon: '🪑', title: isAz ? 'Normal Baxış' : 'Balanced Seat' },
+              { id: 'table-map', icon: '🗺️', title: isAz ? 'Xəritəyə Bax' : 'Look at Map & Dice' },
+            ] as { id: SeatCameraTilt; icon: string; title: string }[]
+          ).map((cam) => (
+            <button
+              key={cam.id}
+              type="button"
+              className={`astra-cam-pill ${seatTilt === cam.id ? 'is-active' : ''}`}
+              onClick={() => setSeatTilt(cam.id)}
+              title={cam.title}
+            >
+              {cam.icon}
+            </button>
+          ))}
+        </div>
+
+        <div className="astra-dock-divider" />
+
+        {/* Main Tool Ribbon */}
+        <div className="astra-tools-ribbon">
+          {DOCK_TABS.filter((t) => !t.hidden).map((tab) => {
+            const active = activeDockTab === tab.id;
+            return (
               <button
                 key={tab.id}
                 type="button"
-                className={`ws-tab-btn ${activeDockTab === tab.id ? 'is-active' : ''}`}
-                onClick={() => setActiveDockTab(tab.id)}
+                className={`astra-dock-btn ${active ? 'is-active' : ''}`}
+                onClick={() => toggleDockTab(tab.id)}
               >
                 {tab.icon}
                 <span>{isAz ? tab.az : tab.en}</span>
               </button>
-            ))}
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* COMPACT FLOATING GLASS POPOVER DRAWER (Does NOT cover companions or table center!) */}
+      {activeDockTab && (
+        <aside className="astra-popover-panel">
+          <div className="popover-topbar">
+            <strong>
+              {DOCK_TABS.find((t) => t.id === activeDockTab)?.[isAz ? 'az' : 'en']}
+            </strong>
+            <button type="button" className="popover-close-btn" onClick={closeDockPopover}>
+              <X size={14} />
+            </button>
           </div>
 
-          <div className="ws-dock-body">
-            {/* ================= TAB 1: DICE & DUAL 3D DICE FORGE ================= */}
+          <div className="popover-scroll-body">
+            {/* 1. DICE & DUAL FORGE */}
             {activeDockTab === 'dice' && (
               <div className="dock-section-stack">
-                <div className="dock-card">
-                  <div className="dock-card-head">
-                    <strong>{isAz ? '1. 3D Zər At (Stolun Üstünə)' : '1. Roll 3D Dice Onto Table 01'}</strong>
-                    {activeRoleView === 'dm' && (
-                      <button
-                        type="button"
-                        className={`secret-toggle-pill ${secretRollToggle ? 'is-on' : ''}`}
-                        onClick={() => setSecretRollToggle((v) => !v)}
-                      >
-                        {secretRollToggle ? <EyeOff size={12} /> : <Eye size={12} />}
-                        <span>{isAz ? 'Gizli DM Zəri' : 'DM Secret Roll'}</span>
-                      </button>
-                    )}
-                  </div>
+                <div className="popover-inline-bar">
+                  {activeRoleView === 'dm' && (
+                    <button
+                      type="button"
+                      className={`secret-toggle-pill ${secretRollToggle ? 'is-on' : ''}`}
+                      onClick={() => setSecretRollToggle((v) => !v)}
+                    >
+                      {secretRollToggle ? <EyeOff size={11} /> : <Eye size={11} />}
+                      <span>{isAz ? 'Gizli DM Zəri' : 'DM Secret Roll'}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="mini-text-link"
+                    onClick={() => setShowDiceForgeForm((v) => !v)}
+                  >
+                    {showDiceForgeForm ? (isAz ? 'Forge Bağla' : 'Hide Forge') : isAz ? '+ Yeni 3D Zər Yarat' : '+ Forge Custom Die'}
+                  </button>
+                </div>
 
-                  <div className="dice-buttons-grid">
-                    {customDice.map((die) => (
-                      <button
-                        key={die.id}
-                        type="button"
-                        className="die-roll-tile"
-                        onClick={() =>
-                          rollDie(die.id, {
-                            isSecret: activeRoleView === 'dm' && secretRollToggle,
-                            lang: language,
-                          })
-                        }
-                      >
-                        <span
-                          className="die-swatch"
-                          style={{
-                            background: die.faceImageUrl
-                              ? `url(${die.faceImageUrl}) center/cover`
-                              : `linear-gradient(135deg, ${die.accentColor}, ${die.baseColor})`,
+                {showDiceForgeForm && (
+                  <form className="compact-subcard" onSubmit={handleCreateDie}>
+                    <div className="forge-inline-inputs">
+                      <input
+                        type="text"
+                        className="dark-input compact"
+                        placeholder={isAz ? 'Ad (məs: Alov D73)' : 'Name (e.g. Flame D73)'}
+                        value={forgeName}
+                        onChange={(e) => setForgeName(e.target.value)}
+                      />
+                      <input
+                        type="number"
+                        min={2}
+                        max={1000}
+                        className="dark-input narrow compact"
+                        value={forgeSides}
+                        onChange={(e) => setForgeSides(Number(e.target.value) || 20)}
+                      />
+                    </div>
+                    <div className="forge-inline-inputs">
+                      <label className="mini-upload-btn">
+                        <ImagePlus size={12} />
+                        <span>{forgeFaceImg ? '✓ Art' : isAz ? 'Üz Şəkli' : 'Face Art'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              setForgeFaceImg(URL.createObjectURL(f));
+                              setForgeGlbUrl(undefined);
+                            }
                           }}
-                        >
-                          D{die.sides}
-                        </span>
-                        <div className="die-tile-meta">
-                          <strong>{die.name[language]}</strong>
-                          <span>
-                            {die.renderMode === 'custom-glb'
-                              ? 'Meshy .GLB 3D'
-                              : die.faceImageUrl
-                              ? isAz
-                                ? 'Şəkil Üzlü 3D'
-                                : 'Image-Skinned 3D'
-                              : isAz
-                              ? 'Kod 3D Çoxüzlü'
-                              : 'Procedural 3D'}
-                            {die.statBonusCode ? ` · +${die.statBonusCode}` : ''}
-                          </span>
-                        </div>
+                        />
+                      </label>
+                      <label className="mini-upload-btn cyan">
+                        <Upload size={12} />
+                        <span>{forgeGlbName ? '✓ .GLB' : '.GLB Zər'}</span>
+                        <input
+                          type="file"
+                          accept=".glb,.gltf"
+                          hidden
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              setForgeGlbUrl(URL.createObjectURL(f));
+                              setForgeGlbName(f.name);
+                            }
+                          }}
+                        />
+                      </label>
+                      <input
+                        type="color"
+                        value={forgeAccentColor}
+                        onChange={(e) => setForgeAccentColor(e.target.value)}
+                        className="color-picker-chip"
+                      />
+                      <button type="submit" className="gold-icon-btn">
+                        +
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className="dice-buttons-grid">
+                  {customDice.map((die) => (
+                    <button
+                      key={die.id}
+                      type="button"
+                      className="die-roll-tile"
+                      onClick={() =>
+                        rollDie(die.id, {
+                          isSecret: activeRoleView === 'dm' && secretRollToggle,
+                          lang: language,
+                        })
+                      }
+                    >
+                      <span
+                        className="die-swatch"
+                        style={{
+                          background: die.faceImageUrl
+                            ? `url(${die.faceImageUrl}) center/cover`
+                            : `linear-gradient(135deg, ${die.accentColor}, ${die.baseColor})`,
+                        }}
+                      >
+                        D{die.sides}
+                      </span>
+                      <div className="die-tile-meta">
+                        <strong>{die.name[language]}</strong>
+                        <span>{die.statBonusCode ? `+${die.statBonusCode}` : 'Pure Roll'}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="streak-test-row">
+                  <button
+                    type="button"
+                    className="streak-test-btn gold"
+                    onClick={() => rollDie('die-obsidian-d20', { forcedNatural: 20, lang: language })}
+                  >
+                    <Sparkles size={12} />
+                    <span>Nat 20 ({consecutiveMaxRolls}/3)</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="streak-test-btn crimson"
+                    onClick={() => rollDie('die-obsidian-d20', { forcedNatural: 1, lang: language })}
+                  >
+                    <span>Nat 1 ({consecutiveNatOnes}/2)</span>
+                  </button>
+                </div>
+
+                <div className="pct-checks-list">
+                  {percentChecks
+                    .filter((chk) => activeRoleView === 'dm' || !chk.isDmOnly)
+                    .map((chk) => (
+                      <button
+                        key={chk.id}
+                        type="button"
+                        className="pct-check-btn"
+                        onClick={() => runPercentCheck(chk.id, { lang: language })}
+                      >
+                        <span>{chk.name[language]}</span>
+                        <ChevronRight size={13} />
                       </button>
                     ))}
-                  </div>
-
-                  {/* Quick DM Streak & Reaction Testers! */}
-                  <div className="streak-test-row">
-                    <button
-                      type="button"
-                      className="streak-test-btn gold"
-                      onClick={() =>
-                        rollDie('die-obsidian-d20', { forcedNatural: 20, lang: language })
-                      }
-                    >
-                      <Sparkles size={13} />
-                      <span>
-                        {isAz
-                          ? `⚡ Nat 20 Test (${consecutiveMaxRolls}/3)`
-                          : `⚡ Test Nat 20 (${consecutiveMaxRolls}/3)`}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="streak-test-btn crimson"
-                      onClick={() =>
-                        rollDie('die-obsidian-d20', { forcedNatural: 1, lang: language })
-                      }
-                    >
-                      <span>
-                        {isAz
-                          ? `💀 Nat 1 Test (${consecutiveNatOnes}/2)`
-                          : `💀 Test Nat 1 (${consecutiveNatOnes}/2)`}
-                      </span>
-                    </button>
-                  </div>
                 </div>
 
-                {/* Custom % Checks (Sanity %, Luck %, DM Secret %) */}
-                <div className="dock-card">
-                  <div className="dock-card-head">
-                    <strong>{isAz ? '2. Fərdi Faiz (%) Yoxlamaları' : '2. Misty Realms Custom % Checks'}</strong>
-                  </div>
-                  <div className="pct-checks-list">
-                    {percentChecks
-                      .filter((chk) => activeRoleView === 'dm' || !chk.isDmOnly)
-                      .map((chk) => (
-                        <button
-                          key={chk.id}
-                          type="button"
-                          className="pct-check-btn"
-                          onClick={() => runPercentCheck(chk.id, { lang: language })}
-                        >
-                          <span>{chk.name[language]}</span>
-                          <ChevronRight size={14} />
-                        </button>
-                      ))}
-                  </div>
-                </div>
-
-                {/* DUAL 3D DICE FORGE: Image-Skinned Code 3D Die OR Custom .GLB Die! */}
-                <form className="dock-card" onSubmit={handleCreateDie}>
-                  <div className="dock-card-head">
-                    <strong>{isAz ? '3. Zər Hazırlayıcı (Şəkil Üzlü və ya .GLB)' : '3. Dual 3D Dice Forge (Image Skin or .GLB)'}</strong>
-                  </div>
-                  <div className="forge-inline-inputs">
-                    <input
-                      type="text"
-                      className="dark-input"
-                      placeholder={isAz ? 'Zərin adı (məs: Alov D73)' : 'Die name (e.g. Flame D73)'}
-                      value={forgeName}
-                      onChange={(e) => setForgeName(e.target.value)}
-                    />
-                    <input
-                      type="number"
-                      min={2}
-                      max={1000}
-                      className="dark-input narrow"
-                      value={forgeSides}
-                      onChange={(e) => setForgeSides(Number(e.target.value) || 20)}
-                      title="Sides"
-                    />
-                  </div>
-                  <div className="forge-inline-inputs">
-                    <label className="mini-upload-btn">
-                      <ImagePlus size={13} />
-                      <span>{forgeFaceImg ? '✓ Face Art' : isAz ? 'Üz Şəkli Yüklə' : 'Upload Face Art'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) {
-                            setForgeFaceImg(URL.createObjectURL(f));
-                            setForgeGlbUrl(undefined);
-                            setForgeGlbName(undefined);
-                          }
-                        }}
-                      />
-                    </label>
-                    <label className="mini-upload-btn cyan">
-                      <Upload size={13} />
-                      <span>{forgeGlbName ? `✓ ${forgeGlbName.slice(0, 10)}` : isAz ? '3D .GLB Zər' : 'Upload .GLB Die'}</span>
-                      <input
-                        type="file"
-                        accept=".glb,.gltf"
-                        hidden
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) {
-                            setForgeGlbUrl(URL.createObjectURL(f));
-                            setForgeGlbName(f.name);
-                          }
-                        }}
-                      />
-                    </label>
-                  </div>
-                  <div className="forge-inline-inputs">
-                    <select
-                      className="dark-input"
-                      value={forgeStatBonus}
-                      onChange={(e) => setForgeStatBonus(e.target.value)}
-                    >
-                      <option value="">{isAz ? 'Stat bonusu yoxdur' : 'No Stat Bonus'}</option>
-                      {statDefs.map((st) => (
-                        <option key={st.code} value={st.code}>
-                          +{st.code} ({st.label[language]})
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="color"
-                      value={forgeAccentColor}
-                      onChange={(e) => setForgeAccentColor(e.target.value)}
-                      className="color-picker-chip"
-                      title="Accent Color"
-                    />
-                    <input
-                      type="color"
-                      value={forgeBaseColor}
-                      onChange={(e) => setForgeBaseColor(e.target.value)}
-                      className="color-picker-chip"
-                      title="Base Color"
-                    />
-                    <button type="submit" className="gold-icon-btn">
-                      <Plus size={14} />
-                      <span>{isAz ? 'Yarat' : 'Forge'}</span>
-                    </button>
-                  </div>
-                </form>
-
-                {/* Live Roll Log */}
-                <div className="dock-card">
-                  <div className="dock-card-head">
-                    <strong>{isAz ? 'Zər Tarixçəsi' : 'Live Roll Log'}</strong>
-                  </div>
-                  {rollLog.length === 0 ? (
-                    <p className="empty-hint">
-                      {isAz
-                        ? 'Yuxarıdan bir zər at və ya ⚡ Nat 20 Test düyməsini 3 dəfə bas!'
-                        : 'Roll any die above or click ⚡ Test Nat 20 three times to trigger the Fate Achievement!'}
-                    </p>
-                  ) : (
-                    <div className="roll-log-list">
-                      {rollLog.slice(0, 7).map((r) => {
-                        const masked = r.isSecretDmRoll && activeRoleView === 'player';
-                        return (
-                          <div key={r.id} className={`roll-log-item ${r.isCritSuccess ? 'crit' : r.isCritFail ? 'fail' : ''}`}>
-                            <div className="roll-log-top">
-                              <strong>
-                                {r.rollerName} · {r.dieName}
-                              </strong>
-                              <span className="roll-total-pill">
-                                {masked
-                                  ? '🔒 DM SECRET'
-                                  : r.isPercentCheck
-                                  ? `${r.naturalRoll}% (${r.percentPassed ? 'PASS' : 'FAIL'} ≤ ${r.percentThreshold}%)`
-                                  : `${r.naturalRoll}${r.statBonus !== 0 ? (r.statBonus > 0 ? `+${r.statBonus}` : r.statBonus) : ''} = ${r.total}`}
-                              </span>
-                            </div>
-                            {!masked && r.triggeredReactions.length > 0 && (
-                              <div className="roll-reaction-tag">🏆 {r.triggeredReactions.join(' · ')}</div>
-                            )}
+                {rollLog.length > 0 && (
+                  <div className="roll-log-list">
+                    {rollLog.slice(0, 4).map((r) => {
+                      const masked = r.isSecretDmRoll && activeRoleView === 'player';
+                      return (
+                        <div key={r.id} className={`roll-log-item ${r.isCritSuccess ? 'crit' : r.isCritFail ? 'fail' : ''}`}>
+                          <div className="roll-log-top">
+                            <strong>{r.dieName}</strong>
+                            <span className="roll-total-pill">
+                              {masked
+                                ? '🔒 DM gizli zar atdı'
+                                : r.isPercentCheck
+                                ? `${r.naturalRoll}% (${r.percentPassed ? 'PASS' : 'FAIL'})`
+                                : `${r.naturalRoll}${r.statBonus ? (r.statBonus > 0 ? `+${r.statBonus}` : r.statBonus) : ''} = ${r.total}`}
+                            </span>
                           </div>
-                        );
-                      })}
-                    </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 2. 45-POINT STAT ALLOCATOR & MODULAR SHEET */}
+            {activeDockTab === 'sheet' && (
+              <div className="dock-section-stack">
+                <div className="popover-inline-bar">
+                  <span>
+                    {isAz ? 'Paylanmamış Stat Xalı:' : 'Unspent Point-Buy Pool:'}{' '}
+                    <strong style={{ color: '#fbbf24' }}>{activeChar.unspentStatPoints}</strong>
+                  </span>
+                  {activeRoleView === 'dm' && (
+                    <button
+                      type="button"
+                      className="mini-text-link"
+                      onClick={() => resetCharacterToZeroPointBuy(activeChar.id)}
+                    >
+                      <RefreshCw size={11} /> {isAz ? '0-dan Payla' : 'Reset to 0'}
+                    </button>
                   )}
                 </div>
-              </div>
-            )}
 
-            {/* ================= TAB 2: VISUAL ABILITY TREE ================= */}
-            {activeDockTab === 'tree' && (
-              <div className="dock-section-stack">
-                <div className="dock-card">
-                  <div className="dock-card-head">
-                    <strong>
-                      {isAz ? `Bacarıq Ağacı (${activeChar.name})` : `Ability Tree (${activeChar.name})`}
-                    </strong>
-                    <span className="ap-badge">🌿 {activeChar.abilityPoints} AP</span>
-                  </div>
+                {pendingPointsSum > 0 && activeRoleView === 'dm' && (
+                  <button
+                    type="button"
+                    className="action-btn-gold full-width"
+                    onClick={() => approvePendingStatPoints(activeChar.id)}
+                  >
+                    <Check size={14} />
+                    <span>
+                      {isAz
+                        ? `Gözləyən ${pendingPointsSum} Stat Xalını Təsdiqlə`
+                        : `Approve ${pendingPointsSum} Pending Stat Points`}
+                    </span>
+                  </button>
+                )}
 
-                  {/* Interactive Visual Node Graph */}
-                  <div className="ability-tree-canvas">
-                    <svg className="tree-edges-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-                      {abilityTree.map((node) => {
-                        const parents = [...(node.requiresAll ?? []), ...(node.requiresAny ?? [])];
-                        return parents.map((pId) => {
-                          const p = abilityTree.find((n) => n.id === pId);
-                          if (!p) return null;
-                          const bothUnlocked =
-                            activeChar.unlockedNodeIds.includes(node.id) &&
-                            activeChar.unlockedNodeIds.includes(p.id);
-                          return (
-                            <line
-                              key={`${p.id}-${node.id}`}
-                              x1={p.x}
-                              y1={p.y}
-                              x2={node.x}
-                              y2={node.y}
-                              stroke={bothUnlocked ? '#fbbf24' : 'rgba(255,255,255,0.18)'}
-                              strokeWidth={bothUnlocked ? '1.3' : '0.8'}
-                            />
-                          );
-                        });
-                      })}
-                    </svg>
-
-                    {abilityTree.map((node) => {
-                      const unlocked = activeChar.unlockedNodeIds.includes(node.id);
-                      const check = checkAbilityNodeUnlock(node, activeChar, abilityTree, unlockedAchievementIds);
-                      const isSecretLocked = node.isSecretUntilUnlocked && !unlocked && !check.canUnlock;
-
-                      return (
-                        <button
-                          key={node.id}
-                          type="button"
-                          style={{ left: `${node.x}%`, top: `${node.y}%` }}
-                          className={`tree-node-btn ${unlocked ? 'is-unlocked' : check.canUnlock ? 'is-available' : 'is-locked'} ${
-                            selectedNode.id === node.id ? 'is-focused' : ''
-                          }`}
-                          onClick={() => {
-                            setSelectedNodeId(node.id);
-                            setTreeNotice(null);
-                          }}
-                        >
-                          <span className="tree-node-icon">{isSecretLocked ? '?' : node.icon}</span>
-                          <span className="tree-node-label">
-                            {isSecretLocked ? (isAz ? 'Gizli' : 'Secret') : node.title[language]}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Selected Node Inspector */}
-                  <div className="node-inspector-box">
-                    <div className="node-insp-head">
-                      <strong>
-                        {selectedNode.icon} {selectedNode.title[language]}
-                      </strong>
-                      <span>{selectedNode.costPoints} AP</span>
-                    </div>
-                    <p>{selectedNode.description[language]}</p>
-
-                    {treeNotice && <div className="tree-notice-line">{treeNotice}</div>}
-
-                    <button
-                      type="button"
-                      className="action-btn-gold full-width"
-                      disabled={activeChar.unlockedNodeIds.includes(selectedNode.id)}
-                      onClick={handleUnlockSelectedNode}
-                    >
-                      {activeChar.unlockedNodeIds.includes(selectedNode.id) ? (
-                        <span>✓ {isAz ? 'Açılıb' : 'Unlocked'}</span>
-                      ) : (
-                        <>
-                          <Lock size={14} />
-                          <span>{isAz ? 'Qovşağı Aç və Statlara Tətbiq Et' : 'Unlock Node & Stack Stats'}</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Live Stacked Final Stats Readout */}
-                <div className="dock-card">
-                  <div className="dock-card-head">
-                    <strong>{isAz ? 'Canlı Hesablanan Final Statlar' : 'Live Stacked Final Stats'}</strong>
-                  </div>
-                  <div className="stacked-stats-grid">
+                {mechanics.diceStatsEnabled ? (
+                  <div className="point-buy-list">
                     {statDefs.map((st) => {
-                      const val = calculateFinalDiceStat(activeChar, st.code, activeCharMods);
-                      const base = activeChar.baseDiceStats[st.code] ?? 10;
+                      const finalVal = calculateFinalDiceStat(activeChar, st.code, activeCharMods);
+                      const baseAndAlloc =
+                        (activeChar.baseDiceStats[st.code] ?? 0) +
+                        (activeChar.allocatedDiceStats[st.code] ?? 0);
+                      const pending = activeChar.pendingStatAllocations[st.code] ?? 0;
+
                       return (
-                        <div key={st.code} className="stacked-stat-chip">
-                          <span>{st.code}</span>
-                          <strong>
-                            {val}
-                            {val > base && <em>+{val - base}</em>}
-                          </strong>
+                        <div key={st.code} className="point-buy-row">
+                          <div className="pb-label">
+                            <strong>{st.code}</strong>
+                            <span>{st.label[language]}</span>
+                          </div>
+                          <div className="pb-controls">
+                            <button
+                              type="button"
+                              onClick={() => allocateStatPoint(activeChar.id, st.code, -1)}
+                            >
+                              <Minus size={12} />
+                            </button>
+                            <strong className="pb-val">
+                              {finalVal}
+                              {finalVal > baseAndAlloc && <em>+{finalVal - baseAndAlloc}</em>}
+                              {pending > 0 && <small>(+{pending}?)</small>}
+                            </strong>
+                            <button
+                              type="button"
+                              onClick={() => allocateStatPoint(activeChar.id, st.code, 1)}
+                            >
+                              <Plus size={12} />
+                            </button>
+                          </div>
                         </div>
                       );
                     })}
-                    {mechanics.physicalStatsEnabled &&
-                      physicalStatDefs.map((ps) => {
-                        const val = calculateFinalPhysicalStat(activeChar, ps.code, activeCharMods);
-                        return (
-                          <div key={ps.code} className="stacked-stat-chip cyan">
-                            <span>{ps.label[language]}</span>
-                            <strong>
-                              {val} {ps.unit}
-                            </strong>
-                          </div>
-                        );
-                      })}
                   </div>
-                </div>
-              </div>
-            )}
+                ) : (
+                  <p className="empty-hint">
+                    {isAz
+                      ? 'Zər Statları söndürülüb (Yalnız Fiziki Statlar rejimi).'
+                      : 'Dice Stats disabled (Physical-Only preset active).'}
+                  </p>
+                )}
 
-            {/* ================= TAB 3: REACTIONS & ACHIEVEMENTS ================= */}
-            {activeDockTab === 'reactions' && (
-              <div className="dock-section-stack">
-                <div className="dock-card">
-                  <div className="dock-card-head">
-                    <strong>{isAz ? 'Reaksiyalar & Nailiyyətlər (Trigger Engine)' : 'Reactions & Achievements (Trigger Engine)'}</strong>
-                  </div>
-                  <div className="ach-list">
-                    {achievements.map((ach) => (
-                      <div key={ach.id} className={`ach-row ${ach.unlockedAt ? 'is-unlocked' : ''}`}>
-                        <span className="ach-icon">{ach.badgeIcon}</span>
-                        <div className="ach-meta">
-                          <strong>{ach.title[language]}</strong>
-                          <span>{ach.description[language]}</span>
-                        </div>
-                        <span className="ach-state">{ach.unlockedAt ? '✓' : '🔒'}</span>
+                {mechanics.physicalStatsEnabled && (
+                  <div className="stacked-stats-grid">
+                    {physicalStatDefs.map((ps) => (
+                      <div key={ps.code} className="stacked-stat-chip cyan">
+                        <span>{ps.label[language]}</span>
+                        <strong>
+                          {calculateFinalPhysicalStat(activeChar, ps.code, activeCharMods)} {ps.unit}
+                        </strong>
                       </div>
                     ))}
                   </div>
+                )}
+              </div>
+            )}
+
+            {/* 3. VISUAL ABILITY TREE */}
+            {activeDockTab === 'tree' && (
+              <div className="dock-section-stack">
+                <div className="popover-inline-bar">
+                  <span>{activeChar.name}</span>
+                  <strong style={{ color: '#67e8f9' }}>🌿 {activeChar.abilityPoints} AP</strong>
                 </div>
 
-                {/* DM Create Custom Reaction Rule */}
-                <form className="dock-card" onSubmit={handleCreateReaction}>
-                  <div className="dock-card-head">
-                    <strong>{isAz ? 'Yeni DM Reaksiyası / Nailiyyət Yarat' : 'Create Custom DM Reaction Rule'}</strong>
+                <div className="ability-tree-canvas compact">
+                  <svg className="tree-edges-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    {abilityTree.map((node) =>
+                      [...(node.requiresAll ?? []), ...(node.requiresAny ?? [])].map((pId) => {
+                        const p = abilityTree.find((n) => n.id === pId);
+                        if (!p) return null;
+                        const both =
+                          activeChar.unlockedNodeIds.includes(node.id) &&
+                          activeChar.unlockedNodeIds.includes(p.id);
+                        return (
+                          <line
+                            key={`${p.id}-${node.id}`}
+                            x1={p.x}
+                            y1={p.y}
+                            x2={node.x}
+                            y2={node.y}
+                            stroke={both ? '#fbbf24' : 'rgba(255,255,255,0.18)'}
+                            strokeWidth={both ? '1.3' : '0.8'}
+                          />
+                        );
+                      })
+                    )}
+                  </svg>
+
+                  {abilityTree.map((node) => {
+                    const unlocked = activeChar.unlockedNodeIds.includes(node.id);
+                    const check = checkAbilityNodeUnlock(node, activeChar, abilityTree, unlockedAchievementIds);
+                    const secret = node.isSecretUntilUnlocked && !unlocked && !check.canUnlock;
+
+                    return (
+                      <button
+                        key={node.id}
+                        type="button"
+                        style={{ left: `${node.x}%`, top: `${node.y}%` }}
+                        className={`tree-node-btn ${unlocked ? 'is-unlocked' : check.canUnlock ? 'is-available' : 'is-locked'} ${
+                          selectedNode.id === node.id ? 'is-focused' : ''
+                        }`}
+                        onClick={() => {
+                          setSelectedNodeId(node.id);
+                          setTreeNotice(null);
+                        }}
+                      >
+                        <span className="tree-node-icon">{secret ? '?' : node.icon}</span>
+                        <span className="tree-node-label">
+                          {secret ? (isAz ? 'Gizli' : 'Secret') : node.title[language]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="node-inspector-box">
+                  <div className="node-insp-head">
+                    <strong>
+                      {selectedNode.icon} {selectedNode.title[language]}
+                    </strong>
+                    <span>{selectedNode.costPoints} AP</span>
                   </div>
+                  <p>{selectedNode.description[language]}</p>
+                  {treeNotice && <div className="tree-notice-line">{treeNotice}</div>}
+                  <button
+                    type="button"
+                    className="action-btn-gold full-width"
+                    disabled={activeChar.unlockedNodeIds.includes(selectedNode.id)}
+                    onClick={() => {
+                      const res = unlockAbilityNode(selectedNode.id, language);
+                      setTreeNotice(res.ok ? (isAz ? '✦ Açıldı!' : '✦ Unlocked!') : res.reason ?? 'Locked');
+                    }}
+                  >
+                    {activeChar.unlockedNodeIds.includes(selectedNode.id) ? (
+                      <span>✓ {isAz ? 'Açılıb' : 'Unlocked'}</span>
+                    ) : (
+                      <>
+                        <Lock size={13} />
+                        <span>{isAz ? 'Qovşağı Aç' : 'Unlock Node'}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 4. GLOBAL <-> CAMPAIGN LIBRARY & DEDUPLICATION */}
+            {activeDockTab === 'library' && (
+              <div className="dock-section-stack">
+                <div className="lib-filter-pills">
+                  {(['ALL', 'GLOBAL', 'PERSONAL', 'DRAFT'] as const).map((tier) => (
+                    <button
+                      key={tier}
+                      type="button"
+                      className={`opt-chip ${libTierFilter === tier ? 'is-active' : ''}`}
+                      onClick={() => setLibTierFilter(tier)}
+                    >
+                      {tier === 'ALL'
+                        ? isAz
+                          ? 'Hamısı'
+                          : 'All'
+                        : tier === 'DRAFT'
+                        ? isAz
+                          ? 'Qaralama'
+                          : 'Draft'
+                        : tier === 'PERSONAL'
+                        ? isAz
+                          ? 'Şəxsi'
+                          : 'Personal'
+                        : isAz
+                        ? 'Qlobal'
+                        : 'Global'}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="search-box-wrap">
+                  <Search size={13} />
                   <input
                     type="text"
-                    className="dark-input"
-                    placeholder={isAz ? 'Nailiyyət adı (məs: Qızıl Əl)' : 'Achievement name (e.g. Golden Hand)'}
-                    value={newReactionName}
-                    onChange={(e) => setNewReactionName(e.target.value)}
+                    placeholder={isAz ? 'Qlobal kitabxanada axtar...' : 'Search Global & Personal Codex...'}
+                    value={libSearch}
+                    onChange={(e) => setLibSearch(e.target.value)}
                   />
-                  <div className="forge-inline-inputs" style={{ marginTop: 8 }}>
-                    <label className="inline-num-label">
-                      <span>{isAz ? 'Dalbadal Max Sayı:' : 'Consecutive Max Streak:'}</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={5}
-                        value={newReactionStreak}
-                        onChange={(e) => setNewReactionStreak(Number(e.target.value) || 2)}
-                        className="dark-input narrow"
-                      />
-                    </label>
-                    <button type="submit" className="gold-icon-btn">
-                      <Crown size={14} />
-                      <span>{isAz ? 'Əlavə Et' : 'Add Rule'}</span>
+                </div>
+
+                <div className="library-items-list">
+                  {filteredLibrary.map((item) => (
+                    <div key={item.id} className="lib-item-row">
+                      <img src={item.artUrl} alt="" />
+                      <div className="lib-item-meta">
+                        <span className="lib-tier-tag">
+                          {item.visibility} · {item.type}
+                          {item.quantity > 1 ? ` · ×${item.quantity}` : ''}
+                        </span>
+                        <strong>{item.title[language]}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="gold-icon-btn"
+                        style={{ height: 30, padding: '0 10px' }}
+                        onClick={() => pullLibraryCardToActiveCharacter(item.id, language)}
+                        title={isAz ? 'Kampaniyaya Çək' : 'Pull into Campaign'}
+                      >
+                        <Plus size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="pct-check-btn"
+                  onClick={() => deduplicateCharacterInventory(activeChar.id)}
+                >
+                  <span>
+                    <Layers size={13} />{' '}
+                    {isAz
+                      ? 'İnventardakı Təkrar Kartları Birləşdir (Dedup)'
+                      : 'Clean & Deduplicate Character Inventory'}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* 5. MAP ON TABLE 01 & MODULAR DM RULES */}
+            {activeDockTab === 'map-rules' && (
+              <div className="dock-section-stack">
+                <div className="map-presets-list">
+                  {customMaps.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={`map-preset-btn ${activeMap.id === m.id ? 'is-active' : ''}`}
+                      onClick={() => {
+                        placeMapOnTable(m, language);
+                        setSeatTilt('table-map');
+                      }}
+                    >
+                      <MapIcon size={13} />
+                      <span>{m.name[language]}</span>
                     </button>
-                  </div>
+                  ))}
+                </div>
+
+                <div className="forge-inline-inputs">
+                  <label className="mini-upload-btn">
+                    <ImagePlus size={12} />
+                    <span>{isAz ? 'Xəritə Yüklə' : 'Upload Map'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          uploadCustomMapImage(f.name.replace(/\.[^.]+$/, ''), URL.createObjectURL(f), language);
+                          setSeatTilt('table-map');
+                        }
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className={`mini-upload-btn ${fogOfWarEnabled ? 'cyan' : ''}`}
+                    onClick={toggleFogOfWar}
+                  >
+                    {fogOfWarEnabled ? <EyeOff size={12} /> : <Eye size={12} />}
+                    <span>Fog: {fogOfWarEnabled ? 'ON' : 'OFF'}</span>
+                  </button>
+                </div>
+
+                <div className="mech-quick-grid">
+                  <button
+                    type="button"
+                    className={`mech-pill-toggle ${mechanics.hpEnabled ? 'is-on' : 'is-off'}`}
+                    onClick={() => toggleCampaignMechanic('hpEnabled')}
+                  >
+                    HP: {mechanics.hpEnabled ? 'ON' : 'OFF'}
+                  </button>
+                  <button
+                    type="button"
+                    className={`mech-pill-toggle ${mechanics.cardsEnabled ? 'is-on' : 'is-off'}`}
+                    onClick={() => toggleCampaignMechanic('cardsEnabled')}
+                  >
+                    {isAz ? 'Kartlar' : 'Cards'}: {mechanics.cardsEnabled ? 'ON' : 'OFF'}
+                  </button>
+                  <button
+                    type="button"
+                    className={`mech-pill-toggle ${mechanics.physicalStatsEnabled ? 'is-on' : 'is-off'}`}
+                    onClick={() => toggleCampaignMechanic('physicalStatsEnabled')}
+                  >
+                    {isAz ? 'Fiziki' : 'Phys'}: {mechanics.physicalStatsEnabled ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+
+                <select
+                  className="dark-input compact"
+                  value={mechanics.progression}
+                  onChange={(e) => setCampaignProgression(e.target.value as ProgressionSystem)}
+                >
+                  <option value="LEVEL_AND_ABILITY_TREE">Level + Ability Tree</option>
+                  <option value="NO_LEVEL_SEQUENCE">Veil Pathway / Sequence (9 → 0)</option>
+                  <option value="ABILITY_TREE_ONLY">Ability Tree Only</option>
+                  <option value="LEVEL_ONLY">Level Only (No Tree)</option>
+                </select>
+
+                <form
+                  className="forge-inline-inputs"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newStatCode.trim()) return;
+                    addCustomStatDef(newStatCode, newStatLabel || newStatCode, newStatLabel || newStatCode);
+                    setNewStatCode('');
+                    setNewStatLabel('');
+                  }}
+                >
+                  <input
+                    type="text"
+                    className="dark-input narrow compact"
+                    placeholder="CODE"
+                    value={newStatCode}
+                    onChange={(e) => setNewStatCode(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    className="dark-input compact"
+                    placeholder={isAz ? 'Yeni stat adı...' : 'New custom stat...'}
+                    value={newStatLabel}
+                    onChange={(e) => setNewStatLabel(e.target.value)}
+                  />
+                  <button type="submit" className="gold-icon-btn">
+                    <Sliders size={13} />
+                  </button>
                 </form>
               </div>
             )}
 
-            {/* ================= TAB 4: TABLE 01 MAP & MODULAR DM RULES ================= */}
-            {activeDockTab === 'map-rules' && (
+            {/* 6. MODULAR PAWN CUSTOMIZER */}
+            {activeDockTab === 'avatar' && (
               <div className="dock-section-stack">
-                <div className="dock-card">
-                  <div className="dock-card-head">
-                    <strong>{isAz ? '1. 1-ci Stola Canlı Xəritə Qoy' : '1. Place Live Map Onto Table 01'}</strong>
-                  </div>
-                  <div className="map-presets-list">
-                    {customMaps.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        className={`map-preset-btn ${activeMap.id === m.id ? 'is-active' : ''}`}
-                        onClick={() => {
-                          placeMapOnTable(m, language);
-                          setSeatTilt('table-map');
-                        }}
-                      >
-                        <MapIcon size={14} />
-                        <span>{m.name[language]}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="forge-inline-inputs" style={{ marginTop: 9 }}>
-                    <label className="mini-upload-btn">
-                      <ImagePlus size={13} />
-                      <span>{isAz ? 'Öz Xəritə Şəklini Stola Qoy' : 'Upload Custom Map to Table'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) {
-                            uploadCustomMapImage(f.name.replace(/\.[^.]+$/, ''), URL.createObjectURL(f), language);
-                            setSeatTilt('table-map');
-                          }
-                        }}
-                      />
-                    </label>
+                <div className="char-picker-row">
+                  {characters.map((c) => (
                     <button
+                      key={c.id}
                       type="button"
-                      className={`mini-upload-btn ${fogOfWarEnabled ? 'cyan' : ''}`}
-                      onClick={toggleFogOfWar}
+                      className={`char-pick-btn ${c.id === activeChar.id ? 'is-active' : ''}`}
+                      onClick={() => {
+                        setActiveCharacterId(c.id);
+                        setSeatTilt('companions');
+                      }}
                     >
-                      {fogOfWarEnabled ? <EyeOff size={13} /> : <Eye size={13} />}
-                      <span>{fogOfWarEnabled ? 'Fog: ON' : 'Fog: OFF'}</span>
+                      {c.name}
                     </button>
-                  </div>
+                  ))}
                 </div>
 
-                {/* Modular Campaign Mechanics */}
-                <div className="dock-card">
-                  <div className="dock-card-head">
-                    <strong>
-                      <Sliders size={14} /> {isAz ? '2. Modulyar DM Qaydaları (HP Məcburi Deyil)' : '2. Modular DM Rules (HP Optional)'}
-                    </strong>
-                  </div>
-                  <div className="mech-quick-grid">
+                <div className="customizer-subhead">{isAz ? 'Papaq' : 'Hat'}</div>
+                <div className="option-chip-grid">
+                  {HAT_OPTIONS.map((h) => (
                     <button
+                      key={h.id}
                       type="button"
-                      className={`mech-pill-toggle ${mechanics.hpEnabled ? 'is-on' : 'is-off'}`}
-                      onClick={() => toggleCampaignMechanic('hpEnabled')}
+                      className={`opt-chip ${activeChar.appearance.hat === h.id ? 'is-active' : ''}`}
+                      onClick={() => updateCharacterAppearance(activeChar.id, { hat: h.id })}
                     >
-                      HP: {mechanics.hpEnabled ? 'ON' : 'OFF (Sanity)'}
+                      {isAz ? h.az : h.en}
                     </button>
-                    <button
-                      type="button"
-                      className={`mech-pill-toggle ${mechanics.cardsEnabled ? 'is-on' : 'is-off'}`}
-                      onClick={() => toggleCampaignMechanic('cardsEnabled')}
-                    >
-                      {isAz ? 'Kartlar' : 'Cards'}: {mechanics.cardsEnabled ? 'ON' : 'OFF'}
-                    </button>
-                    <button
-                      type="button"
-                      className={`mech-pill-toggle ${mechanics.physicalStatsEnabled ? 'is-on' : 'is-off'}`}
-                      onClick={() => toggleCampaignMechanic('physicalStatsEnabled')}
-                    >
-                      {isAz ? 'Fiziki (kq, m/s)' : 'Physical (kg, m/s)'}: {mechanics.physicalStatsEnabled ? 'ON' : 'OFF'}
-                    </button>
-                  </div>
+                  ))}
+                </div>
 
-                  <div className="field-group" style={{ marginTop: 10, marginBottom: 8 }}>
-                    <label>{isAz ? 'İnkişaf Sistemi' : 'Progression System'}</label>
-                    <select
-                      className="dark-input"
-                      value={mechanics.progression}
-                      onChange={(e) => setCampaignProgression(e.target.value as ProgressionSystem)}
+                <div className="customizer-subhead">{isAz ? 'Əl Silahı / Əşya' : 'Hand Gear'}</div>
+                <div className="option-chip-grid">
+                  {HAND_OPTIONS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`opt-chip ${activeChar.appearance.handItem === item.id ? 'is-active' : ''}`}
+                      onClick={() => updateCharacterAppearance(activeChar.id, { handItem: item.id })}
                     >
-                      <option value="LEVEL_AND_ABILITY_TREE">Level + Ability Tree</option>
-                      <option value="NO_LEVEL_SEQUENCE">No-Level / Sequence Mode (9 → 0)</option>
-                      <option value="ABILITY_TREE_ONLY">Ability Tree Only</option>
-                      <option value="LEVEL_ONLY">Classic Level Only</option>
-                    </select>
-                  </div>
-
-                  <form className="forge-inline-inputs" onSubmit={handleCreateCustomStat}>
-                    <input
-                      type="text"
-                      className="dark-input narrow"
-                      placeholder="CODE"
-                      value={newStatCode}
-                      onChange={(e) => setNewStatCode(e.target.value)}
-                    />
-                    <input
-                      type="text"
-                      className="dark-input"
-                      placeholder={isAz ? 'Yeni stat adı (məs: Nüfuz)' : 'New stat label (e.g. Honor)'}
-                      value={newStatLabel}
-                      onChange={(e) => setNewStatLabel(e.target.value)}
-                    />
-                    <button type="submit" className="gold-icon-btn">
-                      <Plus size={14} />
+                      {isAz ? item.az : item.en}
                     </button>
-                  </form>
+                  ))}
+                </div>
+
+                <div className="customizer-subhead">{isAz ? 'Üz İfadəsi' : 'Expression'}</div>
+                <div className="option-chip-grid">
+                  {EXPRESSION_OPTIONS.map((ex) => (
+                    <button
+                      key={ex.id}
+                      type="button"
+                      className={`opt-chip ${activeChar.appearance.expression === ex.id ? 'is-active' : ''}`}
+                      onClick={() => updateCharacterAppearance(activeChar.id, { expression: ex.id })}
+                    >
+                      {ex.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="swatch-row" style={{ marginTop: 6 }}>
+                  {COLOR_SWATCHES.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      className={`swatch-btn ${activeChar.appearance.bodyColor === hex ? 'is-active' : ''}`}
+                      style={{ backgroundColor: hex }}
+                      onClick={() => updateCharacterAppearance(activeChar.id, { bodyColor: hex })}
+                    />
+                  ))}
                 </div>
               </div>
             )}
 
-            {/* ================= TAB 5: MODULAR PAWN CUSTOMIZER (ROBLOX / TABLETOP STYLE) ================= */}
-            {activeDockTab === 'avatar' && (
+            {/* 7. REACTIONS & ACHIEVEMENTS */}
+            {activeDockTab === 'reactions' && (
               <div className="dock-section-stack">
-                <div className="dock-card">
-                  <div className="dock-card-head">
-                    <strong>{isAz ? 'Stol Ətrafındakı Fiquru Seç və Özəlləşdir' : 'Customize Stylized Tavern Pawns Live'}</strong>
-                  </div>
-                  <div className="char-picker-row">
-                    {characters.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        className={`char-pick-btn ${c.id === activeChar.id ? 'is-active' : ''}`}
-                        onClick={() => {
-                          setActiveCharacterId(c.id);
-                          setSeatTilt('companions');
-                        }}
-                      >
-                        {c.name}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="customizer-subhead">{isAz ? 'Papaq / Başlıq Yuvası' : 'Hat / Head Socket'}</div>
-                  <div className="option-chip-grid">
-                    {HAT_OPTIONS.map((h) => (
-                      <button
-                        key={h.id}
-                        type="button"
-                        className={`opt-chip ${activeChar.appearance.hat === h.id ? 'is-active' : ''}`}
-                        onClick={() => updateCharacterAppearance(activeChar.id, { hat: h.id })}
-                      >
-                        {isAz ? h.az : h.en}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="customizer-subhead">{isAz ? 'Əl Silahı / Əşya Yuvası' : 'Hand Weapon / Prop Socket'}</div>
-                  <div className="option-chip-grid">
-                    {HAND_OPTIONS.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={`opt-chip ${activeChar.appearance.handItem === item.id ? 'is-active' : ''}`}
-                        onClick={() => updateCharacterAppearance(activeChar.id, { handItem: item.id })}
-                      >
-                        {isAz ? item.az : item.en}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="customizer-subhead">{isAz ? 'Canlı Üz İfadəsi' : 'Live Animated Face Expression'}</div>
-                  <div className="option-chip-grid">
-                    {EXPRESSION_OPTIONS.map((ex) => (
-                      <button
-                        key={ex.id}
-                        type="button"
-                        className={`opt-chip ${activeChar.appearance.expression === ex.id ? 'is-active' : ''}`}
-                        onClick={() => updateCharacterAppearance(activeChar.id, { expression: ex.id })}
-                      >
-                        {ex.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="customizer-subhead">{isAz ? 'Geyim & Plaş Rəngi' : 'Tunic & Cloak Color'}</div>
-                  <div className="swatch-row">
-                    {COLOR_SWATCHES.map((hex) => (
-                      <button
-                        key={hex}
-                        type="button"
-                        className={`swatch-btn ${activeChar.appearance.bodyColor === hex ? 'is-active' : ''}`}
-                        style={{ backgroundColor: hex }}
-                        onClick={() => updateCharacterAppearance(activeChar.id, { bodyColor: hex })}
-                      />
-                    ))}
-                  </div>
+                <div className="ach-list">
+                  {achievements.map((ach) => (
+                    <div key={ach.id} className={`ach-row ${ach.unlockedAt ? 'is-unlocked' : ''}`}>
+                      <span className="ach-icon">{ach.badgeIcon}</span>
+                      <div className="ach-meta">
+                        <strong>{ach.title[language]}</strong>
+                        <span>{ach.description[language]}</span>
+                      </div>
+                      <span>{ach.unlockedAt ? '✓' : '🔒'}</span>
+                    </div>
+                  ))}
                 </div>
+
+                {activeRoleView === 'dm' && (
+                  <form
+                    className="forge-inline-inputs"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!newReactionName.trim()) return;
+                      addCustomReactionRule({
+                        titleEn: newReactionName.trim(),
+                        titleAz: newReactionName.trim(),
+                        streakTarget: newReactionStreak,
+                        rewardCrowns: 50,
+                      });
+                      setNewReactionName('');
+                    }}
+                  >
+                    <input
+                      type="text"
+                      className="dark-input compact"
+                      placeholder={isAz ? 'Yeni seriya reaksiyası...' : 'New streak reaction...'}
+                      value={newReactionName}
+                      onChange={(e) => setNewReactionName(e.target.value)}
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      max={5}
+                      className="dark-input narrow compact"
+                      value={newReactionStreak}
+                      onChange={(e) => setNewReactionStreak(Number(e.target.value) || 2)}
+                    />
+                    <button type="submit" className="gold-icon-btn">
+                      <Crown size={13} />
+                    </button>
+                  </form>
+                )}
               </div>
             )}
           </div>
         </aside>
       )}
+
+      {/* 3D CAMPAIGN SETUP WIZARD & INTRO CURTAIN */}
+      <CampaignSetupWizardModal />
+      <CampaignIntroCurtain />
     </div>
   );
 }
