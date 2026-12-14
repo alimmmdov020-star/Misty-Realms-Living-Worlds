@@ -433,8 +433,8 @@ export function WorldAtlasView() {
     setPendingPinCoords(null);
   };
 
-  // Keep pin crisp across zoom levels
-  const inversePinScale = Math.max(0.42, Math.min(1.05, 1 / Math.pow(zoom, 0.72)));
+  const stageWidth = baseStageSize.width * zoom;
+  const stageHeight = baseStageSize.height * zoom;
 
   return (
     <div ref={shellRef} className="atlas-shell">
@@ -720,9 +720,9 @@ export function WorldAtlasView() {
           <div
             className={`atlas-map-stage ${isAnimating ? 'is-animating' : ''}`}
             style={{
-              width: baseStageSize.width,
-              height: baseStageSize.height,
-              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+              width: stageWidth,
+              height: stageHeight,
+              transform: `translate3d(${pan.x}px, ${pan.y}px, 0)`,
             }}
           >
             <img
@@ -808,7 +808,6 @@ export function WorldAtlasView() {
                   style={{
                     left: `${loc.xPct}%`,
                     top: `${loc.yPct}%`,
-                    transform: `translate(-50%, -50%) scale(${inversePinScale})`,
                   }}
                   onClick={(e) => {
                     e.stopPropagation();

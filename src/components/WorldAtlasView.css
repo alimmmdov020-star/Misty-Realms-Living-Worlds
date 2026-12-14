@@ -442,12 +442,13 @@
   position: absolute;
   top: 0;
   left: 0;
-  transform-origin: 0 0;
-  will-change: transform;
 }
 
 .atlas-map-stage.is-animating {
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .atlas-map-image {
@@ -458,6 +459,7 @@
   pointer-events: none;
   border-radius: 4px;
   box-shadow: 0 18px 60px rgba(0, 0, 0, 0.72);
+  image-rendering: high-quality;
 }
 
 /* SVG Routes Overlay */
