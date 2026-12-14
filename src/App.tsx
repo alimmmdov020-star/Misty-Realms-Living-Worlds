@@ -1,10 +1,8 @@
 import { StickyNavbar } from './components/LandingOverlay';
 import { CardsAndSheetSection } from './components/CardsAndSheetSection';
-import { MeshyAssetModal } from './components/MeshyAssetModal';
 import { ConceptGalleryModal } from './components/ConceptGalleryModal';
 import { LaunchWorldModal } from './components/LaunchWorldModal';
 import { TableOneWorkspace } from './components/TableOneWorkspace';
-import { TavernShellPreviewView } from './components/TavernShellPreviewView';
 import { BuildingStudioView } from './components/BuildingStudioView';
 import { useLandingStore } from './store/useLandingStore';
 
@@ -13,10 +11,6 @@ export function App() {
 
   if (activeView === 'table1-seat') {
     return <TableOneWorkspace />;
-  }
-
-  if (activeView === 'tavern-preview') {
-    return <TavernShellPreviewView />;
   }
 
   if (activeView === 'building-studio') {
@@ -32,7 +26,6 @@ export function App() {
         <CardsAndSheetSection />
       </main>
 
-      <MeshyAssetModal />
       <ConceptGalleryModal />
       <LaunchWorldModal />
     </div>

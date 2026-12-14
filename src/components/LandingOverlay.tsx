@@ -1,12 +1,10 @@
 import {
   ArrowDown,
-  Boxes,
   ChevronDown,
   Compass,
   Flame,
   Globe,
   Hammer,
-  Home,
   Image as ImageIcon,
   Play,
   ScrollText,
@@ -30,7 +28,6 @@ function ModeIcon({ id }: { id: GameModeId }) {
 export function StickyNavbar() {
   const language = useLandingStore((s) => s.language);
   const setLanguage = useLandingStore((s) => s.setLanguage);
-  const setShowAssetGuide = useLandingStore((s) => s.setShowAssetGuide);
   const setShowConceptImages = useLandingStore((s) => s.setShowConceptImages);
   const setActiveView = useLandingStore((s) => s.setActiveView);
   const conceptCount = useConceptVaultStore((s) => s.items.length);
@@ -56,30 +53,12 @@ export function StickyNavbar() {
         <div className="topbar-controls">
           <button
             type="button"
-            className="nav-pill-btn"
-            onClick={() => setShowAssetGuide(true)}
-          >
-            <Boxes size={14} />
-            <span>{t.nav.assetsBtn}</span>
-          </button>
-
-          <button
-            type="button"
             className="nav-pill-btn nav-pill-images"
             onClick={() => setShowConceptImages(true)}
           >
             <ImageIcon size={14} />
             <span>{t.nav.imagesBtn}</span>
             <span className="nav-pill-count">{conceptCount}</span>
-          </button>
-
-          <button
-            type="button"
-            className="nav-pill-btn nav-pill-tavern"
-            onClick={() => setActiveView('tavern-preview')}
-          >
-            <Home size={14} />
-            <span>{t.nav.tavernShellBtn}</span>
           </button>
 
           <button
