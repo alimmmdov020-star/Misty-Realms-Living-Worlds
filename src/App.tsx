@@ -4,6 +4,7 @@ import { ConceptGalleryModal } from './components/ConceptGalleryModal';
 import { LaunchWorldModal } from './components/LaunchWorldModal';
 import { TableOneWorkspace } from './components/TableOneWorkspace';
 import { BuildingStudioView } from './components/BuildingStudioView';
+import { WorldAtlasView } from './components/WorldAtlasView';
 import { useLandingStore } from './store/useLandingStore';
 
 export function App() {
@@ -15,6 +16,10 @@ export function App() {
 
   if (activeView === 'building-studio') {
     return <BuildingStudioView />;
+  }
+
+  if (activeView === 'world-atlas') {
+    return <WorldAtlasView />;
   }
 
   return (

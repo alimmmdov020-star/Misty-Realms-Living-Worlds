@@ -60,6 +60,12 @@ All **13 models below** are already generated, optimized, tested, and committed 
 | 12 | `wooden_chest.glb` | 0.85 MB | Solid watertight iron-strapped treasure chest |
 | 13 | `wooden_chest_broken.glb` | 0.45 MB | Damaged/broken chest variant (cheap/broken loot) |
 
+### ALREADY COMPLETED 2D WORLD ATLAS SYSTEM (ZERO 3D SCENE — 2D ONLY)
+- **2D Parchment Map Image:** `public/maps/misty_realms_world_2d.jpg` (`1888×1248`, text-free hand-drawn medieval continent map)
+- **Interactive 2D Atlas System:** `src/components/WorldAtlasView.tsx`, `src/data/worldAtlasData.ts`, `src/store/useWorldAtlasStore.ts`
+  - 20 Misty Realms landmarks across 13 categories, live search, category chips, `20×20` grid (`A–T × 1–20`), SVG travel routes, click-to-pan minimap, right inspector drawer (ruler, population, danger bar, lore, DM Quest Hook), custom DM pin tool, and JSON export.
+  - **Note:** 3D world terrain is intentionally NOT imported here — Mode 3 3D maps will be built natively with our modular `.glb` kit + instancing.
+
 ---
 
 ## 3. ALREADY READY 2D CONCEPT IMAGES (`public/concept-3d/`) — DO NOT RE-GENERATE

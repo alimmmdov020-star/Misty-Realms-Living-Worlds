@@ -4,7 +4,7 @@ export type Language = 'en' | 'az';
 export type GameModeId = 'story-cards' | 'figurine-map' | 'living-world';
 export type TablePlayStyle = 'cards' | 'cardless-sheet';
 export type ProgressionMode = 'level-tree' | 'sequence';
-export type AppWorkspaceView = 'landing' | 'table1-seat' | 'building-studio';
+export type AppWorkspaceView = 'landing' | 'table1-seat' | 'building-studio' | 'world-atlas';
 
 export interface ModularMechanicsState {
   hpEnabled: boolean;
@@ -46,6 +46,7 @@ function getInitialActiveView(): AppWorkspaceView {
   if (typeof window === 'undefined') return 'landing';
   const params = new URLSearchParams(window.location.search);
   if (params.get('view') === 'building-studio') return 'building-studio';
+  if (params.get('view') === 'world-atlas') return 'world-atlas';
   return params.get('autostart') === '1' ? 'table1-seat' : 'landing';
 }
 

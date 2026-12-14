@@ -5106,6 +5106,17 @@ a {
   background: rgba(243, 186, 99, 0.22);
 }
 
+.nav-pill-atlas {
+  border-color: rgba(56, 189, 248, 0.36);
+  background: rgba(56, 189, 248, 0.12);
+  color: #cffafe;
+}
+
+.nav-pill-atlas:hover {
+  border-color: rgba(103, 232, 249, 0.8);
+  background: rgba(56, 189, 248, 0.22);
+}
+
 .building-studio-topbar {
   max-width: calc(100vw - 28px);
   flex-wrap: wrap;

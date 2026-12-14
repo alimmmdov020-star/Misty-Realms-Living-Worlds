@@ -6,6 +6,7 @@ import {
   Globe,
   Hammer,
   Image as ImageIcon,
+  Map as MapIcon,
   Play,
   ScrollText,
   Sparkles,
@@ -68,6 +69,15 @@ export function StickyNavbar() {
           >
             <Hammer size={14} />
             <span>{isAz ? 'Ev Qurucu' : 'House Builder'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-pill-btn nav-pill-atlas"
+            onClick={() => setActiveView('world-atlas')}
+          >
+            <MapIcon size={14} />
+            <span>{isAz ? '2D Xəritə' : '2D World Atlas'}</span>
           </button>
 
           <div className="lang-switch" role="group" aria-label="Language Switcher">
