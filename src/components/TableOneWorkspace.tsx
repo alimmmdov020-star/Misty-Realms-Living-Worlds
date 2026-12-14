@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  Backpack,
   BarChart3,
   BookOpen,
   Check,
   ChevronRight,
+  Coins,
   Crown,
   Dices,
   Eye,
@@ -20,13 +22,16 @@ import {
   RefreshCw,
   Search,
   Shield,
+  ShieldAlert,
   Sliders,
   Sparkles,
   Trophy,
+  Unlock,
   Upload,
   UserCheck,
   Wand2,
   X,
+  Zap,
 } from 'lucide-react';
 import { useLandingStore } from '../store/useLandingStore';
 import { EngineDockTab, SeatCameraTilt, useGameEngineStore } from '../store/useGameEngineStore';
@@ -118,6 +123,10 @@ export function TableOneWorkspace() {
     resetCharacterToZeroPointBuy,
     pullLibraryCardToActiveCharacter,
     deduplicateCharacterInventory,
+    castPlayableCard,
+    toggleBindPlayableCard,
+    sellPlayableCardToCompanion,
+    toggleUnsealArtifactCard,
     addCustomDie,
     rollDie,
     runPercentCheck,
@@ -165,6 +174,7 @@ export function TableOneWorkspace() {
 
   const DOCK_TABS: { id: EngineDockTab; icon: React.ReactNode; en: string; az: string; hidden?: boolean }[] = [
     { id: 'dice', icon: <Dices size={15} />, en: 'Dice', az: 'Zər' },
+    { id: 'inventory', icon: <Backpack size={15} />, en: `Inventory (${activeChar.inventoryCards.length})`, az: `İnventar (${activeChar.inventoryCards.length})` },
     { id: 'sheet', icon: <BarChart3 size={15} />, en: 'Sheet & Pts', az: 'Stat & Xal' },
     { id: 'tree', icon: <GitBranch size={15} />, en: 'Tree', az: 'Ağac', hidden: !treesVisible },
     { id: 'library', icon: <BookOpen size={15} />, en: 'Library', az: 'Kitabxana', hidden: activeRoleView === 'player' },
@@ -542,6 +552,151 @@ export function TableOneWorkspace() {
                                 ? `${r.naturalRoll}% (${r.percentPassed ? 'PASS' : 'FAIL'})`
                                 : `${r.naturalRoll}${r.statBonus ? (r.statBonus > 0 ? `+${r.statBonus}` : r.statBonus) : ''} = ${r.total}`}
                             </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 1B. CHARACTER INVENTORY (Strictly Weapons, Sealed Artifacts & Clue Papers — Never in Skill Card Hand!) */}
+            {activeDockTab === 'inventory' && (
+              <div className="dock-section-stack" data-testid="inventory-panel">
+                <div className="popover-inline-bar">
+                  <span className="inv-hint-line">
+                    {isAz
+                      ? 'Silahlar, artefaktlar və sənədlər burada saxlanılır (bacarıq kartları isə əldədir).'
+                      : 'Weapons, artifacts & clues stay in Inventory (pure skills live in your Card Hand).'}
+                  </span>
+                </div>
+
+                {activeChar.inventoryCards.length === 0 ? (
+                  <p className="empty-hint">
+                    {isAz ? 'İnventar boşdur. Kitabxanadan silah və ya artefakt əlavə et.' : 'Inventory is empty. Pull weapons or relics from Library.'}
+                  </p>
+                ) : (
+                  <div className="inventory-items-list">
+                    {activeChar.inventoryCards.map((item) => {
+                      const typeLabel =
+                        item.type === 'WEAPON'
+                          ? isAz
+                            ? 'SİLAH'
+                            : 'WEAPON'
+                          : item.type === 'SEALED_ARTIFACT'
+                          ? isAz
+                            ? 'ARTEFAKT'
+                            : 'ARTIFACT'
+                          : isAz
+                          ? 'SƏNƏD'
+                          : 'CLUE';
+
+                      return (
+                        <div
+                          key={item.id}
+                          className={`inv-gear-card ${item.isBound ? 'is-bound' : ''} ${
+                            item.isUnsealed ? 'is-unsealed' : ''
+                          }`}
+                        >
+                          <div className="inv-gear-head">
+                            <img src={item.artUrl} alt="" className="inv-gear-thumb" />
+                            <div className="inv-gear-meta">
+                              <div className="inv-gear-badges">
+                                <span className={`inv-type-badge type-${item.type.toLowerCase()}`}>
+                                  {typeLabel}
+                                </span>
+                                <span className="inv-rarity-label">
+                                  {item.rarity}
+                                  {item.quantity > 1 ? ` · ×${item.quantity}` : ''}
+                                </span>
+                                {item.isBound && (
+                                  <span className="inv-state-chip">
+                                    {isAz ? '✦ Taxılı' : '✦ Equipped'}
+                                  </span>
+                                )}
+                                {item.isUnsealed && (
+                                  <span className="inv-state-chip violet">
+                                    {isAz ? '◈ Açıq' : '◈ Unsealed'}
+                                  </span>
+                                )}
+                              </div>
+                              <strong>{item.title[language]}</strong>
+                              <span className="inv-gear-sub">{item.levelLabel[language]}</span>
+                            </div>
+                          </div>
+
+                          <ul className="inv-gear-traits">
+                            {item.traits[language].slice(0, 2).map((tr, i) => (
+                              <li key={i}>{tr}</li>
+                            ))}
+                          </ul>
+
+                          {item.type === 'PAPER' && item.flowingLore[language][0] && (
+                            <p className="inv-clue-quote">{item.flowingLore[language][0]}</p>
+                          )}
+
+                          <div className="inv-gear-actions">
+                            {item.type !== 'PAPER' && (
+                              <button
+                                type="button"
+                                className="inv-gear-btn primary"
+                                onClick={() => castPlayableCard(item.id, language)}
+                              >
+                                <Zap size={12} />
+                                <span>{isAz ? 'İstifadə Et' : 'Use / Roll'}</span>
+                              </button>
+                            )}
+
+                            {item.type === 'SEALED_ARTIFACT' ? (
+                              <button
+                                type="button"
+                                className="inv-gear-btn artifact"
+                                onClick={() => toggleUnsealArtifactCard(item.id, language)}
+                              >
+                                {item.isUnsealed ? <Unlock size={12} /> : <ShieldAlert size={12} />}
+                                <span>
+                                  {item.isUnsealed
+                                    ? isAz
+                                      ? 'Möhürlə'
+                                      : 'Re-Seal'
+                                    : isAz
+                                    ? 'Möhürü Aç (-Ağıl)'
+                                    : 'Unseal (-Sanity)'}
+                                </span>
+                              </button>
+                            ) : (
+                              item.type === 'WEAPON' && (
+                                <button
+                                  type="button"
+                                  className={`inv-gear-btn secondary ${item.isBound ? 'is-active' : ''}`}
+                                  onClick={() => toggleBindPlayableCard(item.id, language)}
+                                >
+                                  <Lock size={12} />
+                                  <span>
+                                    {item.isBound
+                                      ? isAz
+                                        ? 'Çıxar'
+                                        : 'Unequip'
+                                      : isAz
+                                      ? 'Fiqura Tax'
+                                      : 'Equip (3D)'}
+                                  </span>
+                                </button>
+                              )
+                            )}
+
+                            <button
+                              type="button"
+                              className="inv-gear-btn secondary"
+                              disabled={Boolean(item.isBound)}
+                              onClick={() => sellPlayableCardToCompanion(item.id, language)}
+                            >
+                              <Coins size={12} />
+                              <span>
+                                {isAz ? `Sat (+${item.price})` : `Sell (+${item.price})`}
+                              </span>
+                            </button>
                           </div>
                         </div>
                       );

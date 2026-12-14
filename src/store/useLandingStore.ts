@@ -4,7 +4,7 @@ export type Language = 'en' | 'az';
 export type GameModeId = 'story-cards' | 'figurine-map' | 'living-world';
 export type TablePlayStyle = 'cards' | 'cardless-sheet';
 export type ProgressionMode = 'level-tree' | 'sequence';
-export type AppWorkspaceView = 'landing' | 'table1-seat';
+export type AppWorkspaceView = 'landing' | 'table1-seat' | 'tavern-preview';
 
 export interface ModularMechanicsState {
   hpEnabled: boolean;
@@ -22,6 +22,7 @@ interface LandingState {
   hoveredMode: GameModeId | null;
   tablePlayStyle: TablePlayStyle;
   showAssetGuide: boolean;
+  showConceptImages: boolean;
   showLaunchModal: boolean;
   launchRole: 'dm' | 'player';
   launchMode: GameModeId;
@@ -33,6 +34,7 @@ interface LandingState {
   setHoveredMode: (mode: GameModeId | null) => void;
   setTablePlayStyle: (style: TablePlayStyle) => void;
   setShowAssetGuide: (show: boolean) => void;
+  setShowConceptImages: (show: boolean) => void;
   openLaunchModal: (mode?: GameModeId) => void;
   closeLaunchModal: () => void;
   setLaunchRole: (role: 'dm' | 'player') => void;
@@ -42,13 +44,21 @@ interface LandingState {
   setCustomDieSides: (sides: number) => void;
 }
 
+function getInitialActiveView(): AppWorkspaceView {
+  if (typeof window === 'undefined') return 'landing';
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('view') === 'tavern-preview') return 'tavern-preview';
+  return params.get('autostart') === '1' ? 'table1-seat' : 'landing';
+}
+
 export const useLandingStore = create<LandingState>((set) => ({
-  activeView: 'landing',
+  activeView: getInitialActiveView(),
   language: 'en',
   selectedMode: null,
   hoveredMode: null,
   tablePlayStyle: 'cards',
   showAssetGuide: false,
+  showConceptImages: false,
   showLaunchModal: false,
   launchRole: 'dm',
   launchMode: 'story-cards',
@@ -74,6 +84,7 @@ export const useLandingStore = create<LandingState>((set) => ({
       mechanics: { ...state.mechanics, cardsEnabled: tablePlayStyle === 'cards' },
     })),
   setShowAssetGuide: (showAssetGuide) => set({ showAssetGuide }),
+  setShowConceptImages: (showConceptImages) => set({ showConceptImages }),
   openLaunchModal: (mode) =>
     set((state) => ({
       showLaunchModal: true,

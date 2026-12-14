@@ -52,7 +52,13 @@ export function collectCharacterModifiers(
       mods.push(...node.modifiers);
     }
   }
-  // Stack modifiers from bound Enchanted Cards & unsealed Relics!
+  // Stack modifiers from attuned/active Skill Cards (pure skills & passive traits)
+  for (const skill of character.skillCards ?? []) {
+    if (skill.isBound) {
+      mods.push(...skill.modifiers);
+    }
+  }
+  // Stack modifiers from bound Inventory Gear & unsealed Relics
   for (const card of character.inventoryCards ?? []) {
     if (card.isBound || (card.type === 'SEALED_ARTIFACT' && card.isUnsealed)) {
       mods.push(...card.modifiers);

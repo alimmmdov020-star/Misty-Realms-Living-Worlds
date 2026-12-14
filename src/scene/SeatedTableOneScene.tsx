@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { useGameEngineStore } from '../store/useGameEngineStore';
 import { useLandingStore } from '../store/useLandingStore';
 import {
-  createCardTexture,
   createSimpleMapTexture,
   createStoneWallTexture,
   createTacticalMapTexture,
@@ -14,6 +13,8 @@ import {
 import { TavernChair } from './TableOneStoryCards';
 import { ModularPawn3D } from './ModularPawn3D';
 import { RollingDie3D } from './RollingDie3D';
+import { FirstPersonHeldCards3D } from './FirstPersonHeldCards3D';
+import { detectSoftwareWebGL } from './glPerf';
 
 /**
  * Buckshot Roulette / Liar's Bar First-Person Seated Camera at Table 01!
@@ -128,16 +129,13 @@ export function SeatedTableOneScene() {
   const characters = useGameEngineStore((s) => s.characters);
   const activeCharacterId = useGameEngineStore((s) => s.activeCharacterId);
   const setActiveCharacterId = useGameEngineStore((s) => s.setActiveCharacterId);
-  const mechanics = useGameEngineStore((s) => s.mechanics);
   const active3DRoll = useGameEngineStore((s) => s.active3DRoll);
   const activeRoleView = useGameEngineStore((s) => s.activeRoleView);
+  const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
 
   const floorTex = useMemo(() => createWoodPlankTexture(6, 6), []);
   const tableWoodTex = useMemo(() => createWoodPlankTexture(2, 2), []);
   const stoneTex = useMemo(() => createStoneWallTexture(4, 2), []);
-  const card1 = useMemo(() => createCardTexture('weapon'), []);
-  const card2 = useMemo(() => createCardTexture('ability'), []);
-  const card3 = useMemo(() => createCardTexture('artifact'), []);
 
   // Seats 0 (Across), 1 (Left), 2 (Right) are the 3 visible companions facing you!
   const acrossChar = characters.find((c) => c.seatIndex === 0);
@@ -145,12 +143,22 @@ export function SeatedTableOneScene() {
   const rightChar = characters.find((c) => c.seatIndex === 2);
 
   return (
-    <Canvas shadows dpr={[1, 1.75]} camera={{ position: [0, 1.72, 1.78], fov: 48, near: 0.1, far: 30 }}>
+    <Canvas
+      shadows={!isSoftwareGl}
+      dpr={isSoftwareGl ? 1 : [1, 1.75]}
+      gl={{
+        antialias: !isSoftwareGl,
+        powerPreference: 'high-performance',
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.08,
+      }}
+      camera={{ position: [0, 1.72, 1.78], fov: 48, near: 0.08, far: 30 }}
+    >
       <color attach="background" args={['#110a08']} />
       <fog attach="fog" args={['#120b09', 4.5, 13]} />
 
-      <ambientLight intensity={0.62} color="#ffdfb8" />
-      <directionalLight position={[-2.5, 4.8, 3.2]} intensity={1.15} color="#ffe2ba" castShadow />
+      <hemisphereLight args={['#ffdcb8', '#2a1c28', 0.68]} />
+      <directionalLight position={[-2.5, 4.8, 3.2]} intensity={1.18} color="#ffe2ba" castShadow={!isSoftwareGl} />
       <pointLight position={[0, 2.35, -0.3]} color="#ffaa4c" intensity={5.2} distance={8} decay={2} />
 
       <SeatedFirstPersonCamera />
@@ -249,23 +257,8 @@ export function SeatedTableOneScene() {
       {/* Live Map Placed Onto Table 01 */}
       <LiveTableOneMap />
 
-      {/* Player's Fanned Enchanted Cards right in front of your seat (hidden in Cardless Sheet mode!) */}
-      {mechanics.cardsEnabled && (
-        <group position={[-0.64, 0.95, 0.78]} rotation={[-0.78, 0.25, 0]}>
-          <mesh position={[-0.18, 0, 0]} rotation={[0, 0, 0.16]} castShadow>
-            <boxGeometry args={[0.19, 0.28, 0.008]} />
-            <meshStandardMaterial map={card1} roughness={0.4} />
-          </mesh>
-          <mesh position={[0, 0.02, 0.015]} castShadow>
-            <boxGeometry args={[0.19, 0.28, 0.008]} />
-            <meshStandardMaterial map={card2} roughness={0.4} />
-          </mesh>
-          <mesh position={[0.18, 0, 0.008]} rotation={[0, 0, -0.16]} castShadow>
-            <boxGeometry args={[0.19, 0.28, 0.008]} />
-            <meshStandardMaterial map={card3} roughness={0.4} />
-          </mesh>
-        </group>
-      )}
+      {/* First-Person 3D Held Enchanted Card Hand (replaces old static placeholder cards on the table!) */}
+      <FirstPersonHeldCards3D />
 
       {/* Warm Brass Candlestick on table corner */}
       <group position={[0.92, 0.91, 0.42]}>

@@ -189,16 +189,28 @@ export interface ModularPawnAppearance {
   expression: CharacterExpression;
 }
 
+export type PlayableCardType =
+  | 'WEAPON'
+  | 'ACTIVE_ABILITY'
+  | 'PASSIVE_TRAIT'
+  | 'REACTION_SKILL'
+  | 'SEALED_ARTIFACT'
+  | 'PAPER';
+
 export interface PlayableCardItem {
   id: string;
   sourceTemplateId?: string;
   campaignId?: string;
   visibility: LibraryVisibilityTier;
-  type: 'WEAPON' | 'ACTIVE_ABILITY' | 'SEALED_ARTIFACT' | 'PAPER';
+  type: PlayableCardType;
   rarity: 'COMMON' | 'RARE' | 'LEGENDARY' | 'MYTHIC' | 'GRADE_1';
   title: { en: string; az: string };
   artUrl: string;
   levelLabel: { en: string; az: string };
+  skillCategory?: 'ACTIVE' | 'PASSIVE' | 'REACTION';
+  skillMotif?: string;
+  skillAccentColor?: string;
+  cooldownLabel?: { en: string; az: string };
   price: number;
   quantity: number;
   isUnique?: boolean; // Sealed Artifacts never stack!
@@ -234,7 +246,8 @@ export interface TabletopCharacter {
   allocatedDiceStats: Record<string, number>;
   basePhysicalStats: Record<string, number>;
   unlockedNodeIds: string[];
-  inventoryCards: PlayableCardItem[];
+  skillCards: PlayableCardItem[]; // Pure skills, abilities & passive traits held in hand
+  inventoryCards: PlayableCardItem[]; // Weapons, sealed artifacts & clue papers stored in Inventory
   appearance: ModularPawnAppearance;
 }
 

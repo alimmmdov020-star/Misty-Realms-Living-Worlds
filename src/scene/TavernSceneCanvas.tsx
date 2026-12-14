@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { GameModeId, useLandingStore } from '../store/useLandingStore';
@@ -7,6 +8,7 @@ import { TableOneStoryCards } from './TableOneStoryCards';
 import { TableTwoFigurineMap } from './TableTwoFigurineMap';
 import { TableThreeWizardWorld } from './TableThreeWizardWorld';
 import { CameraRig } from './CameraRig';
+import { detectSoftwareWebGL } from './glPerf';
 
 function TableFloatingPin({
   mode,
@@ -40,12 +42,14 @@ function TableFloatingPin({
 
 export function TavernSceneCanvas() {
   const selectMode = useLandingStore((s) => s.selectMode);
+  const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
 
   return (
     <div className="canvas-stage">
       <Canvas
-        shadows
-        dpr={[1, 1.75]}
+        shadows={!isSoftwareGl}
+        dpr={isSoftwareGl ? 1 : [1, 1.75]}
+        gl={{ antialias: !isSoftwareGl, powerPreference: 'high-performance' }}
         camera={{ position: [0.45, 3.85, 7.25], fov: 44, near: 0.1, far: 45 }}
         onPointerMissed={() => selectMode(null)}
       >
@@ -58,7 +62,7 @@ export function TavernSceneCanvas() {
           position={[-3.5, 6.5, 4.5]}
           intensity={1.15}
           color="#ffe1b5"
-          castShadow
+          castShadow={!isSoftwareGl}
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
         />

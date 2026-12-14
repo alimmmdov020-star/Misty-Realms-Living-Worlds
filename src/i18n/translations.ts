@@ -25,6 +25,8 @@ export interface TranslationBundle {
     director: string;
     readyWorld: string;
     assetsBtn: string;
+    imagesBtn: string;
+    tavernShellBtn: string;
     enterBtn: string;
   };
   overviewBtn: string;
@@ -67,6 +69,8 @@ export const translations: Record<Language, TranslationBundle> = {
       director: '04 · DM Director',
       readyWorld: 'Ready World',
       assetsBtn: '3D Checklist',
+      imagesBtn: '3D Images',
+      tavernShellBtn: '3D Tavern',
       enterBtn: 'Enter World',
     },
     overviewBtn: 'All Tables',
@@ -155,6 +159,8 @@ export const translations: Record<Language, TranslationBundle> = {
       director: '04 · DM Direktor',
       readyWorld: 'Hazır Dünya',
       assetsBtn: '3D Siyahı',
+      imagesBtn: '3D Şəkillər',
+      tavernShellBtn: '3D Taverna',
       enterBtn: 'Dünyaya Gir',
     },
     overviewBtn: 'Bütün Stollar',

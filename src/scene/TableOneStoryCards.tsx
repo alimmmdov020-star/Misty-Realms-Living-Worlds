@@ -2,7 +2,9 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useLandingStore } from '../store/useLandingStore';
-import { createCardTexture, createSimpleMapTexture, createWoodPlankTexture } from './proceduralTextures';
+import { createSimpleMapTexture, createWoodPlankTexture } from './proceduralTextures';
+import { DEFAULT_SKILL_CARDS } from '../engine/starterSkills';
+import { getEnchantedCardBackTexture, getEnchantedCardTexture } from './enchantedCardTexture';
 
 export function TavernChair({
   position,
@@ -191,6 +193,7 @@ export function SeatedAdventurer({
 }
 
 export function TableOneStoryCards() {
+  const language = useLandingStore((s) => s.language);
   const selectedMode = useLandingStore((s) => s.selectedMode);
   const hoveredMode = useLandingStore((s) => s.hoveredMode);
   const cardsEnabled = useLandingStore((s) => s.mechanics.cardsEnabled);
@@ -202,9 +205,28 @@ export function TableOneStoryCards() {
 
   const woodTex = useMemo(() => createWoodPlankTexture(2, 2), []);
   const mapTex = useMemo(() => createSimpleMapTexture(), []);
-  const cardWeaponTex = useMemo(() => createCardTexture('weapon'), []);
-  const cardAbilityTex = useMemo(() => createCardTexture('ability'), []);
-  const cardArtifactTex = useMemo(() => createCardTexture('artifact'), []);
+  const cardBackTex = useMemo(() => getEnchantedCardBackTexture(4), []);
+  const showcaseCardTextures = useMemo(
+    () =>
+      [DEFAULT_SKILL_CARDS[2], DEFAULT_SKILL_CARDS[0], DEFAULT_SKILL_CARDS[19]].map((card) =>
+        getEnchantedCardTexture(
+          {
+            id: `showcase-${card.id}`,
+            rarity: card.rarity,
+            type: card.type,
+            title: card.title[language],
+            levelLabel: card.levelLabel[language],
+            artUrl: card.artUrl,
+            traits: card.traits[language],
+            quantity: card.quantity,
+            accentColor: card.skillAccentColor,
+          },
+          4
+        )
+      ),
+    [language]
+  );
+  const [cardLeftTex, cardCenterTex, cardRightTex] = showcaseCardTextures;
 
   const cardsGroupRef = useRef<THREE.Group>(null);
   const card1Ref = useRef<THREE.Mesh>(null);
@@ -430,20 +452,30 @@ export function TableOneStoryCards() {
         </mesh>
       </group>
 
-      {/* 3 Enchanted Tabletop Cards that play/animate when selected */}
+      {/* 3 Real Enchanted Tabletop Cards that rise & fan when selected */}
       <group ref={cardsGroupRef} position={[0.26, 0.918, 0.5]} rotation={[-Math.PI / 2, 0, 0]}>
-        <mesh ref={card1Ref} position={[-0.11, 0, 0]} castShadow>
-          <boxGeometry args={[0.22, 0.33, 0.008]} />
-          <meshStandardMaterial map={cardWeaponTex} roughness={0.42} />
-        </mesh>
-        <mesh ref={card2Ref} position={[0, 0.004, 0.01]} castShadow>
-          <boxGeometry args={[0.22, 0.33, 0.008]} />
-          <meshStandardMaterial map={cardAbilityTex} roughness={0.42} />
-        </mesh>
-        <mesh ref={card3Ref} position={[0.11, 0.002, 0.005]} castShadow>
-          <boxGeometry args={[0.22, 0.33, 0.008]} />
-          <meshStandardMaterial map={cardArtifactTex} roughness={0.42} />
-        </mesh>
+        {[
+          { ref: card1Ref, pos: [-0.11, 0, 0] as [number, number, number], tex: cardLeftTex, edge: '#fb923c' },
+          { ref: card2Ref, pos: [0, 0.004, 0.01] as [number, number, number], tex: cardCenterTex, edge: '#67e8f9' },
+          { ref: card3Ref, pos: [0.11, 0.002, 0.005] as [number, number, number], tex: cardRightTex, edge: '#f0abfc' },
+        ].map((c, idx) => (
+          <mesh key={idx} ref={c.ref} position={c.pos} castShadow>
+            <boxGeometry args={[0.22, 0.33, 0.008]} />
+            <meshStandardMaterial attach="material-0" color={c.edge} metalness={0.7} roughness={0.32} />
+            <meshStandardMaterial attach="material-1" color={c.edge} metalness={0.7} roughness={0.32} />
+            <meshStandardMaterial attach="material-2" color={c.edge} metalness={0.7} roughness={0.32} />
+            <meshStandardMaterial attach="material-3" color={c.edge} metalness={0.7} roughness={0.32} />
+            <meshStandardMaterial
+              attach="material-4"
+              map={c.tex}
+              emissive="#fff4e0"
+              emissiveMap={c.tex}
+              emissiveIntensity={0.22}
+              roughness={0.38}
+            />
+            <meshStandardMaterial attach="material-5" map={cardBackTex} roughness={0.48} />
+          </mesh>
+        ))}
       </group>
 
       {/* D20 & Custom Die */}

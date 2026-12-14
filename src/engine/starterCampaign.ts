@@ -12,6 +12,7 @@ import {
   TabletopCharacter,
   TriggerRule,
 } from './types';
+import { createDefaultSkillCards } from './starterSkills';
 
 // Excludes ambiguous I, O, 0, 1 just like Misty Realms Setup Wizard specification
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -595,6 +596,8 @@ export const DEFAULT_TRIGGER_RULES: TriggerRule[] = [
   },
 ];
 
+const ALL_PLAYER_SKILLS = createDefaultSkillCards();
+
 export const DEFAULT_CHARACTERS: TabletopCharacter[] = [
   {
     id: 'char-leya',
@@ -616,7 +619,13 @@ export const DEFAULT_CHARACTERS: TabletopCharacter[] = [
     allocatedDiceStats: {},
     basePhysicalStats: { STRIKE: 105, SPEED: 8.6, RESONANCE: 82 },
     unlockedNodeIds: ['node-root'],
-    inventoryCards: [],
+    skillCards: [1, 5, 9, 10, 13, 15].map((i) => ({
+      ...ALL_PLAYER_SKILLS[i],
+      id: `leya-${ALL_PLAYER_SKILLS[i].id}`,
+    })),
+    inventoryCards: [
+      { ...DEFAULT_GLOBAL_LIBRARY[0], id: 'leya-moonbow', sourceTemplateId: 'lib-moonbow', visibility: 'PERSONAL', isBound: true },
+    ],
     appearance: {
       bodyColor: '#14532d',
       cloakColor: '#22c55e',
@@ -646,7 +655,13 @@ export const DEFAULT_CHARACTERS: TabletopCharacter[] = [
     allocatedDiceStats: {},
     basePhysicalStats: { STRIKE: 168, SPEED: 6.8, RESONANCE: 60 },
     unlockedNodeIds: ['node-root'],
-    inventoryCards: [],
+    skillCards: [2, 4, 11, 15, 16, 17].map((i) => ({
+      ...ALL_PLAYER_SKILLS[i],
+      id: `eldar-${ALL_PLAYER_SKILLS[i].id}`,
+    })),
+    inventoryCards: [
+      { ...DEFAULT_GLOBAL_LIBRARY[3], id: 'eldar-blade', sourceTemplateId: 'lib-vanguard-blade', visibility: 'PERSONAL', isBound: true },
+    ],
     appearance: {
       bodyColor: '#1e3a8a',
       cloakColor: '#3b82f6',
@@ -676,7 +691,13 @@ export const DEFAULT_CHARACTERS: TabletopCharacter[] = [
     allocatedDiceStats: {},
     basePhysicalStats: { STRIKE: 84, SPEED: 7.1, RESONANCE: 94 },
     unlockedNodeIds: ['node-root'],
-    inventoryCards: [],
+    skillCards: [0, 3, 6, 8, 14, 18].map((i) => ({
+      ...ALL_PLAYER_SKILLS[i],
+      id: `orxan-${ALL_PLAYER_SKILLS[i].id}`,
+    })),
+    inventoryCards: [
+      { ...DEFAULT_GLOBAL_LIBRARY[2], id: 'orxan-lantern', sourceTemplateId: 'lib-sealed-lantern', visibility: 'PERSONAL' },
+    ],
     appearance: {
       bodyColor: '#2e1065',
       cloakColor: '#a855f7',
@@ -706,9 +727,12 @@ export const DEFAULT_CHARACTERS: TabletopCharacter[] = [
     allocatedDiceStats: { STR: 8, DEX: 10, INT: 9, WIS: 8, LUCK: 10 },
     basePhysicalStats: { STRIKE: 132, SPEED: 7.6, RESONANCE: 85 },
     unlockedNodeIds: [],
+    // 20 Pure Skills / Abilities / Passive Traits held in hand as Enchanted Cards
+    skillCards: ALL_PLAYER_SKILLS,
+    // Strictly Weapons, Sealed Artifacts & Clue Documents stored in Inventory (NEVER in held skill hand!)
     inventoryCards: [
       { ...DEFAULT_GLOBAL_LIBRARY[0], id: 'inst-moonbow-1', sourceTemplateId: 'lib-moonbow', visibility: 'PERSONAL' },
-      { ...DEFAULT_GLOBAL_LIBRARY[1], id: 'inst-astral-1', sourceTemplateId: 'lib-astral-pact', visibility: 'PERSONAL' },
+      { ...DEFAULT_GLOBAL_LIBRARY[3], id: 'inst-vanguard-1', sourceTemplateId: 'lib-vanguard-blade', visibility: 'PERSONAL' },
       { ...DEFAULT_GLOBAL_LIBRARY[2], id: 'inst-lantern-1', sourceTemplateId: 'lib-sealed-lantern', visibility: 'PERSONAL' },
       { ...DEFAULT_GLOBAL_LIBRARY[4], id: 'inst-clue-1', sourceTemplateId: 'lib-draft-clue', visibility: 'PERSONAL' },
     ],

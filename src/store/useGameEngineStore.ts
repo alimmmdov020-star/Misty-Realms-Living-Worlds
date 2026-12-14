@@ -37,9 +37,15 @@ import {
 import { executeCustomDieRoll, executePercentageCheck, inferDieShape } from '../engine/diceEngine';
 import { checkAbilityNodeUnlock, collectCharacterModifiers } from '../engine/rulesEngine';
 import { evaluateTriggers } from '../engine/triggerEngine';
+import {
+  cycleHeldCardIndex,
+  filterPureSkillCards,
+  isSkillCard,
+  resolveHeldCardId,
+} from '../engine/cardHandLogic';
 
 export type SeatCameraTilt = 'companions' | 'balanced' | 'table-map';
-export type EngineDockTab = 'dice' | 'cards' | 'sheet' | 'tree' | 'library' | 'map-rules' | 'avatar' | 'reactions';
+export type EngineDockTab = 'dice' | 'inventory' | 'sheet' | 'tree' | 'library' | 'map-rules' | 'avatar' | 'reactions';
 
 interface Active3DRollAnim {
   nonce: number;
@@ -58,6 +64,9 @@ interface GameEngineState {
   seatTilt: SeatCameraTilt;
   activeDockTab: EngineDockTab | null; // null = collapsed dock (100% open 3D view!)
   inspectedCardId: string | null;
+  heldCardId: string | null;
+  isCardHandRaised: boolean;
+  cardSwitchNonce: number;
   activeCharacterId: string;
   mechanics: CampaignMechanicsConfig;
   statDefs: StatDefinition[];
@@ -95,6 +104,10 @@ interface GameEngineState {
   toggleDockTab: (tab: EngineDockTab) => void;
   closeDockPopover: () => void;
   setInspectedCardId: (id: string | null) => void;
+  selectHeldCard: (id: string, opts?: { raise?: boolean }) => void;
+  cycleHeldCard: (delta: number) => void;
+  setCardHandRaised: (raised: boolean) => void;
+  toggleCardHandRaised: () => void;
   setActiveCharacterId: (id: string) => void;
   toggleCampaignMechanic: (key: 'hpEnabled' | 'diceStatsEnabled' | 'physicalStatsEnabled' | 'cardsEnabled') => void;
   setCampaignProgression: (prog: ProgressionSystem) => void;
@@ -153,6 +166,9 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
   seatTilt: 'balanced',
   activeDockTab: null, // Starts clean & open so the 3D tavern isn't cluttered!
   inspectedCardId: null,
+  heldCardId: DEFAULT_CHARACTERS[3].skillCards[0]?.id ?? null,
+  isCardHandRaised: false,
+  cardSwitchNonce: 0,
   activeCharacterId: 'char-player',
   mechanics: DEFAULT_MECHANICS,
   statDefs: DEFAULT_DICE_STATS,
@@ -230,8 +246,64 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
       activeDockTab: s.activeDockTab === tab ? null : tab,
     })),
   closeDockPopover: () => set({ activeDockTab: null }),
-  setInspectedCardId: (inspectedCardId) => set({ inspectedCardId }),
-  setActiveCharacterId: (activeCharacterId) => set({ activeCharacterId }),
+  setInspectedCardId: (inspectedCardId) =>
+    set((s) => ({
+      inspectedCardId,
+      heldCardId: inspectedCardId ?? s.heldCardId,
+      isCardHandRaised: Boolean(inspectedCardId),
+    })),
+  selectHeldCard: (id, opts) =>
+    set((s) => {
+      const nextRaised = opts?.raise !== undefined ? opts.raise : s.isCardHandRaised;
+      return {
+        heldCardId: id,
+        isCardHandRaised: nextRaised,
+        inspectedCardId: nextRaised ? id : null,
+        cardSwitchNonce: s.cardSwitchNonce + 1,
+      };
+    }),
+  cycleHeldCard: (delta) =>
+    set((s) => {
+      const char = s.characters.find((c) => c.id === s.activeCharacterId) ?? s.characters[3];
+      const cards = filterPureSkillCards(char.skillCards);
+      if (cards.length === 0) {
+        return { heldCardId: null, inspectedCardId: null, isCardHandRaised: false };
+      }
+      const currentId = resolveHeldCardId(cards, s.heldCardId);
+      const currentIdx = cards.findIndex((c) => c.id === currentId);
+      const nextIdx = cycleHeldCardIndex(currentIdx, cards.length, delta);
+      const nextId = cards[nextIdx]?.id ?? null;
+      return {
+        heldCardId: nextId,
+        inspectedCardId: s.isCardHandRaised ? nextId : null,
+        cardSwitchNonce: s.cardSwitchNonce + 1,
+      };
+    }),
+  setCardHandRaised: (raised) =>
+    set((s) => {
+      const char = s.characters.find((c) => c.id === s.activeCharacterId) ?? s.characters[3];
+      const skillCards = filterPureSkillCards(char.skillCards);
+      const resolvedId = resolveHeldCardId(skillCards, s.heldCardId);
+      return {
+        heldCardId: resolvedId,
+        isCardHandRaised: raised && Boolean(resolvedId),
+        inspectedCardId: raised ? resolvedId : null,
+      };
+    }),
+  toggleCardHandRaised: () => {
+    const s = get();
+    s.setCardHandRaised(!s.isCardHandRaised);
+  },
+  setActiveCharacterId: (activeCharacterId) =>
+    set((s) => {
+      const nextChar = s.characters.find((c) => c.id === activeCharacterId) ?? s.characters[3];
+      const resolvedId = resolveHeldCardId(filterPureSkillCards(nextChar.skillCards), null);
+      return {
+        activeCharacterId,
+        heldCardId: resolvedId,
+        inspectedCardId: s.isCardHandRaised ? resolvedId : null,
+      };
+    }),
 
   toggleCampaignMechanic: (key) =>
     set((s) => ({
@@ -340,7 +412,9 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
   castPlayableCard: (cardId, lang) => {
     const state = get();
     const char = state.characters.find((c) => c.id === state.activeCharacterId) ?? state.characters[3];
-    const card = char.inventoryCards.find((i) => i.id === cardId);
+    const card =
+      char.skillCards.find((i) => i.id === cardId) ??
+      char.inventoryCards.find((i) => i.id === cardId);
     if (!card) return;
 
     if (card.type === 'SEALED_ARTIFACT' && !card.isUnsealed) {
@@ -360,7 +434,7 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
     const roll = state.rollDie(dieId, { lang });
 
     state.pushToast({
-      icon: '⚡',
+      icon: isSkillCard(card) ? '✦' : '⚔️',
       rarity: 'cyan',
       title:
         lang === 'az'
@@ -377,20 +451,27 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
   toggleBindPlayableCard: (cardId, lang) => {
     const state = get();
     const char = state.characters.find((c) => c.id === state.activeCharacterId) ?? state.characters[3];
-    const target = char.inventoryCards.find((i) => i.id === cardId);
+    const skillTarget = char.skillCards.find((i) => i.id === cardId);
+    const invTarget = char.inventoryCards.find((i) => i.id === cardId);
+    const target = skillTarget ?? invTarget;
     if (!target) return;
 
     const nextBound = !target.isBound;
+    const isSkill = Boolean(skillTarget);
+
     set((s) => ({
       characters: s.characters.map((c) => {
         if (c.id !== char.id) return c;
         return {
           ...c,
-          inventoryCards: c.inventoryCards.map((item) =>
-            item.id === cardId ? { ...item, isBound: nextBound } : item
-          ),
+          skillCards: isSkill
+            ? c.skillCards.map((item) => (item.id === cardId ? { ...item, isBound: nextBound } : item))
+            : c.skillCards,
+          inventoryCards: !isSkill
+            ? c.inventoryCards.map((item) => (item.id === cardId ? { ...item, isBound: nextBound } : item))
+            : c.inventoryCards,
           appearance:
-            nextBound && target.linkedHandItem
+            !isSkill && nextBound && target.linkedHandItem
               ? { ...c.appearance, handItem: target.linkedHandItem }
               : c.appearance,
         };
@@ -399,21 +480,37 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
 
     state.pushToast({
       icon: nextBound ? '✦' : '🔓',
-      rarity: 'gold',
-      title: nextBound
+      rarity: isSkill ? 'cyan' : 'gold',
+      title: isSkill
+        ? nextBound
+          ? lang === 'az'
+            ? `${target.title.az} Aktivləşdirildi!`
+            : `Skill Attuned: ${target.title.en}`
+          : lang === 'az'
+          ? 'Bacarıq Passivləşdirildi'
+          : 'Skill Deactivated'
+        : nextBound
         ? lang === 'az'
           ? `${target.title.az} Xarakterə Bağlandı!`
-          : `Soulbound: ${target.title.en}`
+          : `Equipped & Bound: ${target.title.en}`
         : lang === 'az'
-        ? 'Bağ Açıldı'
-        : 'Card Unbound',
-      subtitle: nextBound
+        ? 'Silah Çıxarıldı'
+        : 'Gear Unbound',
+      subtitle: isSkill
+        ? nextBound
+          ? lang === 'az'
+            ? 'Bacarığın özəllik və stat bonusları xarakterinə tətbiq olundu.'
+            : 'Skill trait & stat modifiers are now active on your sheet.'
+          : lang === 'az'
+          ? 'Bacarıq əlində qalır, amma passiv bonusu söndürüldü.'
+          : 'Skill remains in hand with passive modifier paused.'
+        : nextBound
         ? lang === 'az'
           ? 'Stat bonusları hesablandı və 3D silah fiqurun əlinə taxıldı!'
           : 'Stat modifiers stacked & 3D gear snapped onto your Pawn’s hand!'
         : lang === 'az'
-        ? 'İndi kartı başqa oyunçuya sata bilərsən.'
-        : 'Card can now be traded or sold to companions.',
+        ? 'İndi əşyanı inventardan başqa oyunçuya sata bilərsən.'
+        : 'Item can now be traded or sold from Inventory.',
     });
   },
 
@@ -424,7 +521,6 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
     if (!card || card.isBound) return; // Enforces Misty Realms !item.isBonded transfer rule!
 
     set((s) => ({
-      inspectedCardId: s.inspectedCardId === cardId ? null : s.inspectedCardId,
       characters: s.characters.map((c) => {
         if (c.id === char.id) {
           return {
@@ -449,8 +545,8 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
       title: lang === 'az' ? `Satıldı: +${card.price} ${state.mechanics.currencyName}` : `Traded: +${card.price} ${state.mechanics.currencyName}`,
       subtitle:
         lang === 'az'
-          ? `${card.title.az} masanın qarşısındakı Leya-ya ötürüldü.`
-          : `Slid ${card.title.en} across the oak table to Leya.`,
+          ? `${card.title.az} inventardan Leya-ya ötürüldü.`
+          : `Traded ${card.title.en} from Inventory to Leya.`,
     });
   },
 
@@ -506,20 +602,21 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
   addTraitToPlayableCard: (cardId, traitText) => {
     const clean = traitText.trim();
     if (!clean) return;
+    const appendTrait = (it: PlayableCardItem) =>
+      it.id === cardId
+        ? {
+            ...it,
+            traits: {
+              en: [...it.traits.en, `✦ ${clean}`],
+              az: [...it.traits.az, `✦ ${clean}`],
+            },
+          }
+        : it;
     set((s) => ({
       characters: s.characters.map((c) => ({
         ...c,
-        inventoryCards: c.inventoryCards.map((it) =>
-          it.id === cardId
-            ? {
-                ...it,
-                traits: {
-                  en: [...it.traits.en, `✦ ${clean}`],
-                  az: [...it.traits.az, `✦ ${clean}`],
-                },
-              }
-            : it
-        ),
+        skillCards: c.skillCards.map(appendTrait),
+        inventoryCards: c.inventoryCards.map(appendTrait),
       })),
     }));
   },
@@ -528,14 +625,15 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
     set((s) => ({
       characters: s.characters.map((c) => ({
         ...c,
+        skillCards: c.skillCards.map((it) => (it.id === cardId ? { ...it, artUrl } : it)),
         inventoryCards: c.inventoryCards.map((it) => (it.id === cardId ? { ...it, artUrl } : it)),
       })),
     })),
 
   /**
-   * Exact Misty Realms Global -> Campaign instantiation + Deduplication:
-   * - Generates a brand-new UUID scoped to campaign
-   * - Stacks quantity if (name.trim().toLowerCase() + type) already exists, EXCEPT Sealed Artifacts (always unique qty=1!)
+   * Routes pulled Library entries strictly to the right container:
+   * - Pure Skills / Abilities / Traits -> held `skillCards` hand
+   * - Weapons, Sealed Artifacts, Papers -> `inventoryCards` (Inventory!)
    */
   pullLibraryCardToActiveCharacter: (libraryCardId, lang) => {
     const state = get();
@@ -543,29 +641,61 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
     if (!template) return;
 
     const char = state.characters.find((c) => c.id === state.activeCharacterId) ?? state.characters[3];
+    const targetIsSkill = isSkillCard(template);
     const isArtifact = template.type === 'SEALED_ARTIFACT' || template.isUnique;
     const matchKey = `${template.title.en.trim().toLowerCase()}_${template.type}`;
 
-    set((s) => ({
-      characters: s.characters.map((c) => {
+    set((s) => {
+      let nextHeldId = s.heldCardId;
+      let bumpedSwitch = false;
+
+      const nextChars = s.characters.map((c) => {
         if (c.id !== char.id) return c;
-        if (!isArtifact) {
-          const existing = c.inventoryCards.find(
+
+        if (targetIsSkill) {
+          const existingSkill = c.skillCards.find(
             (it) => `${it.title.en.trim().toLowerCase()}_${it.type}` === matchKey
           );
-          if (existing) {
+          if (existingSkill) {
+            nextHeldId = existingSkill.id;
+            bumpedSwitch = true;
+            return c;
+          }
+          const freshSkill: PlayableCardItem = {
+            ...template,
+            id: `camp-skill-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            sourceTemplateId: template.id,
+            campaignId: s.campaign.id,
+            visibility: 'PERSONAL',
+            quantity: 1,
+            isBound: false,
+          };
+          nextHeldId = freshSkill.id;
+          bumpedSwitch = true;
+          return {
+            ...c,
+            skillCards: [freshSkill, ...c.skillCards],
+          };
+        }
+
+        // Gear / Weapons / Artifacts / Documents ALWAYS go to Inventory!
+        if (!isArtifact) {
+          const existingInv = c.inventoryCards.find(
+            (it) => `${it.title.en.trim().toLowerCase()}_${it.type}` === matchKey
+          );
+          if (existingInv) {
             return {
               ...c,
               inventoryCards: c.inventoryCards.map((it) =>
-                it.id === existing.id ? { ...it, quantity: it.quantity + 1 } : it
+                it.id === existingInv.id ? { ...it, quantity: it.quantity + 1 } : it
               ),
             };
           }
         }
 
-        const freshCopy: PlayableCardItem = {
+        const freshGear: PlayableCardItem = {
           ...template,
-          id: `camp-card-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id: `camp-inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           sourceTemplateId: template.id,
           campaignId: s.campaign.id,
           visibility: 'PERSONAL',
@@ -576,19 +706,35 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
         };
         return {
           ...c,
-          inventoryCards: [freshCopy, ...c.inventoryCards],
+          inventoryCards: [freshGear, ...c.inventoryCards],
         };
-      }),
-    }));
+      });
+
+      return {
+        characters: nextChars,
+        heldCardId: nextHeldId,
+        inspectedCardId: bumpedSwitch && s.isCardHandRaised ? nextHeldId : s.inspectedCardId,
+        cardSwitchNonce: bumpedSwitch ? s.cardSwitchNonce + 1 : s.cardSwitchNonce,
+      };
+    });
 
     state.pushToast({
-      icon: '📚',
+      icon: targetIsSkill ? '✦' : '🎒',
       rarity: 'cyan',
-      title: lang === 'az' ? 'Kampaniyaya Çəkildi' : 'Instantiated Into Campaign',
-      subtitle:
-        lang === 'az'
-          ? `${template.title.az} yeni kampaniya nüsxəsi kimi əlavə olundu.`
-          : `Cloned "${template.title.en}" with isolated campaign UUID.`,
+      title: targetIsSkill
+        ? lang === 'az'
+          ? 'Bacarıq Əlinə Əlavə Olundu'
+          : 'Skill Added to Card Hand'
+        : lang === 'az'
+        ? 'İnventara Əlavə Olundu'
+        : 'Added to Inventory',
+      subtitle: targetIsSkill
+        ? lang === 'az'
+          ? `${template.title.az} bacarıq kartları dəstəsinə qoşuldu.`
+          : `"${template.title.en}" added to your held skill deck.`
+        : lang === 'az'
+        ? `${template.title.az} İnventar bölməsinə əlavə olundu.`
+        : `"${template.title.en}" stored cleanly in Inventory.`,
     });
   },
 

@@ -5,12 +5,15 @@ import {
   Compass,
   Flame,
   Globe,
+  Home,
+  Image as ImageIcon,
   Play,
   ScrollText,
   Sparkles,
   Swords,
   Wand2,
 } from 'lucide-react';
+import { conceptImageVault } from '../data/conceptImageVault';
 import { translations } from '../i18n/translations';
 import { GameModeId, useLandingStore } from '../store/useLandingStore';
 import { TavernSceneCanvas } from '../scene/TavernSceneCanvas';
@@ -27,6 +30,7 @@ export function StickyNavbar() {
   const language = useLandingStore((s) => s.language);
   const setLanguage = useLandingStore((s) => s.setLanguage);
   const setShowAssetGuide = useLandingStore((s) => s.setShowAssetGuide);
+  const setShowConceptImages = useLandingStore((s) => s.setShowConceptImages);
   const setActiveView = useLandingStore((s) => s.setActiveView);
   const t = translations[language];
   const isAz = language === 'az';
@@ -47,13 +51,6 @@ export function StickyNavbar() {
           </div>
         </a>
 
-        <nav className="navbar-links" aria-label="Primary Sections">
-          <a href="#modes">{t.nav.modes}</a>
-          <a href="#cards-sheet">{t.nav.cardsSheet}</a>
-          <a href="#meshy">{t.nav.meshy}</a>
-          <a href="#director">{t.nav.director}</a>
-        </nav>
-
         <div className="topbar-controls">
           <button
             type="button"
@@ -62,6 +59,25 @@ export function StickyNavbar() {
           >
             <Boxes size={14} />
             <span>{t.nav.assetsBtn}</span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-pill-btn nav-pill-images"
+            onClick={() => setShowConceptImages(true)}
+          >
+            <ImageIcon size={14} />
+            <span>{t.nav.imagesBtn}</span>
+            <span className="nav-pill-count">{conceptImageVault.length}</span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-pill-btn nav-pill-tavern"
+            onClick={() => setActiveView('tavern-preview')}
+          >
+            <Home size={14} />
+            <span>{t.nav.tavernShellBtn}</span>
           </button>
 
           <div className="lang-switch" role="group" aria-label="Language Switcher">
