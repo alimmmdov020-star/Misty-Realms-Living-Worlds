@@ -1,0 +1,530 @@
+[
+  {
+    "id": "props-mossy-boulder",
+    "category": "props",
+    "fileName": "mossy_boulder.jpg",
+    "imageUrl": "./concept-3d/props/mossy_boulder.jpg",
+    "targetGlb": "public/models/mossy_boulder.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Mossy Granite Boulder Cluster",
+      "az": "Mamırlı Qranit Qaya Qrupu"
+    },
+    "note": {
+      "en": "90 kg cover & terrain rock · Instanced across mountains, hot springs & forest road",
+      "az": "90 kq sipər & relyef qayası · Dağlar, isti bulaq və meşə yolu üçün InstancedMesh"
+    }
+  },
+  {
+    "id": "props-pine-tree-stylized",
+    "category": "props",
+    "fileName": "pine_tree_stylized.jpg",
+    "imageUrl": "./concept-3d/props/pine_tree_stylized.jpg",
+    "targetGlb": "public/models/pine_tree_stylized.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Stylized Evergreen Pine Tree",
+      "az": "Stilize Meşə Şam Ağacı"
+    },
+    "note": {
+      "en": "Night Road Ambush & open-world forest tree · Instanced with random rotation & scale",
+      "az": "Gecə Meşə Yolu və açıq xəritə ağacı · Müxtəlif ölçü/bucaqla yüzlərlə təkrarlanır"
+    }
+  },
+  {
+    "id": "props-wall-banner-recolor",
+    "category": "props",
+    "fileName": "wall_banner_recolor.jpg",
+    "imageUrl": "./concept-3d/props/wall_banner_recolor.jpg",
+    "targetGlb": "public/models/wall_banner_recolor.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Hanging Wall Banner (Dynamic Recolor)",
+      "az": "Divar Bayrağı (Rəngi Dəyişən)"
+    },
+    "note": {
+      "en": "Neutral off-white cloth on iron spear bar · Tints into any kingdom/guild color via mat_recolor",
+      "az": "Neytral ağ parça · Oyunda 1 kliklə istənilən krallıq/gildiya rənginə boyanır"
+    }
+  },
+  {
+    "id": "props-brass-candlestick",
+    "category": "props",
+    "fileName": "brass_candlestick.jpg",
+    "imageUrl": "./concept-3d/props/brass_candlestick.jpg",
+    "targetGlb": "public/models/brass_candlestick.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Ornate Brass Candlestick (Unlit)",
+      "az": "Tunc Masa Şamdanı (Alovsuz)"
+    },
+    "note": {
+      "en": "2 kg throwable tabletop light · Animated 3D flame & warm pointLight added in-engine",
+      "az": "2 kq atıla bilən masa üstü şamdan · 3D alov və isti işıq mühərrikdə qoşulur"
+    }
+  },
+  {
+    "id": "tavern-bookshelf-filled",
+    "category": "tavern",
+    "fileName": "bookshelf_filled.jpg",
+    "imageUrl": "./concept-3d/tavern/bookshelf_filled.jpg",
+    "targetGlb": "public/models/bookshelf_filled.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Oak Bookshelf with Tomes & Scrolls",
+      "az": "Kitab & Tumlarla Dolu Palıd Şkaf"
+    },
+    "note": {
+      "en": "Universal interior furniture · Fits taverns, wizard towers, noble manors & libraries",
+      "az": "Universal daxili mebel · Taverna, sehrbaz qülləsi, zadəgan evi və kitabxanalar üçün"
+    }
+  },
+  {
+    "id": "modular-portcullis-grate",
+    "category": "modular",
+    "fileName": "portcullis_grate_26x32.jpg",
+    "imageUrl": "./concept-3d/modular/portcullis_grate_26x32.jpg",
+    "targetGlb": "public/models/modular/inserts/portcullis_grate_26x32.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Forged Iron Castle Portcullis Grate",
+      "az": "Qala / Zindan Dəmir Barmaqlıq Darvazası"
+    },
+    "note": {
+      "en": "Spiked heavy iron lattice gate · Slides vertically (position.y) in castle & dungeon gates",
+      "az": "Tikanlı ağır dəmir qəfəs qapı · Qala və zindan girişlərində yuxarı-aşağı qalxır"
+    }
+  },
+  {
+    "id": "props-wooden-signpost",
+    "category": "props",
+    "fileName": "wooden_signpost.jpg",
+    "imageUrl": "./concept-3d/props/wooden_signpost.jpg",
+    "targetGlb": "public/models/wooden_signpost.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Hanging Tavern & Roadside Signpost",
+      "az": "Zəncirli Taverna & Yol Lövhəsi"
+    },
+    "note": {
+      "en": "Blank oak & iron hanging board · Courtyard entrance, village crossroads & shop signs",
+      "az": "Yazısız palıd-dəmir lövhə · Taverna həyəti, yol ayrıcı və dükan nişanları üçün"
+    }
+  },
+  {
+    "id": "modular-frame-door-arched",
+    "category": "modular",
+    "fileName": "frame_door_arched.jpg",
+    "imageUrl": "./concept-3d/modular/frame_door_arched.jpg",
+    "targetGlb": "public/models/modular/frame_door_arched.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Standalone Arched Door Frame (Wall-Free)",
+      "az": "Divarsız Dairəvi Qapı Çərçivəsi"
+    },
+    "note": {
+      "en": "Hollow oak & iron arched frame with stone plinths · Snaps onto ANY wall & fits arched door",
+      "az": "İçi boş palıd-dəmir dairəvi çərçivə · İstənilən divara taxılır və dairəvi qapıya tam oturur"
+    }
+  },
+  {
+    "id": "modular-frame-window-standalone",
+    "category": "modular",
+    "fileName": "frame_window_standalone.jpg",
+    "imageUrl": "./concept-3d/modular/frame_window_standalone.jpg",
+    "targetGlb": "public/models/modular/frame_window_standalone.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Standalone Oak Window Frame & Sill (Wall-Free)",
+      "az": "Divarsız Pəncərə Çərçivəsi & Altlıq"
+    },
+    "note": {
+      "en": "Hollow oak window frame with corbeled sill · Snaps onto ANY wall, accepts glass & shutters",
+      "az": "İçi boş palıd pəncərə çərçivəsi · İstənilən divara oturur, şüşə və qapaq taxılır"
+    }
+  },
+  {
+    "id": "modular-trim-timber-beam",
+    "category": "modular",
+    "fileName": "trim_timber_beam.jpg",
+    "imageUrl": "./concept-3d/modular/trim_timber_beam.jpg",
+    "targetGlb": "public/models/modular/trim_timber_beam.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Timber Wall & Ceiling Beam with Knee Braces",
+      "az": "Künc Dayıqlı Taxta Divar / Tavan Tiri"
+    },
+    "note": {
+      "en": "Universal wooden trim piece · Snap onto any flat plaster/stone wall to turn it into a tavern",
+      "az": "Universal taxta dekor tiri · İstənilən düz divara taxıb Taverna / Ev görünüşü ver"
+    }
+  },
+  {
+    "id": "modular-floor-trapdoor-hatch",
+    "category": "modular",
+    "fileName": "floor_trapdoor_hatch.jpg",
+    "imageUrl": "./concept-3d/modular/floor_trapdoor_hatch.jpg",
+    "targetGlb": "public/models/modular/inserts/floor_trapdoor_hatch.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Oak & Iron Floor Trapdoor Hatch",
+      "az": "Zirzəmi / Gizli Keçid Döşəmə Qapağı"
+    },
+    "note": {
+      "en": "Hinged oak cellar hatch with iron lifting ring · Snaps into any tavern, house, or castle floor",
+      "az": "Menteşəli taxta zirzəmi qapağı · İstənilən ev, taverna və ya qala döşəməsinə qoyulur"
+    }
+  },
+  {
+    "id": "modular-bridge-segment",
+    "category": "modular",
+    "fileName": "bridge_segment_2x2.jpg",
+    "imageUrl": "./concept-3d/modular/bridge_segment_2x2.jpg",
+    "targetGlb": "public/models/modular/bridge_segment_2x2.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Modular Oak & Stone Bridge Segment (2×2m)",
+      "az": "Modulyar Taxta-Daş Körpü Bloku (2×2m)"
+    },
+    "note": {
+      "en": "Snaps end-to-end across rivers, moats & ravines · Oak deck, stone curbs & cross-braced rails",
+      "az": "Çay, xəndək və dərə üstündən uc-uca birləşən universal körpü modulu"
+    }
+  },
+  {
+    "id": "modular-castle-battlement",
+    "category": "modular",
+    "fileName": "castle_battlement_2x15.jpg",
+    "imageUrl": "./concept-3d/modular/castle_battlement_2x15.jpg",
+    "targetGlb": "public/models/modular/castle_battlement_2x15.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Castle Stone Battlement Parapet (2×1.5m)",
+      "az": "Qala Divarı Üst Dişli Sipəri (2×1.5m)"
+    },
+    "note": {
+      "en": "Carved granite crenellations with iron torch rings · Crowns any fortress wall or watchtower",
+      "az": "Oyma qranit qala dişləri və dəmir halqalar · İstənilən qala və bürc başına taxılır"
+    }
+  },
+  {
+    "id": "tavern-table-round",
+    "category": "tavern",
+    "fileName": "tavern_table_round.jpg",
+    "imageUrl": "./concept-3d/tavern/tavern_table_round.jpg",
+    "targetGlb": "public/models/tavern_table_round.glb",
+    "status": "glb-ready",
+    "title": {
+      "en": "Round Oak Tavern Table",
+      "az": "Dairəvi Palıd Taverna Stolu"
+    },
+    "note": {
+      "en": "Heavy oak planks with hammered iron rim band & cross base · Mode 01 & Interactive Cover",
+      "az": "Dəmir qurşaqlı qalın palıd masa · 1-ci stol və qalxan kimi aşırılan obyekt"
+    }
+  },
+  {
+    "id": "tavern-table-long",
+    "category": "tavern",
+    "fileName": "tavern_table_long.jpg",
+    "imageUrl": "./concept-3d/tavern/tavern_table_long.jpg",
+    "targetGlb": "public/models/tavern_table_long.glb",
+    "status": "glb-ready",
+    "title": {
+      "en": "Long Oval Banquet / Diorama Table",
+      "az": "Uzun Oval Taverna / Diorama Stolu"
+    },
+    "note": {
+      "en": "Extended iron-banded oak table · Ideal for Mode 02 miniature map & large parties",
+      "az": "Geniş dəmir bəndli palıd masa · Mod 2 miniatür xəritəsi və böyük qruplar üçün"
+    }
+  },
+  {
+    "id": "tavern-bar-counter",
+    "category": "tavern",
+    "fileName": "tavern_bar_counter.jpg",
+    "imageUrl": "./concept-3d/tavern/tavern_bar_counter.jpg",
+    "targetGlb": "public/models/tavern_bar_counter.glb",
+    "status": "glb-ready",
+    "title": {
+      "en": "L-Shaped Tavern Bar Counter",
+      "az": "L-Formalı Taverna Bar Piştaxtası"
+    },
+    "note": {
+      "en": "Oak counter with iron footrail, corner straps & inner shelves · Gnome Bartender station",
+      "az": "Dəmir ayaqaltı və daxili rəfli bar piştaxtası · Cücə Barmen bölməsi"
+    }
+  },
+  {
+    "id": "tavern-dm-throne",
+    "category": "tavern",
+    "fileName": "tavern_dm_throne.jpg",
+    "imageUrl": "./concept-3d/tavern/tavern_dm_throne.jpg",
+    "targetGlb": "public/models/tavern_dm_throne.glb",
+    "status": "glb-ready",
+    "title": {
+      "en": "Carved Oak DM Throne",
+      "az": "Oyma Palıd DM Taxtı"
+    },
+    "note": {
+      "en": "Dragon armrests, runic carved crest & crimson tufted leather · Elevated DM Seat",
+      "az": "Əjdaha qolçaqlı, rünik naxışlı və tünd qırmızı dərili DM Kürsüsü"
+    }
+  },
+  {
+    "id": "tavern-fireplace",
+    "category": "tavern",
+    "fileName": "tavern_fireplace.jpg",
+    "imageUrl": "./concept-3d/tavern/tavern_fireplace.jpg",
+    "targetGlb": "public/models/tavern_fireplace.glb",
+    "status": "glb-ready",
+    "title": {
+      "en": "Stone Hearth Tavern Fireplace",
+      "az": "Daş Taverna Kamini (Buxarı)"
+    },
+    "note": {
+      "en": "Chunky cobblestone hearth, carved oak mantle & iron log grate · Live 3D fire added in engine",
+      "az": "Çay daşından buxarı, oyma palıd rəf və dəmir ocaq · 3D alov mühərrikdə əlavə olunur"
+    }
+  },
+  {
+    "id": "tavern-chair",
+    "category": "tavern",
+    "fileName": "tavern_chair.jpg",
+    "imageUrl": "./concept-3d/tavern/tavern_chair.jpg",
+    "targetGlb": "public/models/tavern_chair.glb",
+    "status": "glb-ready",
+    "title": {
+      "en": "Carved Oak & Iron Tavern Chair",
+      "az": "Oyma Palıd və Dəmir Taverna Stulu"
+    },
+    "note": {
+      "en": "7 kg / 12 HP · Imp-carried seating & throwable tavern brawl prop",
+      "az": "7 kq / 12 HP · İmplərin gətirdiyi oturacaq və götürülüb atılan obyekt"
+    }
+  },
+  {
+    "id": "tavern-bed",
+    "category": "tavern",
+    "fileName": "tavern_bed.jpg",
+    "imageUrl": "./concept-3d/tavern/tavern_bed.jpg",
+    "targetGlb": "public/models/tavern_bed.glb",
+    "status": "glb-ready",
+    "title": {
+      "en": "2F Tavern Bed (Dynamic Recolor Linen)",
+      "az": "2-ci Mərtəbə Çarpayısı (Rəngi Dəyişən Yorğan)"
+    },
+    "note": {
+      "en": "Off-white blanket & pillow ready for mat_recolor tinting · Rest/Night Thief scene",
+      "az": "Neytral ağ yorğan/yastıq oyunda istənilən rəngə boyanır · Yuxu & Gecə Oğrusu səhnəsi"
+    }
+  },
+  {
+    "id": "mod-wall-door-double",
+    "category": "modular",
+    "fileName": "wall_door_double_frame_4x4.jpg",
+    "imageUrl": "./concept-3d/modular/wall_door_double_frame_4x4.jpg",
+    "targetGlb": "public/models/modular/wall_door_double_frame_4x4.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Double Doorway Entrance Wall Frame (4×4m)",
+      "az": "Qoşa Qapı Boşluqlu Giriş Divarı (4×4m)"
+    },
+    "note": {
+      "en": "Empty hollow double-door frame · Separate heavy door leaves snap inside for animation",
+      "az": "İçi boş qoşa qapı çərçivəsi · Ağır qapı qanadları sonradan içinə taxılıb açılır"
+    }
+  },
+  {
+    "id": "mod-wall-door-single",
+    "category": "modular",
+    "fileName": "wall_door_single_frame_2x4.jpg",
+    "imageUrl": "./concept-3d/modular/wall_door_single_frame_2x4.jpg",
+    "targetGlb": "public/models/modular/wall_door_single_frame_2x4.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Single Interior Doorway Wall Frame (2×4m)",
+      "az": "Tək Qapı Boşluqlu Daxili Divar (2×4m)"
+    },
+    "note": {
+      "en": "Oak wainscot & cream plaster empty doorway · WC, Kitchen & 2F bedrooms",
+      "az": "Palıd alt panelli içi boş tək qapı çərçivəsi · WC, Mətbəx və 2-ci mərtəbə otaqları"
+    }
+  },
+  {
+    "id": "mod-wall-window",
+    "category": "modular",
+    "fileName": "wall_window_frame_2x4.jpg",
+    "imageUrl": "./concept-3d/modular/wall_window_frame_2x4.jpg",
+    "targetGlb": "public/models/modular/wall_window_frame_2x4.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Window Cutout Wall Frame (2×4m)",
+      "az": "Pəncərə Boşluqlu Divar Çərçivəsi (2×4m)"
+    },
+    "note": {
+      "en": "Empty vaultable window frame · Accepts casement glass, exterior shutters & broken insert",
+      "az": "İçi boş keçilə bilən pəncərə çərçivəsi · Şüşə qanad, qapaq və qırıq insert taxılır"
+    }
+  },
+  {
+    "id": "mod-wall-archway",
+    "category": "modular",
+    "fileName": "wall_archway_2x4.jpg",
+    "imageUrl": "./concept-3d/modular/wall_archway_2x4.jpg",
+    "targetGlb": "public/models/modular/wall_archway_2x4.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Stone & Timber Archway Wall (2×4m)",
+      "az": "Daş və Palıd Tağlı Keçid Divarı (2×4m)"
+    },
+    "note": {
+      "en": "Hollow rounded stone archway framed in oak & iron · Halls, cellars & manor rooms",
+      "az": "İçi boş daş tağlı keçid · Dəhlizlər, zirzəmilər və böyük zallar üçün"
+    }
+  },
+  {
+    "id": "ins-door-arched-heavy",
+    "category": "modular",
+    "fileName": "door_arched_heavy.jpg",
+    "imageUrl": "./concept-3d/modular/door_arched_heavy.jpg",
+    "targetGlb": "public/models/modular/inserts/door_arched_heavy.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Arched Heavy Oak & Forged Iron Door",
+      "az": "Dairəvi Tağlı Ağır Palıd və Dəmir Qapı"
+    },
+    "note": {
+      "en": "Rounded-top iron-strapped tavern/dungeon/house door · Pairs with arched doorway wall frame",
+      "az": "Üstü dairəvi dəmir bəndli universal qapı · Dairəvi tağlı qapı divar çərçivəsinə taxılır"
+    }
+  },
+  {
+    "id": "mod-pillar-corner",
+    "category": "modular",
+    "fileName": "pillar_timber_corner_04x4.jpg",
+    "imageUrl": "./concept-3d/modular/pillar_timber_corner_04x4.jpg",
+    "targetGlb": "public/models/modular/pillar_timber_corner_04x4.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Iron-Banded Timber Corner Pillar (0.4×4m)",
+      "az": "Dəmir Bəndli Künc Taxta Dirəyi (0.4×4m)"
+    },
+    "note": {
+      "en": "Hides wall corner seams with forged iron collars & top crossbeam corbels",
+      "az": "Divar kəsişmə tikişlərini örtən dəmir bəndli dayaq sütunu"
+    }
+  },
+  {
+    "id": "mod-railing-balcony",
+    "category": "modular",
+    "fileName": "railing_balcony_2x1.jpg",
+    "imageUrl": "./concept-3d/modular/railing_balcony_2x1.jpg",
+    "targetGlb": "public/models/modular/railing_balcony_2x1.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "2F Oak Balcony Railing Section (2×1m)",
+      "az": "2-ci Mərtəbə Eyvan Məhəccəri (2×1m)"
+    },
+    "note": {
+      "en": "Turned oak balusters & iron-collared end posts · Upper gallery & bridge guardrails",
+      "az": "Oyma taxta sütuncuqlar və dəmir bəndli baş dirəklər · Eyvan və körpü qoruyucusu"
+    }
+  },
+  {
+    "id": "mod-stair-flight",
+    "category": "modular",
+    "fileName": "stair_flight_2x4x4.jpg",
+    "imageUrl": "./concept-3d/modular/stair_flight_2x4x4.jpg",
+    "targetGlb": "public/models/modular/stair_flight_2x4x4.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Straight Oak Tavern Staircase Flight",
+      "az": "Düz Palıd Taverna Pilləkəni"
+    },
+    "note": {
+      "en": "Heavy oak treads, side stringers & iron-collared handrails · Ground to 2F climb",
+      "az": "Qalın palıd pillələr və qoşa məhəccər · 1-ci mərtəbədən 2-ci mərtəbəyə çıxış"
+    }
+  },
+  {
+    "id": "mod-roof-slope",
+    "category": "modular",
+    "fileName": "roof_slope_2x3.jpg",
+    "imageUrl": "./concept-3d/modular/roof_slope_2x3.jpg",
+    "targetGlb": "public/models/modular/roof_slope_2x3.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Slate & Timber Sloped Roof Panel (2×3m)",
+      "az": "Şifer və Taxta Kirəmitli Dam Yamacı (2×3m)"
+    },
+    "note": {
+      "en": "Layered dark slate & brown oak shingles with exposed underside rafters · Cutaway roof layer",
+      "az": "Qarışıq tünd şifer və palıd kirəmitli dam paneli · Kəsim (Cutaway) dam qatı"
+    }
+  },
+  {
+    "id": "ale-tankard",
+    "category": "drinks",
+    "fileName": "ale_tankard.jpg",
+    "imageUrl": "./concept-3d/drinks/ale_tankard.jpg",
+    "targetGlb": "public/models/ale_tankard.glb",
+    "status": "glb-ready",
+    "title": {
+      "en": "Oak & Iron Ale Tankard",
+      "az": "Palıd və Dəmir Pivə Parçı"
+    },
+    "note": {
+      "en": "1 kg throwable prop · Tavern tabletop drink & friendly bonk duels",
+      "az": "1 kq atıla bilən əşya · Masa üstü içki və dostyana taverna zarafatları"
+    }
+  },
+  {
+    "id": "wooden-barrel",
+    "category": "props",
+    "fileName": "wooden_barrel.jpg",
+    "imageUrl": "./concept-3d/props/wooden_barrel.jpg",
+    "targetGlb": "public/models/wooden_barrel.glb",
+    "status": "glb-ready",
+    "title": {
+      "en": "Oak Tavern Keg Barrel on Cradle",
+      "az": "Altlıqlı Dəmir Qurşaqlı Çəllək"
+    },
+    "note": {
+      "en": "25 kg / 15 HP · Throwable & flammable/explosive tactical tavern & map prop",
+      "az": "25 kq / 15 HP · Atıla bilən, yanan/partlayan taktik taverna və xəritə obyekti"
+    }
+  },
+  {
+    "id": "wooden-crate",
+    "category": "props",
+    "fileName": "wooden_crate.jpg",
+    "imageUrl": "./concept-3d/props/wooden_crate.jpg",
+    "targetGlb": "public/models/wooden_crate.glb",
+    "status": "glb-ready",
+    "title": {
+      "en": "Iron-Bound Wooden Crate",
+      "az": "Dəmir Küncbəndli Taxta Yeşik"
+    },
+    "note": {
+      "en": "18 kg / 18 HP · Climbable cover block & throwable physics prop",
+      "az": "18 kq / 18 HP · Üstünə çıxılan sipər və atıla bilən fiziki obyekt"
+    }
+  },
+  {
+    "id": "wooden-chest",
+    "category": "props",
+    "fileName": "wooden_chest.jpg",
+    "imageUrl": "./concept-3d/props/wooden_chest.jpg",
+    "targetGlb": "public/models/wooden_chest.glb",
+    "status": "glb-ready",
+    "title": {
+      "en": "Iron-Strapped Treasure Chest",
+      "az": "Dəmir Qurşaqlı Xəzinə Sandığı"
+    },
+    "note": {
+      "en": "Lockable loot container · Used for Night Thief heist script & dungeon rewards",
+      "az": "Kilidlənən qənimət sandığı · Gecə Oğrusu ssenarisi və zindan mükafatları üçün"
+    }
+  }
+]

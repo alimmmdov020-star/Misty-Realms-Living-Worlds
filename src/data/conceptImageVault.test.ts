@@ -6,26 +6,29 @@ import {
   getConceptCategoryCounts,
 } from './conceptImageVault';
 
-test('conceptImageVault contains the 3 user-uploaded tavern concept images', () => {
-  assert.equal(conceptImageVault.length, 3);
-  assert.deepEqual(
-    conceptImageVault.map((i) => i.fileName),
-    ['tavern_table_round.jpg', 'tavern_table_long.jpg', 'tavern_bar_counter.jpg']
-  );
+test('conceptImageVault entries are well-formed with relative imageUrl paths', () => {
+  assert.ok(conceptImageVault.length > 0, 'Expected at least one concept image in vault');
+  const ids = new Set<string>();
+  for (const item of conceptImageVault) {
+    assert.ok(item.id.length > 0);
+    assert.ok(!ids.has(item.id), `Duplicate concept id: ${item.id}`);
+    ids.add(item.id);
+    assert.ok(item.imageUrl.startsWith('./concept-3d/'), `Expected relative URL, got ${item.imageUrl}`);
+    assert.ok(item.targetGlb.endsWith('.glb'), `Expected .glb target, got ${item.targetGlb}`);
+  }
 });
 
-test('filterConceptImages filters properly by category', () => {
-  assert.equal(filterConceptImages(conceptImageVault, 'all').length, 3);
-  assert.equal(filterConceptImages(conceptImageVault, 'tavern').length, 3);
-  assert.equal(filterConceptImages(conceptImageVault, 'drinks').length, 0);
-  assert.equal(filterConceptImages(conceptImageVault, 'miniatures').length, 0);
-});
-
-test('getConceptCategoryCounts tallies each category accurately', () => {
+test('filterConceptImages and getConceptCategoryCounts remain mathematically consistent', () => {
   const counts = getConceptCategoryCounts(conceptImageVault);
-  assert.equal(counts.all, 3);
-  assert.equal(counts.tavern, 3);
-  assert.equal(counts.drinks, 0);
-  assert.equal(counts.props, 0);
-  assert.equal(counts.miniatures, 0);
+  assert.equal(counts.all, conceptImageVault.length);
+  const sum =
+    counts.tavern + counts.modular + counts.drinks + counts.props + counts.miniatures;
+  assert.equal(sum, counts.all);
+
+  assert.equal(filterConceptImages(conceptImageVault, 'all').length, counts.all);
+  assert.equal(filterConceptImages(conceptImageVault, 'tavern').length, counts.tavern);
+  assert.equal(filterConceptImages(conceptImageVault, 'modular').length, counts.modular);
+  assert.equal(filterConceptImages(conceptImageVault, 'drinks').length, counts.drinks);
+  assert.equal(filterConceptImages(conceptImageVault, 'props').length, counts.props);
+  assert.equal(filterConceptImages(conceptImageVault, 'miniatures').length, counts.miniatures);
 });

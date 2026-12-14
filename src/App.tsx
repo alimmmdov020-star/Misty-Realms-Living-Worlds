@@ -5,6 +5,7 @@ import { ConceptGalleryModal } from './components/ConceptGalleryModal';
 import { LaunchWorldModal } from './components/LaunchWorldModal';
 import { TableOneWorkspace } from './components/TableOneWorkspace';
 import { TavernShellPreviewView } from './components/TavernShellPreviewView';
+import { BuildingStudioView } from './components/BuildingStudioView';
 import { useLandingStore } from './store/useLandingStore';
 
 export function App() {
@@ -16,6 +17,10 @@ export function App() {
 
   if (activeView === 'tavern-preview') {
     return <TavernShellPreviewView />;
+  }
+
+  if (activeView === 'building-studio') {
+    return <BuildingStudioView />;
   }
 
   return (

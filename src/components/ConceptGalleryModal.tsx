@@ -1,43 +1,224 @@
-import { useState } from 'react';
-import { Download, Image as ImageIcon, Maximize2, X } from 'lucide-react';
+import { ChangeEvent, DragEvent, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  Download,
+  Image as ImageIcon,
+  Maximize2,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import {
   CONCEPT_CATEGORIES,
   ConceptCategory,
   ConceptImageItem,
-  conceptImageVault,
   filterConceptImages,
   getConceptCategoryCounts,
+  UPLOADABLE_CONCEPT_CATEGORIES,
+  UploadableConceptCategory,
 } from '../data/conceptImageVault';
+import { useConceptVaultStore } from '../store/useConceptVaultStore';
 import { useLandingStore } from '../store/useLandingStore';
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.readAsDataURL(file);
+  });
+}
 
 export function ConceptGalleryModal() {
   const language = useLandingStore((s) => s.language);
   const showConceptImages = useLandingStore((s) => s.showConceptImages);
   const setShowConceptImages = useLandingStore((s) => s.setShowConceptImages);
 
+  const items = useConceptVaultStore((s) => s.items);
+  const busyIds = useConceptVaultStore((s) => s.busyIds);
+  const isUploading = useConceptVaultStore((s) => s.isUploading);
+  const uploadImage = useConceptVaultStore((s) => s.uploadImage);
+  const deleteImage = useConceptVaultStore((s) => s.deleteImage);
+
   const [activeCategory, setActiveCategory] = useState<ConceptCategory>('all');
+  const [uploadCategory, setUploadCategory] = useState<UploadableConceptCategory>('modular');
+  const [customTitle, setCustomTitle] = useState('');
   const [previewItem, setPreviewItem] = useState<ConceptImageItem | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isAz = language === 'az';
+
+  const showNotice = useCallback((kind: 'ok' | 'err', text: string) => {
+    setFeedback({ kind, text });
+  }, []);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const t = window.setTimeout(() => setFeedback(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [feedback]);
+
+  useEffect(() => {
+    if (!confirmDeleteId) return;
+    const t = window.setTimeout(() => setConfirmDeleteId(null), 4500);
+    return () => window.clearTimeout(t);
+  }, [confirmDeleteId]);
+
+  // Auto-align upload category when user clicks a specific category tab
+  const handleSelectCategoryTab = (cat: ConceptCategory) => {
+    setActiveCategory(cat);
+    if (cat !== 'all') {
+      setUploadCategory(cat);
+    }
+  };
+
+  const handleFilesUpload = useCallback(
+    async (files: FileList | File[]) => {
+      const imageFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
+      if (imageFiles.length === 0) {
+        showNotice(
+          'err',
+          isAz ? 'Yalnız JPG, PNG və ya WebP şəkil seçin.' : 'Please select JPG, PNG, or WebP images.'
+        );
+        return;
+      }
+
+      let addedCount = 0;
+      let savedToDisk = false;
+      const singleCustom = imageFiles.length === 1 ? customTitle.trim() : '';
+
+      for (const file of imageFiles) {
+        try {
+          const dataUrl = await fileToDataUrl(file);
+          const result = await uploadImage({
+            category: uploadCategory,
+            fileName: file.name || `concept_${Date.now()}.png`,
+            dataUrl,
+            customTitle: singleCustom || undefined,
+          });
+          if (result.ok) {
+            addedCount += 1;
+            savedToDisk = savedToDisk || result.persistedToDisk;
+          }
+        } catch {
+          // continue remaining files
+        }
+      }
+
+      if (addedCount > 0) {
+        setCustomTitle('');
+        showNotice(
+          'ok',
+          isAz
+            ? `${addedCount} şəkil ${savedToDisk ? 'diskə və qalereyaya' : 'qalereyaya'} əlavə edildi!`
+            : `Added ${addedCount} image${addedCount > 1 ? 's' : ''}${savedToDisk ? ' (saved to disk)' : ''}!`
+        );
+      } else {
+        showNotice(
+          'err',
+          isAz ? 'Şəkil əlavə edilərkən xəta baş verdi.' : 'Could not upload image.'
+        );
+      }
+    },
+    [customTitle, isAz, showNotice, uploadCategory, uploadImage]
+  );
+
+  // Support Ctrl+V clipboard image paste while modal is open
+  useEffect(() => {
+    if (!showConceptImages) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const clipItems = e.clipboardData?.items;
+      if (!clipItems) return;
+      const pastedFiles: File[] = [];
+      for (const item of Array.from(clipItems)) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) pastedFiles.push(file);
+        }
+      }
+      if (pastedFiles.length > 0) {
+        e.preventDefault();
+        void handleFilesUpload(pastedFiles);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [showConceptImages, handleFilesUpload]);
 
   if (!showConceptImages) return null;
 
-  const isAz = language === 'az';
-  const counts = getConceptCategoryCounts(conceptImageVault);
-  const visibleItems = filterConceptImages(conceptImageVault, activeCategory);
+  const counts = getConceptCategoryCounts(items);
+  const visibleItems = filterConceptImages(items, activeCategory);
+
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      void handleFilesUpload(e.target.files);
+      e.target.value = '';
+    }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      void handleFilesUpload(e.dataTransfer.files);
+    }
+  };
+
+  const handleDeleteClick = async (item: ConceptImageItem) => {
+    if (confirmDeleteId !== item.id) {
+      setConfirmDeleteId(item.id);
+      return;
+    }
+    setConfirmDeleteId(null);
+    const res = await deleteImage(item.id);
+    if (res.ok) {
+      if (previewItem?.id === item.id) {
+        setPreviewItem(null);
+      }
+      showNotice(
+        'ok',
+        isAz
+          ? `Silindi: ${item.title.az}${res.persistedToDisk ? ' (diskdən də silindi)' : ''}`
+          : `Deleted: ${item.title.en}${res.persistedToDisk ? ' (removed from disk)' : ''}`
+      );
+    } else {
+      showNotice('err', isAz ? 'Silinmə zamanı xəta baş verdi.' : 'Delete failed.');
+    }
+  };
 
   return (
     <div
       className="modal-backdrop"
       onClick={() => {
         setPreviewItem(null);
+        setConfirmDeleteId(null);
         setShowConceptImages(false);
       }}
     >
       <div
-        className="asset-modal concept-gallery-modal"
+        className={`asset-modal concept-gallery-modal ${isDragging ? 'is-drag-over' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={isAz ? '3D Üçün Konsept Şəkillər' : '3D Concept Images Vault'}
         onClick={(e) => e.stopPropagation()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!isDragging) setIsDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+          setIsDragging(false);
+        }}
+        onDrop={handleDrop}
       >
         <div className="asset-modal-header">
           <div>
@@ -48,8 +229,8 @@ export function ConceptGalleryModal() {
             <h2>{isAz ? '3D-yə Çevriləcək Şəkillər' : '3D Reference Images'}</h2>
             <p>
               {isAz
-                ? 'Hazırladığın bütün konsept şəkilləri burada toplanır — 3D-yə çevirəndə istədiyini böyüdüb baxa və ya bir kliklə yükləyib götürə bilərsən.'
-                : 'All your prepared concept images live here—inspect them full-size or download one by one when converting to 3D .GLB.'}
+                ? 'Yeni şəkil əlavə et (seç, sürüyüb at və ya Ctrl+V yapışdır) və bəyənmədiklərini birbaşa buradan sil — dəyişikliklər avtomatik qovluğa yazılır.'
+                : 'Add new images (browse, drag & drop, or Ctrl+V paste) and delete ones you dislike directly here — changes sync automatically to disk.'}
             </p>
           </div>
           <button
@@ -57,6 +238,7 @@ export function ConceptGalleryModal() {
             className="icon-close-btn"
             onClick={() => {
               setPreviewItem(null);
+              setConfirmDeleteId(null);
               setShowConceptImages(false);
             }}
             aria-label={isAz ? 'Şəkilləri Bağla' : 'Close 3D Images'}
@@ -64,6 +246,78 @@ export function ConceptGalleryModal() {
             <X size={18} />
           </button>
         </div>
+
+        {/* Live Auto-Sync Upload Toolbar */}
+        <div className="concept-upload-bar">
+          <div className="concept-upload-controls">
+            <select
+              className="concept-upload-select"
+              value={uploadCategory}
+              onChange={(e) => setUploadCategory(e.target.value as UploadableConceptCategory)}
+              aria-label={isAz ? 'Yükləmə Kateqoriyası' : 'Upload Category'}
+            >
+              {UPLOADABLE_CONCEPT_CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.label[language]}
+                </option>
+              ))}
+            </select>
+
+            <input
+              type="text"
+              className="concept-upload-input"
+              value={customTitle}
+              onChange={(e) => setCustomTitle(e.target.value)}
+              placeholder={
+                isAz
+                  ? 'Ad (istəyə bağlı, məs: wall_door_arched)'
+                  : 'Name (optional, e.g. wall_door_arched)'
+              }
+            />
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              hidden
+              onChange={handleFileInputChange}
+            />
+
+            <button
+              type="button"
+              className="concept-upload-btn"
+              disabled={isUploading}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {isUploading ? <Upload size={14} /> : <Plus size={14} />}
+              <span>
+                {isUploading
+                  ? isAz
+                    ? 'Yüklənir...'
+                    : 'Uploading...'
+                  : isAz
+                  ? 'Şəkil Əlavə Et'
+                  : 'Add Images'}
+              </span>
+            </button>
+          </div>
+
+          <div className="concept-upload-hint">
+            <Upload size={13} />
+            <span>
+              {isAz
+                ? 'Sürüyüb burax (Drag & Drop) və ya Gemini-dən kopyalayıb Ctrl+V bas'
+                : 'Drag & drop image files anywhere here, or copy an image and press Ctrl+V'}
+            </span>
+          </div>
+        </div>
+
+        {feedback && (
+          <div className={`concept-feedback-banner is-${feedback.kind}`} role="status">
+            <span>{feedback.text}</span>
+          </div>
+        )}
 
         <div className="concept-filter-bar" role="tablist" aria-label={isAz ? 'Şəkil Kateqoriyaları' : 'Image Categories'}>
           {CONCEPT_CATEGORIES.map((cat) => {
@@ -75,7 +329,7 @@ export function ConceptGalleryModal() {
                 role="tab"
                 aria-selected={isActive}
                 className={`concept-filter-tab ${isActive ? 'is-active' : ''}`}
-                onClick={() => setActiveCategory(cat.id)}
+                onClick={() => handleSelectCategoryTab(cat.id)}
               >
                 <span>{cat.label[language]}</span>
                 <span className="concept-filter-count">{counts[cat.id]}</span>
@@ -94,70 +348,102 @@ export function ConceptGalleryModal() {
             </strong>
             <p>
               {isAz
-                ? 'Hazırladığın yeni şəkilləri söhbətə at — dərhal bu bölməyə əlavə edim.'
-                : 'Send your next prepared images in chat and they will be added right here.'}
+                ? 'Yuxarıdakı "Şəkil Əlavə Et" düyməsi ilə seç, sürüyüb burax və ya Ctrl+V yapışdır.'
+                : 'Click "Add Images" above, drag & drop files here, or paste an image with Ctrl+V.'}
             </p>
           </div>
         ) : (
           <div className="concept-grid">
-            {visibleItems.map((item) => (
-              <article key={item.id} className="concept-card">
-                <button
-                  type="button"
-                  className="concept-thumb-stage"
-                  onClick={() => setPreviewItem(item)}
-                  aria-label={
-                    isAz
-                      ? `${item.title.az} şəklini böyüt`
-                      : `Inspect ${item.title.en}`
-                  }
-                >
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title[language]}
-                    className="concept-thumb-img"
-                    referrerPolicy="no-referrer"
-                  />
-                  <span className="concept-zoom-badge">
-                    <Maximize2 size={13} />
-                  </span>
-                </button>
-
-                <div className="concept-card-body">
-                  <div className="asset-card-top">
-                    <span className="zone-pill">
-                      {CONCEPT_CATEGORIES.find((c) => c.id === item.category)?.label[language]}
-                    </span>
-                    <span className="concept-status-pill">
-                      {item.status === 'glb-ready'
-                        ? isAz
-                          ? '.GLB Hazır'
-                          : '.GLB Ready'
-                        : isAz
-                        ? '3D Gözləyir'
-                        : 'Ready for 3D'}
-                    </span>
-                  </div>
-
-                  <h3>{item.title[language]}</h3>
-                  <p className="asset-note">{item.note[language]}</p>
-
-                  <div className="concept-card-footer">
-                    <code className="asset-filename" title={item.targetGlb}>
-                      {item.targetGlb}
-                    </code>
-                    <a
-                      href={item.imageUrl}
-                      download={item.fileName}
-                      className="concept-download-btn"
+            {visibleItems.map((item) => {
+              const isConfirming = confirmDeleteId === item.id;
+              const isDeleting = Boolean(busyIds[item.id]);
+              return (
+                <article key={item.id} className="concept-card">
+                  <div className="concept-thumb-wrap">
+                    <button
+                      type="button"
+                      className="concept-thumb-stage"
+                      onClick={() => setPreviewItem(item)}
+                      aria-label={
+                        isAz
+                          ? `${item.title.az} şəklini böyüt`
+                          : `Inspect ${item.title.en}`
+                      }
                     >
-                      <Download size={13} />
-                      <span>{isAz ? 'Yüklə' : 'Download'}</span>
-                    </a>
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title[language]}
+                        className="concept-thumb-img"
+                        referrerPolicy="no-referrer"
+                      />
+                      <span className="concept-zoom-badge">
+                        <Maximize2 size={13} />
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`concept-card-delete-fab ${isConfirming ? 'is-confirming' : ''}`}
+                      disabled={isDeleting}
+                      onClick={() => void handleDeleteClick(item)}
+                      title={
+                        isConfirming
+                          ? isAz
+                            ? 'Silməyi təsdiqlə'
+                            : 'Click again to confirm delete'
+                          : isAz
+                          ? 'Şəkli sil'
+                          : 'Delete image'
+                      }
+                      aria-label={isAz ? `${item.title.az} sil` : `Delete ${item.title.en}`}
+                    >
+                      {isConfirming ? (
+                        <>
+                          <Check size={13} />
+                          <span>{isAz ? 'Sil?' : 'Sure?'}</span>
+                        </>
+                      ) : (
+                        <Trash2 size={13} />
+                      )}
+                    </button>
                   </div>
-                </div>
-              </article>
-            ))}
+
+                  <div className="concept-card-body">
+                    <div className="asset-card-top">
+                      <span className="zone-pill">
+                        {CONCEPT_CATEGORIES.find((c) => c.id === item.category)?.label[language]}
+                      </span>
+                      <span className="concept-status-pill">
+                        {item.status === 'glb-ready'
+                          ? isAz
+                            ? '.GLB Hazır'
+                            : '.GLB Ready'
+                          : isAz
+                          ? '3D Gözləyir'
+                          : 'Ready for 3D'}
+                      </span>
+                    </div>
+
+                    <h3>{item.title[language]}</h3>
+                    <p className="asset-note">{item.note[language]}</p>
+
+                    <div className="concept-card-footer">
+                      <code className="asset-filename" title={item.targetGlb}>
+                        {item.targetGlb}
+                      </code>
+                      <a
+                        href={item.imageUrl}
+                        download={item.fileName}
+                        className="concept-download-btn"
+                      >
+                        <Download size={13} />
+                        <span>{isAz ? 'Yüklə' : 'Download'}</span>
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
@@ -177,6 +463,23 @@ export function ConceptGalleryModal() {
                 <code>public/concept-3d/{previewItem.category}/{previewItem.fileName}</code>
               </div>
               <div className="concept-lightbox-actions">
+                <button
+                  type="button"
+                  className={`concept-delete-btn ${confirmDeleteId === previewItem.id ? 'is-confirming' : ''}`}
+                  disabled={Boolean(busyIds[previewItem.id])}
+                  onClick={() => void handleDeleteClick(previewItem)}
+                >
+                  <Trash2 size={14} />
+                  <span>
+                    {confirmDeleteId === previewItem.id
+                      ? isAz
+                        ? 'Təsdiqlə: Sil'
+                        : 'Confirm Delete'
+                      : isAz
+                      ? 'Sil'
+                      : 'Delete'}
+                  </span>
+                </button>
                 <a
                   href={previewItem.imageUrl}
                   download={previewItem.fileName}

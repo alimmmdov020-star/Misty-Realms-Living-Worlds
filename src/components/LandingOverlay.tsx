@@ -5,6 +5,7 @@ import {
   Compass,
   Flame,
   Globe,
+  Hammer,
   Home,
   Image as ImageIcon,
   Play,
@@ -13,7 +14,7 @@ import {
   Swords,
   Wand2,
 } from 'lucide-react';
-import { conceptImageVault } from '../data/conceptImageVault';
+import { useConceptVaultStore } from '../store/useConceptVaultStore';
 import { translations } from '../i18n/translations';
 import { GameModeId, useLandingStore } from '../store/useLandingStore';
 import { TavernSceneCanvas } from '../scene/TavernSceneCanvas';
@@ -32,6 +33,7 @@ export function StickyNavbar() {
   const setShowAssetGuide = useLandingStore((s) => s.setShowAssetGuide);
   const setShowConceptImages = useLandingStore((s) => s.setShowConceptImages);
   const setActiveView = useLandingStore((s) => s.setActiveView);
+  const conceptCount = useConceptVaultStore((s) => s.items.length);
   const t = translations[language];
   const isAz = language === 'az';
 
@@ -68,7 +70,7 @@ export function StickyNavbar() {
           >
             <ImageIcon size={14} />
             <span>{t.nav.imagesBtn}</span>
-            <span className="nav-pill-count">{conceptImageVault.length}</span>
+            <span className="nav-pill-count">{conceptCount}</span>
           </button>
 
           <button
@@ -78,6 +80,15 @@ export function StickyNavbar() {
           >
             <Home size={14} />
             <span>{t.nav.tavernShellBtn}</span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-pill-btn nav-pill-builder"
+            onClick={() => setActiveView('building-studio')}
+          >
+            <Hammer size={14} />
+            <span>{isAz ? 'Ev Qurucu' : 'House Builder'}</span>
           </button>
 
           <div className="lang-switch" role="group" aria-label="Language Switcher">

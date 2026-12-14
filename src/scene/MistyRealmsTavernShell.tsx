@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   buildTavernShellInstances,
@@ -18,298 +19,109 @@ type MaterialSet = Record<MaterialKey, THREE.MeshStandardMaterial>;
 
 interface TavernAssets {
   materials: MaterialSet;
-  textures: THREE.CanvasTexture[];
+  textures: THREE.Texture[];
 }
 
-function seeded(n: number): number {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
-  return x - Math.floor(x);
-}
+const sharedLoader = new THREE.TextureLoader();
 
-function createWoodCanvas(style: TavernStyle): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('TavernShell: unable to create wood texture canvas.');
-
-  ctx.fillStyle = style === 'stylized' ? '#9c6a3e' : '#6c492e';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Flowing hand-painted / weathered oak grain
-  for (let i = 0; i < 160; i++) {
-    const y = (i / 160) * canvas.height;
-    const wave = 1.6 + seeded(i + 3) * 5.0;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.bezierCurveTo(
-      240,
-      y + Math.sin(i * 0.42) * wave,
-      680,
-      y + Math.cos(i * 0.31) * wave,
-      canvas.width,
-      y + Math.sin(i * 0.21) * wave,
-    );
-    const isInkSeam = style === 'stylized' && i % 16 === 0;
-    ctx.strokeStyle = isInkSeam
-      ? 'rgba(26,14,7,0.72)'
-      : i % 7 === 0
-        ? 'rgba(38,23,12,0.48)'
-        : i % 3 === 0
-          ? 'rgba(235,186,125,0.22)'
-          : 'rgba(38,23,12,0.12)';
-    ctx.lineWidth = isInkSeam ? 3.2 : i % 7 === 0 ? 2.2 : 1;
-    ctx.stroke();
-  }
-
-  // Wood knots
-  for (let i = 0; i < 28; i++) {
-    const x = 30 + seeded(i + 401) * 960;
-    const y = 14 + seeded(i + 811) * 484;
-    ctx.beginPath();
-    ctx.ellipse(x, y, 8 + seeded(i + 17) * 11, 2.4 + seeded(i + 99) * 3.6, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = style === 'stylized' ? 'rgba(28,15,7,0.58)' : 'rgba(35,21,12,0.44)';
-    ctx.lineWidth = style === 'stylized' ? 2.1 : 1.7;
-    ctx.stroke();
-  }
-
-  const vignette = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  vignette.addColorStop(0, 'rgba(255,226,178,0.10)');
-  vignette.addColorStop(0.5, 'rgba(0,0,0,0)');
-  vignette.addColorStop(1, 'rgba(18,10,5,0.18)');
-  ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  return canvas;
-}
-
-function createWoodBumpCanvas(): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('TavernShell: unable to create wood bump canvas.');
-
-  ctx.fillStyle = '#808080';
-  ctx.fillRect(0, 0, 512, 256);
-  for (let i = 0; i < 96; i++) {
-    const y = (i / 96) * 256;
-    ctx.strokeStyle = i % 6 === 0 ? '#363636' : i % 2 === 0 ? '#a8a8a8' : '#646464';
-    ctx.lineWidth = i % 6 === 0 ? 2 : 1;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.bezierCurveTo(170, y + Math.sin(i) * 3, 350, y + Math.cos(i) * 3, 512, y);
-    ctx.stroke();
-  }
-  return canvas;
-}
-
-function createPlasterCanvas(style: TavernStyle): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('TavernShell: unable to create plaster texture canvas.');
-
-  ctx.fillStyle = style === 'stylized' ? '#b89f7e' : '#a9997f';
-  ctx.fillRect(0, 0, 512, 512);
-
-  for (let i = 0; i < 4200; i++) {
-    const x = seeded(i + 100) * 512;
-    const y = seeded(i + 700) * 512;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,241,214,0.14)' : 'rgba(67,49,32,0.08)';
-    const size = 1 + seeded(i + 1300) * 3.5;
-    ctx.fillRect(x, y, size, size * 0.7);
-  }
-
-  // Delicate architectural plaster cracks matching both references
-  const crackCount = style === 'stone' ? 32 : 18;
-  for (let i = 0; i < crackCount; i++) {
-    const x = seeded(i + 2000) * 490;
-    const y = seeded(i + 3000) * 470;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 4 + seeded(i + 30) * 9, y + 10);
-    ctx.lineTo(x - 2, y + 22 + seeded(i + 60) * 14);
-    ctx.strokeStyle = style === 'stylized' ? 'rgba(54,39,24,0.28)' : 'rgba(57,43,29,0.22)';
-    ctx.lineWidth = style === 'stylized' ? 1.35 : 1;
-    ctx.stroke();
-  }
-  return canvas;
-}
-
-function createStoneCanvases(): { color: HTMLCanvasElement; bump: HTMLCanvasElement } {
-  const color = document.createElement('canvas');
-  color.width = 512;
-  color.height = 512;
-  const ctx = color.getContext('2d');
-
-  const bump = document.createElement('canvas');
-  bump.width = 512;
-  bump.height = 512;
-  const bctx = bump.getContext('2d');
-
-  if (!ctx || !bctx) throw new Error('TavernShell: unable to create stone canvases.');
-
-  ctx.fillStyle = '#534b42';
-  ctx.fillRect(0, 0, 512, 512);
-  bctx.fillStyle = '#202020';
-  bctx.fillRect(0, 0, 512, 512);
-
-  const colors = ['#928675', '#7b7165', '#a1937f', '#6f665c', '#887d6e', '#a99b86'];
-  const rowHeight = 64;
-
-  for (let row = 0; row < 8; row++) {
-    let x = row % 2 === 0 ? -56 : -112;
-    let column = 0;
-    while (x < 560) {
-      const w = 84 + seeded(row * 41 + column * 13 + 1) * 82;
-      const y = row * rowHeight;
-      const inset = 4 + seeded(row * 13 + column * 7 + 2) * 4;
-      const h = rowHeight - inset * 2;
-      const left = x + inset;
-      const right = x + w - inset;
-      const top = y + inset;
-      const bottom = top + h;
-      const n = seeded(row * 101 + column * 17 + 9);
-
-      const drawStonePath = (c: CanvasRenderingContext2D) => {
-        c.beginPath();
-        c.moveTo(left + 7, top + 2);
-        c.lineTo(right - 9, top);
-        c.quadraticCurveTo(right + 2, top + 4, right, top + 13);
-        c.lineTo(right - 2, bottom - 9);
-        c.quadraticCurveTo(right - 8, bottom + 2, right - 18, bottom);
-        c.lineTo(left + 8, bottom - 1);
-        c.quadraticCurveTo(left - 3, bottom - 5, left, bottom - 16);
-        c.lineTo(left + 1, top + 12);
-        c.quadraticCurveTo(left + 1, top + 3, left + 7, top + 2);
-        c.closePath();
-      };
-
-      drawStonePath(ctx);
-      ctx.fillStyle = colors[Math.floor(n * colors.length)];
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(28,23,19,0.78)';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(left + 8, top + 7);
-      ctx.lineTo(right - 13, top + 6);
-      ctx.strokeStyle = 'rgba(235,220,196,0.26)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      drawStonePath(bctx);
-      const lum = Math.floor(175 + n * 65);
-      bctx.fillStyle = `rgb(${lum},${lum},${lum})`;
-      bctx.fill();
-      bctx.strokeStyle = '#181818';
-      bctx.lineWidth = 5;
-      bctx.stroke();
-
-      x += w;
-      column++;
-    }
-  }
-
-  return { color, bump };
-}
-
-function makeTexture(
-  canvas: HTMLCanvasElement,
+function loadSeamlessTexture(
+  url: string,
   repeatX: number,
   repeatY: number,
-  isColor: boolean,
-): THREE.CanvasTexture {
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  onReady?: () => void,
+): THREE.Texture {
+  const texture = sharedLoader.load(url, () => {
+    texture.needsUpdate = true;
+    onReady?.();
+  });
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(repeatX, repeatY);
-  texture.anisotropy = 8;
-  texture.needsUpdate = true;
+  texture.anisotropy = 4;
   return texture;
 }
 
-function createAssets(style: TavernStyle): TavernAssets {
-  const woodTexture = makeTexture(createWoodCanvas(style), 2, 1, true);
-  const woodBump = makeTexture(createWoodBumpCanvas(), 2, 1, false);
-  const plasterTexture = makeTexture(createPlasterCanvas(style), 2.5, 2.5, true);
-  const stonePair = createStoneCanvases();
-  const stoneTexture = makeTexture(stonePair.color, 3, 1, true);
-  const stoneBump = makeTexture(stonePair.bump, 3, 1, false);
-
+/**
+ * Lightweight 512x512 real seamless texture asset set for the 3D Tavern Shell
+ * (replaces heavy procedural JS canvas stroke loops for instant boot & crisp painterly PBR).
+ */
+function createAssets(style: TavernStyle, onReady?: () => void): TavernAssets {
   const stylized = style === 'stylized';
+
+  const floorWood = loadSeamlessTexture('./textures/modular/wood_oak_warm_planks.jpg', 1.4, 2.2, onReady);
+  const beamWood = loadSeamlessTexture('./textures/modular/wood_ceiling_beams.jpg', 2.0, 1.0, onReady);
+  const plasterTex = loadSeamlessTexture('./textures/modular/plaster_cream_warm.jpg', 2.5, 2.0, onReady);
+  const stoneTex = loadSeamlessTexture('./textures/modular/stone_cobble_medieval.jpg', 3.0, 1.0, onReady);
+
   const materials: MaterialSet = {
     floor: new THREE.MeshStandardMaterial({
-      map: woodTexture,
-      bumpMap: woodBump,
-      bumpScale: stylized ? 0.014 : 0.028,
-      color: '#ffffff',
-      roughness: stylized ? 0.84 : 0.72,
+      map: floorWood,
+      color: stylized ? '#ffffff' : '#d6c1ab',
+      roughness: stylized ? 0.82 : 0.74,
       metalness: 0,
+      side: THREE.FrontSide,
     }),
     oak: new THREE.MeshStandardMaterial({
-      map: woodTexture,
-      bumpMap: woodBump,
-      bumpScale: stylized ? 0.012 : 0.022,
-      color: stylized ? '#f7d9b0' : '#e6ccb0',
-      roughness: stylized ? 0.86 : 0.78,
+      map: floorWood,
+      color: stylized ? '#f8e0be' : '#dfcab0',
+      roughness: stylized ? 0.84 : 0.78,
       metalness: 0,
+      side: THREE.FrontSide,
     }),
     oakLight: new THREE.MeshStandardMaterial({
-      map: woodTexture,
-      color: stylized ? '#d8a872' : '#b28558',
-      roughness: 0.88,
+      map: floorWood,
+      color: stylized ? '#e6c294' : '#c09c74',
+      roughness: 0.86,
       metalness: 0,
+      side: THREE.FrontSide,
     }),
     oakDark: new THREE.MeshStandardMaterial({
-      map: woodTexture,
-      bumpMap: woodBump,
-      bumpScale: 0.016,
-      color: stylized ? '#6d472b' : '#4f3521',
-      roughness: stylized ? 0.9 : 0.86,
+      map: beamWood,
+      color: stylized ? '#a37b58' : '#7c5d45',
+      roughness: stylized ? 0.88 : 0.84,
       metalness: 0,
+      side: THREE.FrontSide,
     }),
     plaster: new THREE.MeshStandardMaterial({
-      map: plasterTexture,
-      color: '#ffffff',
-      roughness: 0.96,
+      map: plasterTex,
+      color: stylized ? '#ffffff' : '#e5ddd0',
+      roughness: 0.95,
       metalness: 0,
+      side: THREE.FrontSide,
     }),
     lowerWall: stylized
       ? new THREE.MeshStandardMaterial({
-          map: woodTexture,
-          bumpMap: woodBump,
-          bumpScale: 0.014,
-          color: '#b07b4d',
-          roughness: 0.86,
+          map: floorWood,
+          color: '#b8885c',
+          roughness: 0.85,
           metalness: 0,
+          side: THREE.FrontSide,
         })
       : new THREE.MeshStandardMaterial({
-          map: stoneTexture,
-          bumpMap: stoneBump,
-          bumpScale: 0.055,
+          map: stoneTex,
           color: '#ffffff',
-          roughness: 0.94,
+          roughness: 0.93,
           metalness: 0,
+          side: THREE.FrontSide,
         }),
     iron: new THREE.MeshStandardMaterial({
-      color: stylized ? '#4b4640' : '#4a4742',
-      roughness: stylized ? 0.62 : 0.44,
-      metalness: stylized ? 0.48 : 0.86,
+      color: stylized ? '#45403b' : '#43413d',
+      roughness: stylized ? 0.58 : 0.44,
+      metalness: stylized ? 0.52 : 0.82,
+      side: THREE.FrontSide,
     }),
     shadow: new THREE.MeshStandardMaterial({
-      color: stylized ? '#292019' : '#161310',
+      color: stylized ? '#241c16' : '#161310',
       roughness: 1,
       metalness: 0,
+      side: THREE.FrontSide,
     }),
   };
 
   return {
     materials,
-    textures: [woodTexture, woodBump, plasterTexture, stoneTexture, stoneBump],
+    textures: [floorWood, beamWood, plasterTex, stoneTex],
   };
 }
 
@@ -321,11 +133,11 @@ interface AssetCacheEntry {
 
 const assetCache = new Map<TavernStyle, AssetCacheEntry>();
 
-function getCachedAssets(style: TavernStyle): TavernAssets {
+function getCachedAssets(style: TavernStyle, onReady?: () => void): TavernAssets {
   const cached = assetCache.get(style);
   if (cached) return cached.assets;
   const entry: AssetCacheEntry = {
-    assets: createAssets(style),
+    assets: createAssets(style, onReady),
     users: 0,
     releaseVersion: 0,
   };
@@ -376,7 +188,6 @@ function createGableGeometry(): THREE.ExtrudeGeometry {
     bevelEnabled: false,
   });
   geo.translate(0, 0, -0.15);
-  // Normalize UVs cleanly into plaster tile scale
   const pos = geo.attributes.position;
   const uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) {
@@ -466,7 +277,8 @@ function TavernShell({
   hideFrontWall = false,
   receiveShadow = true,
 }: TavernShellProps & { style: TavernStyle }) {
-  const assets = useMemo(() => getCachedAssets(style), [style]);
+  const invalidate = useThree((s) => s.invalidate);
+  const assets = useMemo(() => getCachedAssets(style, invalidate), [style, invalidate]);
   const geometries = useMemo(() => getCachedGeometries(), []);
 
   const instances = useMemo(
@@ -514,7 +326,7 @@ function TavernShell({
         />
       ))}
 
-      {/* FIX #4: Solid triangular plaster gable end walls closing Y = 7.6 .. 10.6 */}
+      {/* Solid triangular plaster gable end walls closing Y = 7.6 .. 10.6 */}
       {!hideRoof && !hideUpperFloor && (
         <>
           <mesh

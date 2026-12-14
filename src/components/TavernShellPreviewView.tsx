@@ -12,6 +12,7 @@ import {
   Eye,
   EyeOff,
   Globe,
+  Hammer,
   Layers,
   MapPin,
   Palette,
@@ -21,6 +22,7 @@ import {
   TavernShellStylized,
   TavernStyle,
 } from '../scene/MistyRealmsTavernShell';
+import { TavernGlbPropsLayer } from '../scene/TavernGlbPropsLayer';
 import {
   getAllTavernAnchors,
   TAVERN_CAMERA_PRESETS,
@@ -179,6 +181,11 @@ export function TavernShellPreviewView() {
   const [hideUpperFloor, setHideUpperFloor] = useState(false);
   const [hideFrontWall, setHideFrontWall] = useState(false);
   const [showAnchors, setShowAnchors] = useState(false);
+  const [showGlbProps, setShowGlbProps] = useState(true);
+  const [glbLoadedStats, setGlbLoadedStats] = useState<{ loaded: number; total: number }>({
+    loaded: 0,
+    total: 13,
+  });
   const [dockCollapsed, setDockCollapsed] = useState(false);
 
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
@@ -230,7 +237,7 @@ export function TavernShellPreviewView() {
           <fog attach="fog" args={[style === 'stylized' ? '#3d2a1c' : '#2a241e', 20, 46]} />
 
           <StudioEnvironment style={style} />
-          <SceneInvalidator deps={[style, hideRoof, hideUpperFloor, hideFrontWall, showAnchors]} />
+          <SceneInvalidator deps={[style, hideRoof, hideUpperFloor, hideFrontWall, showAnchors, showGlbProps]} />
 
           {/* Warm sunlit key light streaming through the left windows */}
           <hemisphereLight
@@ -282,6 +289,13 @@ export function TavernShellPreviewView() {
             />
           )}
 
+          {showGlbProps && (
+            <TavernGlbPropsLayer
+              hideUpperFloor={hideUpperFloor}
+              onLoadedCountChange={(loaded, total) => setGlbLoadedStats({ loaded, total })}
+            />
+          )}
+
           {showAnchors && <AnchorOverlayMarkers isAz={isAz} />}
         </Canvas>
       </div>
@@ -309,6 +323,28 @@ export function TavernShellPreviewView() {
                 : 'Theme 2: Cobblestone & Heavy Oak PBR'}
           </span>
         </div>
+
+        <button
+          type="button"
+          className="tavern-dock-btn"
+          onClick={() => setActiveView('building-studio')}
+        >
+          <Hammer size={13} />
+          <span>{isAz ? 'Ev Qurucu' : 'House Builder'}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tavern-dock-btn ${showGlbProps ? 'is-active' : ''}`}
+          onClick={() => setShowGlbProps((v) => !v)}
+          title={
+            isAz
+              ? 'public/models/ qovluğundakı Meshy .GLB mebellərini göstər/gizlət'
+              : 'Toggle Meshy .GLB props loaded from public/models/'
+          }
+        >
+          <span>{`GLB ${glbLoadedStats.loaded}/${glbLoadedStats.total}`}</span>
+        </button>
 
         <button
           type="button"
