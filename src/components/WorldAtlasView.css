@@ -1012,6 +1012,19 @@
   border-color: rgba(246, 196, 110, 0.7);
 }
 
+.atlas-mobile-drawer-btn,
+.atlas-sidebar-close-btn,
+.atlas-mobile-backdrop {
+  display: none;
+}
+
+.atlas-sidebar-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 @media (max-width: 980px) {
   .atlas-sidebar {
     width: 268px;
@@ -1025,3 +1038,226 @@
     box-shadow: -12px 0 36px rgba(0, 0, 0, 0.75);
   }
 }
+
+@media (max-width: 768px) {
+  .atlas-shell {
+    height: 100dvh;
+  }
+
+  .atlas-header {
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .atlas-header-left {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .atlas-brand-badge {
+    width: 28px;
+    height: 28px;
+  }
+
+  .atlas-brand-title {
+    font-size: 13px;
+    letter-spacing: 0.12em;
+  }
+
+  .atlas-brand-sub {
+    display: none;
+  }
+
+  .atlas-mobile-drawer-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(246, 196, 110, 0.42);
+    background: rgba(245, 158, 11, 0.14);
+    color: #fde6bd;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .atlas-mobile-drawer-btn.is-active {
+    background: rgba(245, 158, 11, 0.3);
+    border-color: #fbbf24;
+  }
+
+  .atlas-header-controls {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .atlas-header-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .atlas-control-group {
+    flex-shrink: 0;
+  }
+
+  .atlas-icon-btn {
+    height: 28px;
+    min-width: 28px;
+    padding: 0 7px;
+    font-size: 11.5px;
+  }
+
+  .atlas-zoom-readout {
+    min-width: 40px;
+    font-size: 11px;
+  }
+
+  .atlas-mobile-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 24;
+    background: rgba(5, 4, 3, 0.62);
+  }
+
+  .atlas-sidebar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: min(320px, 88vw);
+    z-index: 28;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    box-shadow: 12px 0 36px rgba(0, 0, 0, 0.8);
+  }
+
+  .atlas-sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .atlas-sidebar-close-btn {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(235, 179, 94, 0.24);
+    background: rgba(255, 240, 215, 0.05);
+    color: #e6d3ba;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .atlas-inspector {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-height: 72dvh;
+    border-left: none;
+    border-top: 1px solid rgba(246, 196, 110, 0.45);
+    border-radius: 16px 16px 0 0;
+    z-index: 29;
+    box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.82);
+    animation: atlasSheetUp 0.22s ease-out;
+  }
+
+  @keyframes atlasSheetUp {
+    from {
+      transform: translateY(28px);
+      opacity: 0.5;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  .atlas-inspector-head {
+    padding: 13px 14px 10px;
+  }
+
+  .atlas-inspector-name {
+    font-size: 18px;
+  }
+
+  .atlas-inspector-scroll {
+    padding: 12px 14px 16px;
+    gap: 12px;
+  }
+
+  .atlas-bottom-status {
+    left: 10px;
+    bottom: 10px;
+    padding: 5px 9px;
+    gap: 7px;
+    font-size: 10.5px;
+  }
+
+  .atlas-minimap {
+    width: 136px;
+    right: 10px;
+    bottom: 46px;
+  }
+
+  .atlas-minimap-caption {
+    display: none;
+  }
+
+  .atlas-add-pin-banner {
+    width: calc(100% - 20px);
+    top: 10px;
+    font-size: 11.5px;
+    padding: 7px 10px;
+    border-radius: 12px;
+  }
+
+  .atlas-modal-card {
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 14px;
+  }
+
+  /* Keep the parchment map clean & legible on narrow phones at overview zoom */
+  .atlas-map-stage.is-overview-zoom .atlas-map-pin:not(.is-selected) .atlas-pin-label {
+    display: none;
+  }
+
+  .atlas-pin-circle {
+    width: 22px;
+    height: 22px;
+    border-width: 1.5px;
+  }
+
+  .atlas-pin-danger-pip {
+    width: 7px;
+    height: 7px;
+  }
+
+  .atlas-pin-label {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+}
+
+@media (max-width: 520px) {
+  .atlas-minimap {
+    display: none;
+  }
+
+  .atlas-field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

@@ -14,6 +14,7 @@ import {
   Hammer,
   Home,
   Landmark,
+  List,
   Map as MapIcon,
   MapPin,
   MapPinPlus,
@@ -131,6 +132,7 @@ export function WorldAtlasView() {
   const [isDragging, setIsDragging] = useState(false);
   const [hoveredCell, setHoveredCell] = useState<string>('—');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [pendingPinCoords, setPendingPinCoords] = useState<{ xPct: number; yPct: number } | null>(null);
 
   // Draft form for DM custom pin
@@ -144,6 +146,8 @@ export function WorldAtlasView() {
   const [draftQuest, setDraftQuest] = useState('');
 
   const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null);
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
   const hasInitializedCameraRef = useRef(false);
 
   // Compute base fitted dimensions at zoom = 1.0
@@ -327,10 +331,11 @@ export function WorldAtlasView() {
 
   const handleSelectAndFocus = (loc: WorldAtlasLocation) => {
     selectLocation(loc.id);
+    setMobileSidebarOpen(false);
     focusMapPercent(loc.xPct, loc.yPct, Math.max(zoom, 2.15));
   };
 
-  // Pointer pan / hover cell / add-pin click
+  // Pointer pan / two-finger pinch-zoom / hover cell / add-pin click
   const computeMapPercentFromPointer = (clientX: number, clientY: number) => {
     const rect = viewportRef.current?.getBoundingClientRect();
     if (!rect) return null;
@@ -343,15 +348,41 @@ export function WorldAtlasView() {
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     if ((e.target as HTMLElement).closest('button, .atlas-minimap, .atlas-bottom-status')) return;
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    e.currentTarget.setPointerCapture(e.pointerId);
+
+    if (activePointersRef.current.size === 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pinchStartRef.current = { dist: Math.max(10, dist), zoom };
+      dragStartRef.current = null;
+      setIsDragging(false);
+      setIsAnimating(false);
+      return;
+    }
+
     dragStartRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y, moved: false };
     setIsDragging(true);
     setIsAnimating(false);
-    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    if (activePointersRef.current.size === 2 && pinchStartRef.current) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const scale = dist / pinchStartRef.current.dist;
+      zoomAtPoint(pinchStartRef.current.zoom * scale, midX, midY);
+      return;
+    }
+
     const coords = computeMapPercentFromPointer(e.clientX, e.clientY);
     setHoveredCell(coords ? pctToGridCoord(coords.xPct, coords.yPct) : '—');
 
@@ -367,6 +398,11 @@ export function WorldAtlasView() {
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    if (activePointersRef.current.size < 2) {
+      pinchStartRef.current = null;
+    }
+
     const wasClick = dragStartRef.current && !dragStartRef.current.moved;
     dragStartRef.current = null;
     setIsDragging(false);
@@ -461,6 +497,18 @@ export function WorldAtlasView() {
               </div>
             </div>
           </div>
+
+          <button
+            type="button"
+            className={`atlas-mobile-drawer-btn ${mobileSidebarOpen ? 'is-active' : ''}`}
+            onClick={() => setMobileSidebarOpen((v) => !v)}
+            aria-expanded={mobileSidebarOpen}
+          >
+            <List size={14} />
+            <span>
+              {isAz ? `Yerlər (${locations.length})` : `Places (${locations.length})`}
+            </span>
+          </button>
         </div>
 
         <div className="atlas-header-controls">
@@ -577,13 +625,32 @@ export function WorldAtlasView() {
 
       {/* ================= MAIN WORKSPACE ================= */}
       <div className="atlas-body">
+        {mobileSidebarOpen && (
+          <div
+            className="atlas-mobile-backdrop"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+        )}
+
         {/* LEFT SIDEBAR: LOCATIONS & 13 CATEGORY FILTERS */}
-        <aside className="atlas-sidebar">
+        <aside className={`atlas-sidebar ${mobileSidebarOpen ? 'is-mobile-open' : ''}`}>
           <div className="atlas-sidebar-head">
-            <h1 className="atlas-sidebar-title">{isAz ? 'Yerlər' : 'Locations'}</h1>
-            <div className="atlas-sidebar-meta">
-              {locations.length} {isAz ? 'MƏŞHUR YER' : 'LANDMARKS'} • {ATLAS_CATEGORIES.length}{' '}
-              {isAz ? 'KATEQORİYA' : 'CATEGORIES'}
+            <div className="atlas-sidebar-head-row">
+              <div>
+                <h1 className="atlas-sidebar-title">{isAz ? 'Yerlər' : 'Locations'}</h1>
+                <div className="atlas-sidebar-meta">
+                  {locations.length} {isAz ? 'MƏŞHUR YER' : 'LANDMARKS'} • {ATLAS_CATEGORIES.length}{' '}
+                  {isAz ? 'KATEQORİYA' : 'CATEGORIES'}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="atlas-sidebar-close-btn"
+                onClick={() => setMobileSidebarOpen(false)}
+                aria-label={isAz ? 'Siyahını bağla' : 'Close locations'}
+              >
+                <X size={16} />
+              </button>
             </div>
 
             <div className="atlas-search-wrap">
@@ -718,7 +785,7 @@ export function WorldAtlasView() {
           )}
 
           <div
-            className={`atlas-map-stage ${isAnimating ? 'is-animating' : ''}`}
+            className={`atlas-map-stage ${isAnimating ? 'is-animating' : ''} ${zoom < 1.55 ? 'is-overview-zoom' : ''}`}
             style={{
               width: stageWidth,
               height: stageHeight,

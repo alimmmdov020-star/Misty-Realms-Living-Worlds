@@ -6,6 +6,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import {
   ArrowLeft,
   Box,
+  ChevronDown,
+  ChevronUp,
   Download,
   Eraser,
   Eye,
@@ -213,6 +215,7 @@ export function BuildingStudioView() {
 
   const [notice, setNotice] = useState<string | null>(null);
   const [missingMeshy, setMissingMeshy] = useState<string[]>([]);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const customTexInputRef = useRef<HTMLInputElement | null>(null);
   const jsonImportRef = useRef<HTMLInputElement | null>(null);
@@ -583,9 +586,31 @@ export function BuildingStudioView() {
         </div>
       </header>
 
-      {/* Left Compact Tool Drawer */}
-      <aside className="building-studio-sidebar">
-        {/* Tool Mode */}
+      {/* Left Compact Tool Drawer (Collapsible Bottom Sheet on Mobile) */}
+      <aside className={`building-studio-sidebar ${mobileDrawerOpen ? 'is-mobile-open' : ''}`}>
+        <button
+          type="button"
+          className="studio-mobile-drawer-handle"
+          onClick={() => setMobileDrawerOpen((v) => !v)}
+          aria-expanded={mobileDrawerOpen}
+        >
+          <span className="studio-mobile-handle-left">
+            <Hammer size={14} />
+            <span>
+              {mobileDrawerOpen
+                ? isAz
+                  ? 'Alət Panelini Gizlət'
+                  : 'Hide Build Tools'
+                : isAz
+                ? 'Alətlər · .GLB / Blok / Boya'
+                : 'Tools · .GLB / Blocks / Paint'}
+            </span>
+          </span>
+          {mobileDrawerOpen ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+        </button>
+
+        <div className="building-studio-sidebar-body">
+          {/* Tool Mode */}
         <div className="studio-section">
           <div className="studio-section-title">
             <Hammer size={13} />
@@ -833,6 +858,7 @@ export function BuildingStudioView() {
               <span>1F</span>
             </button>
           </div>
+        </div>
         </div>
       </aside>
 

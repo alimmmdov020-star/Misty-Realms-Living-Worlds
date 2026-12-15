@@ -1,5 +1,213 @@
 [
   {
+    "id": "modular-blueprint-library-kit",
+    "category": "modular",
+    "fileName": "blueprint_modular_library_kit.jpg",
+    "imageUrl": "./concept-3d/blueprints/blueprint_modular_library_kit.jpg",
+    "targetGlb": "public/models/modular/shared_kit_manifest.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Master Modular Library Assets (Shared Kit)",
+      "az": "Əsas Modulyar Bina Kitabxanası (Ortaq Hissələr)"
+    },
+    "note": {
+      "en": "Core shared kit across all buildings · Wall & Base modules, Timber Framing (pillars, beams, corbels, roof truss), and Roof modules",
+      "az": "Bütün binalarda ortaq işləyən əsas dəst · Divar/Baza, Şalban/Karkas (sütun, tir, korbel, dam ferması) və Dam modulları"
+    }
+  },
+  {
+    "id": "modular-blueprint-tavern-grand",
+    "category": "modular",
+    "fileName": "blueprint_tavern_grand.jpg",
+    "imageUrl": "./concept-3d/blueprints/blueprint_tavern_grand.jpg",
+    "targetGlb": "public/models/buildings/tavern_grand_assembly.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Grand Tavern Architecture Blueprint",
+      "az": "Böyük Taverna Memarlıq Planı (Modulyar + Xüsusi)"
+    },
+    "note": {
+      "en": "Built from Shared Modular Kit + 4 Custom Assets: Grand Entrance Arch & Sign, Heavy Stone Chimney, Upper Balcony & Hoist, Arched Door",
+      "az": "Ortaq Modulyar Dəst + 4 Xüsusi Asset: Böyük Giriş Tağı & Lövhə, Ağır Daş Baca, Üst Balkon & Qaldırıcı, Tağlı Qapı"
+    }
+  },
+  {
+    "id": "modular-blueprint-blacksmith-grand",
+    "category": "modular",
+    "fileName": "blueprint_blacksmith_forge_grand.jpg",
+    "imageUrl": "./concept-3d/blueprints/blueprint_blacksmith_forge_grand.jpg",
+    "targetGlb": "public/models/buildings/blacksmith_forge_assembly.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Grand Blacksmith Forge Blueprint",
+      "az": "Böyük Dəmirçi Emalatxanası Planı"
+    },
+    "note": {
+      "en": "Built from Shared Modular Kit + 4 Custom Assets: Forge Furnace & Chimney, Crane Hoist & Sign, Anvil & Water Trough, Tool Racks & Ironwork",
+      "az": "Ortaq Modulyar Dəst + 4 Xüsusi Asset: Dəmirçi Kürəsi & Baca, Kran & Lövhə, Zindan & Su Təknəsi, Alət Rəfi & Külçələr"
+    }
+  },
+  {
+    "id": "modular-blueprint-runesmith-grand",
+    "category": "modular",
+    "fileName": "blueprint_runesmith_grand.jpg",
+    "imageUrl": "./concept-3d/blueprints/blueprint_runesmith_grand.jpg",
+    "targetGlb": "public/models/buildings/runesmith_assembly.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Grand Runesmith Atelier Blueprint",
+      "az": "Böyük Rünçü Emalatxanası Planı"
+    },
+    "note": {
+      "en": "Built from Shared Modular Kit + 4 Custom Assets: Runic Forge & Altar, Runestone Carving Pedestal, Rune-Carving Bench, Runesmith Sign & Hoist",
+      "az": "Ortaq Modulyar Dəst + 4 Xüsusi Asset: Rün Kürəsi, Rün Daşı Kötüyü, Rün Oyma Masası, Rünçü Lövhəsi & Qaldırıcı"
+    }
+  },
+  {
+    "id": "modular-blueprint-adventurers-emporium",
+    "category": "modular",
+    "fileName": "blueprint_adventurers_emporium.jpg",
+    "imageUrl": "./concept-3d/blueprints/blueprint_adventurers_emporium.jpg",
+    "targetGlb": "public/models/buildings/adventurers_emporium_assembly.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Adventurer's Emporium Shop Blueprint",
+      "az": "Macəraçı Dükanı / Emporium Planı"
+    },
+    "note": {
+      "en": "Built from Shared Modular Kit + 4 Custom Assets: Shop Porch & Sign, Armor & Weapon Racks, Magic & Curio Displays, Cargo Hoist & Crates",
+      "az": "Ortaq Modulyar Dəst + 4 Xüsusi Asset: Tentli Dükan Eyvanı & Lövhə, Zireh/Silah Stendi, Sehr/İksir Piştaxtası, Yük Qaldırıcı"
+    }
+  },
+  {
+    "id": "modular-wall-sconce-lantern-unlit",
+    "category": "modular",
+    "fileName": "wall_sconce_lantern_unlit.jpg",
+    "imageUrl": "./concept-3d/modular/wall_sconce_lantern_unlit.jpg",
+    "targetGlb": "public/models/modular/wall_sconce_lantern_unlit.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Forged Iron Wall Lantern Sconce (Unlit)",
+      "az": "Döymə Dəmir Divar Fənəri (Alovsuz)"
+    },
+    "note": {
+      "en": "Atomic modular wall light with clear panes & unlit candle · Engine adds warm orange, arcane blue or teal light",
+      "az": "Şəffaf şüşəli, alovsuz divar fənəri · Taverna, Dəmirçi, Sehrbaz və Rünçü divarlarında dinamik işıqla yanır"
+    }
+  },
+  {
+    "id": "props-blacksmith-anvil",
+    "category": "props",
+    "fileName": "prop_blacksmith_anvil.jpg",
+    "imageUrl": "./concept-3d/props/prop_blacksmith_anvil.jpg",
+    "targetGlb": "public/models/prop_blacksmith_anvil.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Blacksmith Forged Iron Anvil & Hammer",
+      "az": "Dəmirçi Zindanı, Çəkici və Palıd Kötüyü"
+    },
+    "note": {
+      "en": "Iconic smithy hero prop on iron-banded oak stump · Works outdoors under forge awning or inside workshop",
+      "az": "Dəmir halqalı palıd kötüyü üstündə zindan və çəkic · Həm açıq kürə altında, həm emalatxana içində işləyir"
+    }
+  },
+  {
+    "id": "modular-stone-wainscot-base",
+    "category": "modular",
+    "fileName": "stone_wainscot_base_2m.jpg",
+    "imageUrl": "./concept-3d/modular/stone_wainscot_base_2m.jpg",
+    "targetGlb": "public/models/modular/stone_wainscot_base_2m.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Modular Lower Stone Wainscot Base (2m)",
+      "az": "Alt Daş Divar Bazası (2m Modulyar)"
+    },
+    "note": {
+      "en": "Atomic lower stone wall plinth (2m × 1.1m) · Flat 90° cut ends snap seamlessly under any plaster/timber upper wall",
+      "az": "Atomik alt daş kürsü bloku (2m × 1.1m) · Düz 90° kəsimli uclar istənilən üst divarın altında qüsursuz birləşir"
+    }
+  },
+  {
+    "id": "modular-beam-straight-2m",
+    "category": "modular",
+    "fileName": "beam_straight_2m.jpg",
+    "imageUrl": "./concept-3d/modular/beam_straight_2m.jpg",
+    "targetGlb": "public/models/modular/beam_straight_2m.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Straight Oak Timber Beam (2m Tileable)",
+      "az": "Düz Palıd Şalban / Tir (2m Birləşən)"
+    },
+    "note": {
+      "en": "Clean flat-cut oak beam with no brackets · Scales and snaps horizontally, vertically, or diagonally across any wall",
+      "az": "Dəmirsiz, düz kəsimli təmiz palıd tir · Divarlara üfüqi, şaquli və ya diaqonal dekor/karkas kimi yığılır"
+    }
+  },
+  {
+    "id": "modular-corbel-brace-curved",
+    "category": "modular",
+    "fileName": "corbel_brace_curved.jpg",
+    "imageUrl": "./concept-3d/modular/corbel_brace_curved.jpg",
+    "targetGlb": "public/models/modular/corbel_brace_curved.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Carved Curved Oak Corbel Brace",
+      "az": "Oymalı Əyri Taxta Dayaq (Korbel)"
+    },
+    "note": {
+      "en": "Standalone 90° architectural corner knee-brace · Snaps under eaves, balconies, ceiling beams & shop overhangs",
+      "az": "Ayrılmış 90° memarlıq künc dayağı · Dam çıxıntıları, balkonlar, tavan tirləri və dükan taxtaları altına taxılır"
+    }
+  },
+  {
+    "id": "modular-iron-joiner-plate",
+    "category": "modular",
+    "fileName": "iron_joiner_plate.jpg",
+    "imageUrl": "./concept-3d/modular/iron_joiner_plate.jpg",
+    "targetGlb": "public/models/modular/iron_joiner_plate.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Forged Iron Beam Joiner Collar",
+      "az": "Döymə Dəmir Tir Birləşdirici Xalta"
+    },
+    "note": {
+      "en": "Standalone hammered charcoal iron sleeve with 4 pyramid rivets · Slides over beam seams for blacksmith & tavern framing",
+      "az": "4 pərçimli döymə dəmir birləşdirici · Şalban tikişlərini örtür; taverna, dəmirçi və qala karkaslarına uyğundur"
+    }
+  },
+  {
+    "id": "modular-frame-door-rect",
+    "category": "modular",
+    "fileName": "frame_door_rect.jpg",
+    "imageUrl": "./concept-3d/modular/frame_door_rect.jpg",
+    "targetGlb": "public/models/modular/frame_door_rect.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Hollow Oak Rectangular Doorframe",
+      "az": "Boş Düzbucaqlı Palıd Qapı Çərçivəsi"
+    },
+    "note": {
+      "en": "Open rectangular lintel frame with forged iron L-brackets · Snaps onto any blank wall for rooms, cottages & shops",
+      "az": "Dəmir künclüklü açıq qapı çərçivəsi · İstənilən düz divara taxılaraq otaq, kottec və dükan girişi yaradır"
+    }
+  },
+  {
+    "id": "modular-door-rect-wooden",
+    "category": "modular",
+    "fileName": "door_rect_wooden.jpg",
+    "imageUrl": "./concept-3d/modular/door_rect_wooden.jpg",
+    "targetGlb": "public/models/modular/door_rect_wooden.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Heavy Oak Rectangular Door Leaf",
+      "az": "Ağır Palıd Düzbucaqlı Qapı Qanadı"
+    },
+    "note": {
+      "en": "Standalone plank door with iron strap hinges & ring handle · Works solo or mirrored as a swinging double door",
+      "az": "Dəmir petləli və halqalı ayrı qapı qanadı · Tək qapı və ya qoşa açılan qapı kimi çərçivəyə taxılır"
+    }
+  },
+  {
     "id": "props-mossy-boulder",
     "category": "props",
     "fileName": "mossy_boulder.jpg",
