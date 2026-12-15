@@ -5,6 +5,7 @@ import {
   Image as ImageIcon,
   Maximize2,
   Plus,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -38,10 +39,17 @@ export function ConceptGalleryModal() {
   const items = useConceptVaultStore((s) => s.items);
   const busyIds = useConceptVaultStore((s) => s.busyIds);
   const isUploading = useConceptVaultStore((s) => s.isUploading);
+  const toggleQueueFor3d = useConceptVaultStore((s) => s.toggleQueueFor3d);
   const uploadImage = useConceptVaultStore((s) => s.uploadImage);
   const deleteImage = useConceptVaultStore((s) => s.deleteImage);
 
-  const [activeCategory, setActiveCategory] = useState<ConceptCategory>('all');
+  const [activeCategory, setActiveCategory] = useState<ConceptCategory>(() => {
+    if (typeof window !== 'undefined') {
+      const param = new URLSearchParams(window.location.search).get('images');
+      if (param === 'meshy-queue' || param === 'queue') return 'meshy-queue';
+    }
+    return 'meshy-queue';
+  });
   const [uploadCategory, setUploadCategory] = useState<UploadableConceptCategory>('modular');
   const [customTitle, setCustomTitle] = useState('');
   const [previewItem, setPreviewItem] = useState<ConceptImageItem | null>(null);
@@ -72,7 +80,7 @@ export function ConceptGalleryModal() {
   // Auto-align upload category when user clicks a specific category tab
   const handleSelectCategoryTab = (cat: ConceptCategory) => {
     setActiveCategory(cat);
-    if (cat !== 'all') {
+    if (cat !== 'all' && cat !== 'meshy-queue') {
       setUploadCategory(cat);
     }
   };
@@ -156,6 +164,8 @@ export function ConceptGalleryModal() {
 
   const counts = getConceptCategoryCounts(items);
   const visibleItems = filterConceptImages(items, activeCategory);
+  const queuedItems = filterConceptImages(items, 'meshy-queue');
+  const totalQueuedCredits = queuedItems.reduce((sum, item) => sum + (item.meshyCredits ?? 20), 0);
 
   const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -322,6 +332,7 @@ export function ConceptGalleryModal() {
         <div className="concept-filter-bar" role="tablist" aria-label={isAz ? 'Şəkil Kateqoriyaları' : 'Image Categories'}>
           {CONCEPT_CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat.id;
+            const isQueueTab = cat.id === 'meshy-queue';
             return (
               <button
                 key={cat.id}
@@ -329,14 +340,58 @@ export function ConceptGalleryModal() {
                 role="tab"
                 aria-selected={isActive}
                 className={`concept-filter-tab ${isActive ? 'is-active' : ''}`}
+                style={
+                  isQueueTab
+                    ? {
+                        borderColor: isActive ? '#f59e0b' : 'rgba(245,158,11,0.45)',
+                        color: isActive ? '#fef3c7' : '#fbbf24',
+                      }
+                    : undefined
+                }
                 onClick={() => handleSelectCategoryTab(cat.id)}
               >
+                {isQueueTab && <Sparkles size={13} />}
                 <span>{cat.label[language]}</span>
                 <span className="concept-filter-count">{counts[cat.id]}</span>
               </button>
             );
           })}
         </div>
+
+        {activeCategory === 'meshy-queue' && (
+          <div
+            className="concept-feedback-banner is-ok"
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              marginBottom: 14,
+              borderColor: 'rgba(245, 158, 11, 0.55)',
+              background: 'rgba(245, 158, 11, 0.12)',
+              color: '#fef3c7',
+            }}
+          >
+            <div>
+              <strong>
+                {isAz
+                  ? `Meshy AI 3D Növbəsi: ${queuedItems.length} parça · Təxmini xərc: ${totalQueuedCredits} kredit (1400 coin büdcədən)`
+                  : `Meshy AI 3D Queue: ${queuedItems.length} parts · Est. cost: ${totalQueuedCredits} credits (of 1400 coins)`}
+              </strong>
+              <div style={{ fontSize: 12, opacity: 0.88, marginTop: 2 }}>
+                {isAz
+                  ? 'Ayar: Model → Görüntüyü 3D-yə çevir · Akıllı Topoloji (20 kr) · Meshy T3 Preview · Üçgen · Doku ON · Poz OFF · Lisans Özel'
+                  : 'Preset: Model → Image-to-3D · Smart Topology (20 cr) · Meshy T3 Preview · Triangle · Texture ON · Pose OFF · Private'}
+              </div>
+            </div>
+            <div style={{ fontSize: 11, opacity: 0.85 }}>
+              {isAz
+                ? 'Hər kartdan "3D Növbəsində" düyməsi ilə əlavə edib-çıxara bilərsən'
+                : 'Toggle any card in/out of the queue before running Meshy AI'}
+            </div>
+          </div>
+        )}
 
         {visibleItems.length === 0 ? (
           <div className="concept-empty-state">
@@ -413,15 +468,45 @@ export function ConceptGalleryModal() {
                       <span className="zone-pill">
                         {CONCEPT_CATEGORIES.find((c) => c.id === item.category)?.label[language]}
                       </span>
-                      <span className="concept-status-pill">
-                        {item.status === 'glb-ready'
-                          ? isAz
-                            ? '.GLB Hazır'
-                            : '.GLB Ready'
-                          : isAz
-                          ? '3D Gözləyir'
-                          : 'Ready for 3D'}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {item.status !== 'glb-ready' && (
+                          <button
+                            type="button"
+                            onClick={() => toggleQueueFor3d(item.id)}
+                            style={{
+                              fontSize: 10,
+                              padding: '2px 7px',
+                              borderRadius: 999,
+                              border: item.queuedFor3d
+                                ? '1px solid #f59e0b'
+                                : '1px solid rgba(255,255,255,0.2)',
+                              background: item.queuedFor3d
+                                ? 'rgba(245, 158, 11, 0.22)'
+                                : 'rgba(255,255,255,0.06)',
+                              color: item.queuedFor3d ? '#fde68a' : '#d6d3d1',
+                              cursor: 'pointer',
+                              fontWeight: 600,
+                            }}
+                          >
+                            {item.queuedFor3d
+                              ? isAz
+                                ? `✓ 3D Növbəsində (${item.meshyCredits ?? 20} kr)`
+                                : `✓ In 3D Queue (${item.meshyCredits ?? 20} cr)`
+                              : isAz
+                              ? '+ 3D Hazırlanacaqlara At'
+                              : '+ Add to 3D Queue'}
+                          </button>
+                        )}
+                        <span className="concept-status-pill">
+                          {item.status === 'glb-ready'
+                            ? isAz
+                              ? '.GLB Hazır'
+                              : '.GLB Ready'
+                            : isAz
+                            ? '3D Gözləyir'
+                            : 'Ready for 3D'}
+                        </span>
+                      </div>
                     </div>
 
                     <h3>{item.title[language]}</h3>

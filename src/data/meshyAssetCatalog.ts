@@ -1,4 +1,5 @@
 import { Language } from '../store/useLandingStore';
+import type { AssetLicenseSource } from '../engine/modularBuilding';
 
 export interface MeshyAssetItem {
   id: string;
@@ -6,6 +7,9 @@ export interface MeshyAssetItem {
   zone: 'Tavern' | 'Table 1' | 'Table 2' | 'Table 3';
   polyBudget: string;
   rigged?: boolean;
+  /** Origin & license tracker for Game Jam vs Steam commercial separation */
+  source: AssetLicenseSource;
+  licenseNote?: string;
   name: Record<Language, string>;
   visualNote: Record<Language, string>;
   meshyPrompt: string;
@@ -13,11 +17,31 @@ export interface MeshyAssetItem {
 
 export const meshyAssetCatalog: MeshyAssetItem[] = [
   {
+    id: 'boss-cave-spider-rigged',
+    fileName: 'boss_cave_spider_rigged.glb',
+    zone: 'Table 3',
+    polyBudget: '3k tris (29 bones)',
+    rigged: true,
+    source: 'blender_custom',
+    licenseNote: 'In-house Blender 5.0 8-leg rig (Walk, Idle, Attack_Lunge) — 100% commercial safe',
+    name: {
+      en: 'Cave Spider Boss (8-Leg Blender Rig)',
+      az: 'Mağara Hörümçəyi Boss (8-Ayaqlı Blender Rig)',
+    },
+    visualNote: {
+      en: 'Custom 29-bone 8-leg spider armature built in Blender 5.0 with alternating tetrapod Walk, Idle, and Attack_Lunge loops.',
+      az: 'Blender 5.0-da 29 sümüklə yığılmış 8 ayaqlı hörümçək bossu: real 4-4 yeriş (Walk), gözləmə (Idle) və sıçrayış hücumu (Attack_Lunge).',
+    },
+    meshyPrompt:
+      'Built natively in Blender 5.0 (scripts/build_test_spider_blender.py) or auto-rigged from any static spider via scripts/auto_rig_spider_glb.py',
+  },
+  {
     id: 'wizard-dm',
     fileName: 'wizard_master.glb',
     zone: 'Table 3',
     polyBudget: '12k–20k tris',
     rigged: true,
+    source: 'own_private',
     name: {
       en: 'Arcane Wizard (Standing by Table 3)',
       az: 'Büyücü (3-cü Stolun Kənarında Dayanan)',
@@ -34,6 +58,7 @@ export const meshyAssetCatalog: MeshyAssetItem[] = [
     fileName: 'tavern_round_table.glb',
     zone: 'Table 1',
     polyBudget: '3k–6k tris',
+    source: 'own_private',
     name: {
       en: 'Heavy Oak Round Tavern Table & Chairs',
       az: 'Ağır Palıd Dairəvi Taverna Stolu və Oturacaqlar',
@@ -50,6 +75,7 @@ export const meshyAssetCatalog: MeshyAssetItem[] = [
     fileName: 'tactical_map_table.glb',
     zone: 'Table 2',
     polyBudget: '5k–8k tris',
+    source: 'own_private',
     name: {
       en: '3D Relief Map Battle Table',
       az: '3D Relyef Xəritəli Taktiki Masa',
@@ -66,6 +92,7 @@ export const meshyAssetCatalog: MeshyAssetItem[] = [
     fileName: 'figurines_heroes_boss.glb',
     zone: 'Table 2',
     polyBudget: '3k–5k tris each',
+    source: 'own_private',
     name: {
       en: 'Tabletop Figurines (Knight, Archer, Mage, Shadow Boss)',
       az: 'Masaüstü Fiqurlar (Cəngavər, Oxçu, Sehrbaz, Kölgə Boss)',
@@ -82,6 +109,7 @@ export const meshyAssetCatalog: MeshyAssetItem[] = [
     fileName: 'arcane_portal_table.glb',
     zone: 'Table 3',
     polyBudget: '5k–8k tris',
+    source: 'own_private',
     name: {
       en: 'Arcane Rune Portal Table',
       az: 'Sehrli Runa və Portal Masası',
@@ -98,6 +126,7 @@ export const meshyAssetCatalog: MeshyAssetItem[] = [
     fileName: 'tabletop_cards_dice_props.glb',
     zone: 'Table 1',
     polyBudget: '1k–3k tris each',
+    source: 'own_private',
     name: {
       en: 'Parchment Map, Ornate Cards, D20 Dice, Candle & Tankard',
       az: 'Perqament Xəritə, Kartlar, D20 Zər, Şamdan və Pivə Parçı',
@@ -114,6 +143,7 @@ export const meshyAssetCatalog: MeshyAssetItem[] = [
     fileName: 'tavern_fireplace_barrels.glb',
     zone: 'Tavern',
     polyBudget: '6k–10k tris',
+    source: 'own_private',
     name: {
       en: 'Tavern Stone Hearth, Oak Barrels & Iron Chandelier',
       az: 'Taverna Daş Buxarısı, Çəlləklər və Dəmir Çilçıraq',
@@ -131,6 +161,7 @@ export const meshyAssetCatalog: MeshyAssetItem[] = [
     zone: 'Table 3',
     polyBudget: '10k–16k tris each',
     rigged: true,
+    source: 'own_private',
     name: {
       en: 'Night-Road Assassin & Archer (For Mode 3 Summoning)',
       az: 'Gecə Yolu Sui-qəsdçisi və Oxçu (3-cü Rejim Summon üçün)',
@@ -141,5 +172,111 @@ export const meshyAssetCatalog: MeshyAssetItem[] = [
     },
     meshyPrompt:
       'Stylized fantasy hooded forest archer rogue in dark leather cloak holding wooden bow, expressive proportions, hand-painted PBR, T-pose',
+  },
+  {
+    id: 'ext-boss-shadow-spider-rigged',
+    fileName: 'external/boss_shadow_spider_rigged.glb',
+    zone: 'Table 3',
+    polyBudget: '22k tris (27-bone 8-leg rig)',
+    rigged: true,
+    source: 'external_cc0',
+    licenseNote: 'Meshy Community CC0 by HackerYacker + Blender 5.0 8-leg rig (Walk, Idle, Attack_Lunge)',
+    name: {
+      en: 'Voidstone Shadow Spider Boss (8-Leg Rigged)',
+      az: 'Kölgə Hörümçək Bossu (8-Ayaqlı Blender Rig)',
+    },
+    visualNote: {
+      en: 'Real Meshy Community 8-legged dark-chitin spider boss auto-rigged in Blender 5.0 with Walk, Idle, and Attack_Lunge.',
+      az: 'Meshy Topluluqdan endirilib Blender 5.0-da 27 sümüklə rig edilmiş real 8-ayaqlı qaranlıq hörümçək bossu.',
+    },
+    meshyPrompt: 'Meshy Community CC0 (HackerYacker) + scripts/process_and_rig_community_assets.py --mode spider',
+  },
+  {
+    id: 'ext-enemy-chained-skeleton-rigged',
+    fileName: 'external/enemy_chained_skeleton_rigged.glb',
+    zone: 'Table 3',
+    polyBudget: '3.7k tris (15-bone rig)',
+    rigged: true,
+    source: 'external_cc0',
+    licenseNote: 'Meshy Community CC0 by Pivke + Blender 5.0 humanoid rig (Idle, Walk, Attack_Slash)',
+    name: {
+      en: 'Chained Dungeon Skeleton (Rigged)',
+      az: 'Zəncirli Zindan İskeleti (Rigged)',
+    },
+    visualNote: {
+      en: 'Shackled undead skeleton auto-rigged in Blender 5.0 with Idle, Walk, and Attack_Slash.',
+      az: 'Blender 5.0-da 15 sümüklə rig edilmiş zəncirli zindan iskeleti (Idle, Walk, Attack_Slash).',
+    },
+    meshyPrompt: 'Meshy Community CC0 (Pivke) + scripts/process_and_rig_community_assets.py --mode humanoid',
+  },
+  {
+    id: 'ext-enemy-goblin-guardian-rigged',
+    fileName: 'external/enemy_goblin_guardian_rigged.glb',
+    zone: 'Table 3',
+    polyBudget: '18k tris (15-bone rig)',
+    rigged: true,
+    source: 'external_cc0',
+    licenseNote: 'Meshy Community CC0 by pgoldschmit + Blender 5.0 humanoid rig (Idle, Walk, Attack_Slash)',
+    name: {
+      en: 'Dungeon Goblin Guardian (Rigged)',
+      az: 'Zindan Qoblin Keşikçisi (Rigged)',
+    },
+    visualNote: {
+      en: 'Armored goblin sentinel with dagger & shield auto-rigged in Blender 5.0.',
+      az: 'Xəncər və qalxanlı zirehli qoblin döyüşçüsü — Blender 5.0-da rig edilib.',
+    },
+    meshyPrompt: 'Meshy Community CC0 (pgoldschmit) + scripts/process_and_rig_community_assets.py --mode humanoid',
+  },
+  {
+    id: 'ext-boss-orc-warlord-rigged',
+    fileName: 'external/boss_orc_warlord_rigged.glb',
+    zone: 'Table 3',
+    polyBudget: '20k tris (15-bone rig)',
+    rigged: true,
+    source: 'external_cc0',
+    licenseNote: 'Meshy Community CC0 by Noah Faye + Blender 5.0 humanoid rig (Idle, Walk, Attack_Slash)',
+    name: {
+      en: 'Skullbound Orc Warlord Boss (Rigged)',
+      az: 'Kəllə-Zirehli Ork Sərkərdə Boss (Rigged)',
+    },
+    visualNote: {
+      en: 'Heavy Orc Warlord boss with cleaver & skull pauldrons auto-rigged in Blender 5.0.',
+      az: 'Ağır balta və kəllə zirehli Ork Sərkərdə bossu — Blender 5.0-da rig edilib.',
+    },
+    meshyPrompt: 'Meshy Community CC0 (Noah Faye) + scripts/process_and_rig_community_assets.py --mode humanoid',
+  },
+  {
+    id: 'ext-prop-weapon-rack-rustic',
+    fileName: 'external/prop_weapon_rack_rustic.glb',
+    zone: 'Tavern',
+    polyBudget: '26k tris',
+    source: 'external_cc0',
+    licenseNote: 'Meshy Community CC0 by Caleb Sterling',
+    name: {
+      en: 'Rustic Wooden Medieval Weapon Rack',
+      az: 'Taxta Orta Əsr Silah Stendi',
+    },
+    visualNote: {
+      en: 'Timber weapon rack stocked with swords, battleaxes, quiver, and shields.',
+      az: 'Qılınc, balta, ox qabı və qalxanlarla dolu taxta silah stendi.',
+    },
+    meshyPrompt: 'Meshy Community CC0 (Caleb Sterling)',
+  },
+  {
+    id: 'ext-prop-knight-armor-stand',
+    fileName: 'external/prop_knight_armor_stand.glb',
+    zone: 'Tavern',
+    polyBudget: '26k tris',
+    source: 'external_cc0',
+    licenseNote: 'Meshy Community CC0 by xxflasterxx',
+    name: {
+      en: 'Full Plate Knight Armor on Stand',
+      az: 'Stenddə Tam Cəngavər Zirehi',
+    },
+    visualNote: {
+      en: 'Polished steel plate & chainmail armor mounted on a carved wooden stand.',
+      az: 'Taxta stend üzərində nümayiş olunan polad cəngavər zirehi.',
+    },
+    meshyPrompt: 'Meshy Community CC0 (xxflasterxx)',
   },
 ];

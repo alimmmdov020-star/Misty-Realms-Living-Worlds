@@ -1,15 +1,21 @@
-import { ReactNode, useEffect, useMemo, useState } from 'react';
-import { useThree } from '@react-three/fiber';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
   applyFaceTextureToObject,
   FaceTextureOverrides,
 } from './modularTextures';
 
+interface CachedGlbPayload {
+  scene: THREE.Group;
+  animations: THREE.AnimationClip[];
+}
+
 type GlbCacheStatus =
-  | { state: 'loading'; promise: Promise<THREE.Group | null> }
-  | { state: 'ready'; scene: THREE.Group }
+  | { state: 'loading'; promise: Promise<CachedGlbPayload | null> }
+  | { state: 'ready'; payload: CachedGlbPayload }
   | { state: 'missing' };
 
 const glbCache = new Map<string, GlbCacheStatus>();
@@ -25,11 +31,12 @@ function getGltfLoader(): GLTFLoader {
 /**
  * Checks whether a local .glb file exists under `public/models/` before handing it to GLTFLoader.
  * Prevents noisy parser errors when Vite returns index.html for missing .glb files.
+ * Preserves both scene graph and skeletal AnimationClips (e.g. Blender 8-leg spider or Mixamo NPCs).
  */
-async function loadNormalizedGlb(url: string): Promise<THREE.Group | null> {
+async function loadNormalizedGlb(url: string): Promise<CachedGlbPayload | null> {
   const existing = glbCache.get(url);
   if (existing) {
-    if (existing.state === 'ready') return existing.scene;
+    if (existing.state === 'ready') return existing.payload;
     if (existing.state === 'missing') return null;
     return existing.promise;
   }
@@ -43,12 +50,18 @@ async function loadNormalizedGlb(url: string): Promise<THREE.Group | null> {
         return null;
       }
 
-      const gltf = await new Promise<{ scene: THREE.Group }>((resolve, reject) => {
-        getGltfLoader().load(url, resolve, undefined, reject);
-      });
+      const gltf = await new Promise<{ scene: THREE.Group; animations?: THREE.AnimationClip[] }>(
+        (resolve, reject) => {
+          getGltfLoader().load(url, resolve, undefined, reject);
+        }
+      );
 
-      glbCache.set(url, { state: 'ready', scene: gltf.scene });
-      return gltf.scene;
+      const payload: CachedGlbPayload = {
+        scene: gltf.scene,
+        animations: gltf.animations ?? [],
+      };
+      glbCache.set(url, { state: 'ready', payload });
+      return payload;
     } catch {
       glbCache.set(url, { state: 'missing' });
       return null;
@@ -77,6 +90,8 @@ export interface AssetModelLoaderProps {
   targetHeightMeters?: number;
   /** Optional target real-world width in meters (used if targetHeightMeters omitted) */
   targetWidthMeters?: number;
+  /** Optional exact non-uniform [width, height, depth] bounding-box fit in meters for seamless 2m modular grid snapping! */
+  fitBoxMeters?: [number, number, number];
   /**
    * Pivot alignment after normalization:
    * - 'bottom-center': X/Z centered, minY = 0 (default for furniture, props, walls, NPCs)
@@ -96,6 +111,8 @@ export interface AssetModelLoaderProps {
   tileScaleMeters?: number;
   castShadow?: boolean;
   receiveShadow?: boolean;
+  /** Play an embedded skeletal animation clip (true = first clip, or exact clip name like 'Walk', 'Idle', 'Attack_Lunge') */
+  playAnimation?: boolean | string;
   /** Fallback Three.js elements rendered cleanly if the .glb file is not in public/models/ yet */
   fallback?: ReactNode;
   onLoadedStatusChange?: (loaded: boolean) => void;
@@ -103,13 +120,14 @@ export interface AssetModelLoaderProps {
 
 /**
  * Universal .glb Asset Loader & Auto-Normalizer (Master Handoff Step 1).
- * Automatically grounds models to Y = 0, scales to target meters, supports mat_recolor & BoxUV
- * texture swapping, and falls back gracefully without crashing when a .glb isn't exported yet.
+ * Automatically grounds models to Y = 0, scales to target meters, preserves SkinnedMesh rigs + animations,
+ * supports mat_recolor & BoxUV texture swapping, and falls back gracefully without crashing.
  */
 export function AssetModelLoader({
   url,
   targetHeightMeters,
   targetWidthMeters,
+  fitBoxMeters,
   pivotMode = 'bottom-center',
   position = [0, 0, 0],
   rotation = [0, 0, 0],
@@ -120,21 +138,23 @@ export function AssetModelLoader({
   tileScaleMeters = 2.0,
   castShadow = true,
   receiveShadow = true,
+  playAnimation = false,
   fallback = null,
   onLoadedStatusChange,
 }: AssetModelLoaderProps) {
   const invalidate = useThree((s) => s.invalidate);
-  const [rawScene, setRawScene] = useState<THREE.Group | null>(() => {
+  const mixerRef = useRef<THREE.AnimationMixer | null>(null);
+  const [payload, setPayload] = useState<CachedGlbPayload | null>(() => {
     const cached = glbCache.get(url);
-    return cached?.state === 'ready' ? cached.scene : null;
+    return cached?.state === 'ready' ? cached.payload : null;
   });
 
   useEffect(() => {
     let cancelled = false;
-    void loadNormalizedGlb(url).then((scene) => {
+    void loadNormalizedGlb(url).then((loaded) => {
       if (cancelled) return;
-      setRawScene(scene);
-      onLoadedStatusChange?.(Boolean(scene));
+      setPayload(loaded);
+      onLoadedStatusChange?.(Boolean(loaded));
       invalidate();
     });
     return () => {
@@ -143,9 +163,18 @@ export function AssetModelLoader({
   }, [url, invalidate, onLoadedStatusChange]);
 
   const normalizedInstance = useMemo(() => {
-    if (!rawScene) return null;
+    if (!payload?.scene) return null;
 
-    const clone = rawScene.clone(true);
+    const rawScene = payload.scene;
+    // Detect SkinnedMesh so rigged models (e.g. Blender 8-leg Spider Boss) clone skeleton bindings intact!
+    let hasSkinned = false;
+    rawScene.traverse((obj) => {
+      if ((obj as THREE.SkinnedMesh).isSkinnedMesh) {
+        hasSkinned = true;
+      }
+    });
+
+    const clone = (hasSkinned ? SkeletonUtils.clone(rawScene) : rawScene.clone(true)) as THREE.Group;
     clone.updateMatrixWorld(true);
 
     const box = new THREE.Box3().setFromObject(clone);
@@ -154,17 +183,24 @@ export function AssetModelLoader({
     box.getSize(size);
     box.getCenter(center);
 
-    let uniformScale = 1;
-    if (targetHeightMeters && size.y > 0.0001) {
-      uniformScale = targetHeightMeters / size.y;
-    } else if (targetWidthMeters && size.x > 0.0001) {
-      uniformScale = targetWidthMeters / size.x;
-    }
-
     const wrapper = new THREE.Group();
     wrapper.name = `NormalizedGLB:${url}`;
 
-    clone.scale.multiplyScalar(uniformScale);
+    if (fitBoxMeters && size.x > 0.0001 && size.y > 0.0001 && size.z > 0.0001) {
+      clone.scale.set(
+        (clone.scale.x * fitBoxMeters[0]) / size.x,
+        (clone.scale.y * fitBoxMeters[1]) / size.y,
+        (clone.scale.z * fitBoxMeters[2]) / size.z
+      );
+    } else {
+      let uniformScale = 1;
+      if (targetHeightMeters && size.y > 0.0001) {
+        uniformScale = targetHeightMeters / size.y;
+      } else if (targetWidthMeters && size.x > 0.0001) {
+        uniformScale = targetWidthMeters / size.x;
+      }
+      clone.scale.multiplyScalar(uniformScale);
+    }
     clone.updateMatrixWorld(true);
 
     const scaledBox = new THREE.Box3().setFromObject(clone);
@@ -184,6 +220,9 @@ export function AssetModelLoader({
       if (child instanceof THREE.Mesh) {
         child.castShadow = castShadow;
         child.receiveShadow = receiveShadow;
+        if ((child as THREE.SkinnedMesh).isSkinnedMesh) {
+          child.frustumCulled = false;
+        }
         const mats = Array.isArray(child.material) ? child.material : [child.material];
         mats.forEach((m) => {
           if (m) m.side = THREE.FrontSide;
@@ -206,10 +245,11 @@ export function AssetModelLoader({
     wrapper.add(clone);
     return wrapper;
   }, [
-    rawScene,
+    payload,
     url,
     targetHeightMeters,
     targetWidthMeters,
+    fitBoxMeters,
     pivotMode,
     recolorTint,
     faceOverrides,
@@ -219,6 +259,37 @@ export function AssetModelLoader({
     receiveShadow,
     invalidate,
   ]);
+
+  useEffect(() => {
+    if (!normalizedInstance || !payload?.animations.length || !playAnimation) {
+      mixerRef.current?.stopAllAction();
+      mixerRef.current = null;
+      return;
+    }
+    const mixer = new THREE.AnimationMixer(normalizedInstance);
+    const clip =
+      typeof playAnimation === 'string'
+        ? payload.animations.find((a) => a.name.toLowerCase() === playAnimation.toLowerCase()) ??
+          payload.animations[0]
+        : payload.animations[0];
+    if (clip) {
+      const action = mixer.clipAction(clip);
+      action.reset().play();
+      mixerRef.current = mixer;
+      invalidate();
+    }
+    return () => {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(normalizedInstance);
+      mixerRef.current = null;
+    };
+  }, [normalizedInstance, payload, playAnimation, invalidate]);
+
+  useFrame((_, delta) => {
+    if (!mixerRef.current) return;
+    mixerRef.current.update(Math.min(delta, 0.05));
+    invalidate();
+  });
 
   if (!normalizedInstance) {
     return (

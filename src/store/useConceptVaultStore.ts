@@ -25,6 +25,7 @@ interface ConceptVaultState {
   busyIds: Record<string, boolean>;
   isUploading: boolean;
   syncFromDiskData: (items: ConceptImageItem[]) => void;
+  toggleQueueFor3d: (id: string) => void;
   uploadImage: (input: UploadImageInput) => Promise<ActionResult>;
   deleteImage: (id: string) => Promise<ActionResult>;
 }
@@ -51,6 +52,20 @@ export const useConceptVaultStore = create<ConceptVaultState>((set, get) => ({
   isUploading: false,
 
   syncFromDiskData: (items) => set({ items }),
+
+  toggleQueueFor3d: (id) =>
+    set((state) => ({
+      items: state.items.map((item) =>
+        item.id === id && item.status !== 'glb-ready'
+          ? {
+              ...item,
+              queuedFor3d: !item.queuedFor3d,
+              meshyCredits: item.meshyCredits ?? 20,
+              meshyPreset: item.meshyPreset ?? 'Akıllı Topoloji · Üçgen · Poz OFF',
+            }
+          : item
+      ),
+    })),
 
   uploadImage: async ({ category, fileName, dataUrl, customTitle }) => {
     set({ isUploading: true });

@@ -1,11 +1,14 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, ThreeEvent, useThree } from '@react-three/fiber';
+import { Canvas, ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   ArrowLeft,
   Box,
+  Bug,
+  Camera,
   ChevronDown,
   ChevronUp,
   Download,
@@ -15,6 +18,7 @@ import {
   Globe,
   Hammer,
   Hand,
+  Home,
   Layers,
   Paintbrush,
   Palette,
@@ -24,6 +28,14 @@ import {
 } from 'lucide-react';
 import {
   applyThemePresetToBlocks,
+  AssetLicenseSource,
+  buildAdventurersEmporiumPrefab,
+  buildBlacksmithForgePrefab,
+  buildGrandLobbyTavernPrefab,
+  buildRunesmithAtelierPrefab,
+  buildSeamless3DHousePrefab,
+  buildStoneKeepPrefab,
+  buildTavernCottagePrefab,
   cycleInsertState,
   cycleWallDamageState,
   FaceTargetSlot,
@@ -36,6 +48,7 @@ import {
   ModularBlockType,
   paintBlockFace,
   parseBuildingBlueprintJson,
+  PlacedGlbPropBlueprint,
 } from '../engine/modularBuilding';
 import {
   BUILDING_THEME_PRESETS,
@@ -44,42 +57,290 @@ import {
 } from '../scene/modularTextures';
 import { ModularBuildingRenderer } from '../scene/ModularBuildingRenderer';
 import { AssetModelLoader } from '../scene/AssetModelLoader';
+import { exportBuildingGroupToGlb } from '../scene/glbBuildingExporter';
 import { detectSoftwareWebGL } from '../scene/glPerf';
 import { useLandingStore } from '../store/useLandingStore';
 
 type StudioTool = 'build' | 'glb' | 'paint' | 'interact' | 'erase';
+type SourceFilter = 'all' | 'own_private' | 'blender_custom' | 'external';
+type SpiderAnimClip = 'Walk' | 'Idle' | 'Attack_Lunge';
 
 interface ReadyGlbCatalogItem {
   id: string;
   url: string;
   targetHeightMeters: number;
+  source: AssetLicenseSource;
+  animations?: readonly string[];
   label: { en: string; az: string };
 }
 
-interface PlacedGlbProp {
-  instanceId: string;
-  assetId: string;
-  url: string;
-  targetHeightMeters: number;
-  position: [number, number, number];
-  rotationY: 0 | 90 | 180 | 270;
-}
+type PlacedGlbProp = PlacedGlbPropBlueprint;
 
 const READY_GLB_PROPS: readonly ReadyGlbCatalogItem[] = [
-  { id: 'tavern_table_round', url: './models/tavern_table_round.glb', targetHeightMeters: 0.82, label: { en: 'Round Table', az: 'Dairəvi Stol' } },
-  { id: 'tavern_table_long', url: './models/tavern_table_long.glb', targetHeightMeters: 0.84, label: { en: 'Long Table', az: 'Uzun Stol' } },
-  { id: 'tavern_bar_counter', url: './models/tavern_bar_counter.glb', targetHeightMeters: 1.15, label: { en: 'L-Bar Counter', az: 'L-Bar' } },
-  { id: 'tavern_chair', url: './models/tavern_chair.glb', targetHeightMeters: 0.96, label: { en: 'Chair', az: 'Stul' } },
-  { id: 'tavern_dm_throne', url: './models/tavern_dm_throne.glb', targetHeightMeters: 1.75, label: { en: 'DM Throne', az: 'DM Taxtı' } },
-  { id: 'tavern_fireplace', url: './models/tavern_fireplace.glb', targetHeightMeters: 3.0, label: { en: 'Fireplace', az: 'Kamin' } },
-  { id: 'tavern_bed', url: './models/tavern_bed.glb', targetHeightMeters: 1.05, label: { en: 'Tavern Bed', az: 'Çarpayı' } },
-  { id: 'wooden_barrel', url: './models/wooden_barrel.glb', targetHeightMeters: 0.95, label: { en: 'Barrel', az: 'Çəllək' } },
-  { id: 'wooden_crate', url: './models/wooden_crate.glb', targetHeightMeters: 0.85, label: { en: 'Crate', az: 'Yeşik' } },
-  { id: 'wooden_chest', url: './models/wooden_chest.glb', targetHeightMeters: 0.68, label: { en: 'Treasure Chest', az: 'Sandıq' } },
-  { id: 'wooden_crate_broken', url: './models/wooden_crate_broken.glb', targetHeightMeters: 0.85, label: { en: 'Broken Crate', az: 'Qırıq Yeşik' } },
-  { id: 'wooden_chest_broken', url: './models/wooden_chest_broken.glb', targetHeightMeters: 0.68, label: { en: 'Broken Chest', az: 'Qırıq Sandıq' } },
-  { id: 'ale_tankard', url: './models/ale_tankard.glb', targetHeightMeters: 0.25, label: { en: 'Ale Tankard', az: 'Pivə Parçı' } },
+  { id: 'tavern_table_round', url: './models/tavern_table_round.glb', targetHeightMeters: 0.82, source: 'own_private', label: { en: 'Round Table', az: 'Dairəvi Stol' } },
+  { id: 'tavern_table_long', url: './models/tavern_table_long.glb', targetHeightMeters: 0.84, source: 'own_private', label: { en: 'Long Table', az: 'Uzun Stol' } },
+  { id: 'tavern_bar_counter', url: './models/tavern_bar_counter.glb', targetHeightMeters: 1.15, source: 'own_private', label: { en: 'L-Bar Counter', az: 'L-Bar' } },
+  { id: 'tavern_chair', url: './models/tavern_chair.glb', targetHeightMeters: 0.96, source: 'own_private', label: { en: 'Chair', az: 'Stul' } },
+  { id: 'tavern_dm_throne', url: './models/tavern_dm_throne.glb', targetHeightMeters: 1.75, source: 'own_private', label: { en: 'DM Throne', az: 'DM Taxtı' } },
+  { id: 'tavern_fireplace', url: './models/tavern_fireplace.glb', targetHeightMeters: 3.05, source: 'own_private', label: { en: 'Fireplace', az: 'Kamin' } },
+  { id: 'tavern_bed', url: './models/tavern_bed.glb', targetHeightMeters: 1.05, source: 'own_private', label: { en: 'Tavern Bed', az: 'Çarpayı' } },
+  { id: 'wooden_barrel', url: './models/wooden_barrel.glb', targetHeightMeters: 0.95, source: 'own_private', label: { en: 'Barrel', az: 'Çəllək' } },
+  { id: 'wooden_crate', url: './models/wooden_crate.glb', targetHeightMeters: 0.85, source: 'own_private', label: { en: 'Crate', az: 'Yeşik' } },
+  { id: 'wooden_chest', url: './models/wooden_chest.glb', targetHeightMeters: 0.68, source: 'own_private', label: { en: 'Treasure Chest', az: 'Sandıq' } },
+  { id: 'wooden_crate_broken', url: './models/wooden_crate_broken.glb', targetHeightMeters: 0.85, source: 'own_private', label: { en: 'Broken Crate', az: 'Qırıq Yeşik' } },
+  { id: 'wooden_chest_broken', url: './models/wooden_chest_broken.glb', targetHeightMeters: 0.68, source: 'own_private', label: { en: 'Broken Chest', az: 'Qırıq Sandıq' } },
+  { id: 'ale_tankard', url: './models/ale_tankard.glb', targetHeightMeters: 0.24, source: 'own_private', label: { en: 'Ale Tankard', az: 'Pivə Parçı' } },
+  {
+    id: 'boss_cave_spider_rigged',
+    url: './models/boss_cave_spider_rigged.glb',
+    targetHeightMeters: 1.15,
+    source: 'blender_custom',
+    animations: ['Walk', 'Idle', 'Attack_Lunge'],
+    label: { en: '8-Leg Spider Boss (Rig)', az: '8-Ayaq Hörümçək Boss' },
+  },
+  // --- Meshy Community CC0 Assets (0 Coins · Optimized & Auto-Rigged in Blender 5.0) ---
+  {
+    id: 'boss_shadow_spider_rigged',
+    url: './models/external/boss_shadow_spider_rigged.glb',
+    targetHeightMeters: 1.25,
+    source: 'external_cc0',
+    animations: ['Walk', 'Idle', 'Attack_Lunge'],
+    label: { en: 'Shadow Spider Boss (Rig)', az: 'Kölgə Hörümçək (Rig)' },
+  },
+  {
+    id: 'enemy_chained_skeleton_rigged',
+    url: './models/external/enemy_chained_skeleton_rigged.glb',
+    targetHeightMeters: 1.82,
+    source: 'external_cc0',
+    animations: ['Idle', 'Walk', 'Attack_Slash'],
+    label: { en: 'Chained Skeleton (Rig)', az: 'Zəncirli İskelet (Rig)' },
+  },
+  {
+    id: 'enemy_goblin_guardian_rigged',
+    url: './models/external/enemy_goblin_guardian_rigged.glb',
+    targetHeightMeters: 1.38,
+    source: 'external_cc0',
+    animations: ['Idle', 'Walk', 'Attack_Slash'],
+    label: { en: 'Goblin Guardian (Rig)', az: 'Qoblin Keşikçi (Rig)' },
+  },
+  {
+    id: 'boss_orc_warlord_rigged',
+    url: './models/external/boss_orc_warlord_rigged.glb',
+    targetHeightMeters: 2.18,
+    source: 'external_cc0',
+    animations: ['Idle', 'Walk', 'Attack_Slash'],
+    label: { en: 'Orc Warlord Boss (Rig)', az: 'Ork Sərkərdə (Rig)' },
+  },
+  {
+    id: 'prop_weapon_rack_rustic',
+    url: './models/external/prop_weapon_rack_rustic.glb',
+    targetHeightMeters: 1.55,
+    source: 'external_cc0',
+    label: { en: 'Rustic Weapon Rack', az: 'Silah Stendi' },
+  },
+  {
+    id: 'prop_knight_armor_stand',
+    url: './models/external/prop_knight_armor_stand.glb',
+    targetHeightMeters: 1.92,
+    source: 'external_cc0',
+    label: { en: 'Knight Armor Stand', az: 'Cəngavər Zirehi' },
+  },
+  {
+    id: 'prop_treasure_chest_gold',
+    url: './models/external/prop_treasure_chest_gold.glb',
+    targetHeightMeters: 0.78,
+    source: 'external_cc0',
+    label: { en: 'Golden Loot Chest', az: 'Qızıl Sandıq' },
+  },
+  {
+    id: 'prop_herbal_market_stand',
+    url: './models/external/prop_herbal_market_stand.glb',
+    targetHeightMeters: 2.35,
+    source: 'external_cc0',
+    label: { en: 'Herbal Market Stand', az: 'Otçu Bazar Stendi' },
+  },
+  {
+    id: 'prop_spellbook_leather_tome',
+    url: './models/external/prop_spellbook_leather_tome.glb',
+    targetHeightMeters: 0.22,
+    source: 'external_cc0',
+    label: { en: 'DM Leather Spellbook', az: 'DM Sehr Kitabı' },
+  },
+  {
+    id: 'prop_wooden_supply_cart',
+    url: './models/external/prop_wooden_supply_cart.glb',
+    targetHeightMeters: 1.45,
+    source: 'external_cc0',
+    label: { en: 'Village Supply Cart', az: 'Kənd Arabası' },
+  },
 ];
+
+const SOURCE_BADGE_META: Record<AssetLicenseSource, { labelAz: string; labelEn: string; color: string }> = {
+  own_private: { labelAz: 'Özəl', labelEn: 'Own', color: '#f59e0b' },
+  blender_custom: { labelAz: 'Blender', labelEn: 'Blender', color: '#38bdf8' },
+  external_cc0: { labelAz: 'Xarici CC0', labelEn: 'Ext CC0', color: '#34d399' },
+  external_meshy_ccby: { labelAz: 'Topluluq CC-BY', labelEn: 'Comm CC-BY', color: '#c084fc' },
+};
+
+interface StudioCameraPreset {
+  id: string;
+  label: { en: string; az: string };
+  position: [number, number, number];
+  target: [number, number, number];
+  cutaway?: { hideRoof: boolean; hideUpperFloor: boolean; hideFrontWall: boolean };
+}
+
+const STUDIO_CAMERA_PRESETS: readonly StudioCameraPreset[] = [
+  {
+    id: 'interior-entrance',
+    label: { en: 'Interior View', az: 'İçəri Giriş' },
+    position: [-1.4, 3.8, 12.4],
+    target: [-1.1, 2.2, -2.6],
+    cutaway: { hideRoof: false, hideUpperFloor: false, hideFrontWall: true },
+  },
+  {
+    id: 'stairs-balcony',
+    label: { en: 'Wall Stairs & 2F', az: 'Divar Pilləkəni' },
+    position: [-4.4, 4.6, 7.6],
+    target: [5.4, 2.5, -1.6],
+    cutaway: { hideRoof: false, hideUpperFloor: false, hideFrontWall: true },
+  },
+  {
+    id: 'exterior-grand',
+    label: { en: 'Exterior Hero', az: 'Çöl Görünüş' },
+    position: [13.5, 9.2, 16.5],
+    target: [0.0, 3.4, 0.5],
+    cutaway: { hideRoof: false, hideUpperFloor: false, hideFrontWall: false },
+  },
+  {
+    id: 'top-down',
+    label: { en: 'Floorplan Cut', az: 'Üstdən Plan' },
+    position: [0.0, 17.5, 9.5],
+    target: [0.0, 0.5, -0.5],
+    cutaway: { hideRoof: true, hideUpperFloor: false, hideFrontWall: true },
+  },
+];
+
+function StudioCameraRig({
+  preset,
+  nonce,
+}: {
+  preset: StudioCameraPreset;
+  nonce: number;
+}) {
+  const { camera, invalidate } = useThree();
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+
+  useEffect(() => {
+    camera.position.set(...preset.position);
+    if (controlsRef.current) {
+      controlsRef.current.target.set(...preset.target);
+      controlsRef.current.update();
+    } else {
+      camera.lookAt(...preset.target);
+    }
+    invalidate();
+  }, [preset, nonce, camera, invalidate]);
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      makeDefault
+      enableDamping
+      dampingFactor={0.08}
+      minDistance={2.2}
+      maxDistance={42}
+      maxPolarAngle={Math.PI * 0.495}
+      target={preset.target}
+    />
+  );
+}
+
+function TavernAmbianceAccents({
+  hasGrandTavern,
+  hideRoof,
+  fireplacePos,
+}: {
+  hasGrandTavern: boolean;
+  hideRoof: boolean;
+  fireplacePos: [number, number, number] | null;
+}) {
+  const flameRef = useRef<THREE.Mesh | null>(null);
+  const lightRef = useRef<THREE.PointLight | null>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    const flicker = 1 + Math.sin(t * 8.5) * 0.1 + Math.cos(t * 13.7) * 0.06;
+    if (flameRef.current) {
+      flameRef.current.scale.set(1, flicker, 1);
+    }
+    if (lightRef.current) {
+      lightRef.current.intensity = 10.5 * flicker;
+    }
+  });
+
+  return (
+    <group name="TavernLiveAmbiance">
+      {fireplacePos && (
+        <group position={[fireplacePos[0] + 0.08, fireplacePos[1] + 0.48, fireplacePos[2]]}>
+          <mesh ref={flameRef}>
+            <coneGeometry args={[0.16, 0.36, 7]} />
+            <meshBasicMaterial color="#ff7a1f" transparent opacity={0.88} />
+          </mesh>
+          <mesh position={[0.03, -0.05, 0.08]}>
+            <coneGeometry args={[0.11, 0.24, 6]} />
+            <meshBasicMaterial color="#ffe074" />
+          </mesh>
+          <mesh position={[-0.02, -0.06, -0.09]}>
+            <coneGeometry args={[0.1, 0.22, 6]} />
+            <meshBasicMaterial color="#ff9d3b" />
+          </mesh>
+          <pointLight
+            ref={lightRef}
+            position={[0.55, 0.45, 0]}
+            color="#ff8c38"
+            intensity={10.5}
+            distance={14}
+            decay={2}
+          />
+        </group>
+      )}
+
+      {hasGrandTavern && !hideRoof && (
+        <group position={[0.0, 5.55, -0.2]}>
+          <mesh position={[0, 1.05, 0]}>
+            <cylinderGeometry args={[0.03, 0.03, 2.1, 8]} />
+            <meshStandardMaterial color="#2a2a2d" metalness={0.8} roughness={0.35} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.05, 0.06, 10, 24]} />
+            <meshStandardMaterial color="#3c2617" roughness={0.78} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.11, 0.025, 8, 24]} />
+            <meshStandardMaterial color="#27292e" metalness={0.82} roughness={0.35} />
+          </mesh>
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+            const ang = (i / 8) * Math.PI * 2;
+            return (
+              <group key={i} position={[Math.cos(ang) * 1.05, 0.14, Math.sin(ang) * 1.05]}>
+                <mesh>
+                  <cylinderGeometry args={[0.035, 0.04, 0.22, 8]} />
+                  <meshStandardMaterial color="#f5e7c9" roughness={0.6} />
+                </mesh>
+                <mesh position={[0, 0.16, 0]}>
+                  <sphereGeometry args={[0.045, 8, 8]} />
+                  <meshBasicMaterial color="#ffc45c" />
+                </mesh>
+              </group>
+            );
+          })}
+          <pointLight position={[0, -0.35, 0]} color="#ffb75e" intensity={8.0} distance={18} decay={2} />
+        </group>
+      )}
+    </group>
+  );
+}
 
 function StudioEnv() {
   const { gl, scene, invalidate } = useThree();
@@ -111,6 +372,7 @@ function StudioInvalidator({ deps }: { deps: unknown[] }) {
 function BuildFloorPlane({
   activeFloor,
   tool,
+  showGrid,
   hoverCell,
   rotationY,
   onHoverCell,
@@ -118,6 +380,7 @@ function BuildFloorPlane({
 }: {
   activeFloor: number;
   tool: StudioTool;
+  showGrid: boolean;
   hoverCell: [number, number] | null;
   rotationY: 0 | 90 | 180 | 270;
   onHoverCell: (cell: [number, number] | null) => void;
@@ -148,7 +411,7 @@ function BuildFloorPlane({
 
   return (
     <group position={[0, y, 0]}>
-      <gridHelper args={[24, 12, '#d6a354', '#3b322b']} position={[0, 0.015, 0]} />
+      {showGrid && <gridHelper args={[24, 12, '#d6a354', '#3b322b']} position={[0, 0.015, 0]} />}
 
       {isPlacing && (
         <mesh
@@ -192,13 +455,17 @@ export function BuildingStudioView() {
   const isAz = language === 'az';
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
 
-  // Starts on a completely clean empty grid (no pre-built demo house!)
-  const [themeId, setThemeId] = useState<string>('stylized_warm_tavern');
-  const [blocks, setBlocks] = useState<ModularBlockInstance[]>([]);
-  const [placedGlbs, setPlacedGlbs] = useState<PlacedGlbProp[]>([]);
+  // Loads our complete modular Grand Lobby Tavern Hub by default (1-click Clear resets to empty grid!)
+  const initialTavern = useMemo(() => buildGrandLobbyTavernPrefab('stylized_warm_tavern'), []);
+  const [activePresetId, setActivePresetId] = useState<string>('grand-lobby-tavern-2f');
+  const [themeId, setThemeId] = useState<string>(initialTavern.themeId);
+  const [blocks, setBlocks] = useState<ModularBlockInstance[]>(() => initialTavern.blocks);
+  const [placedGlbs, setPlacedGlbs] = useState<PlacedGlbProp[]>(() => initialTavern.placedGlbs ?? []);
   const [tool, setTool] = useState<StudioTool>('glb');
-  const [activeBlockType, setActiveBlockType] = useState<ModularBlockType>('mod_wall_solid');
+  const [activeBlockType, setActiveBlockType] = useState<ModularBlockType>('mod_stair_wall_grand');
   const [activeGlbId, setActiveGlbId] = useState<string>(READY_GLB_PROPS[0].id);
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
+  const [spiderAnim, setSpiderAnim] = useState<SpiderAnimClip>('Walk');
   const [activeFloor, setActiveFloor] = useState<number>(0);
   const [rotationY, setRotationY] = useState<0 | 90 | 180 | 270>(0);
   const [hoverCell, setHoverCell] = useState<[number, number] | null>(null);
@@ -212,11 +479,17 @@ export function BuildingStudioView() {
   const [hideRoof, setHideRoof] = useState(false);
   const [hideUpperFloor, setHideUpperFloor] = useState(false);
   const [hideGroundFloor, setHideGroundFloor] = useState(false);
+  const [hideFrontWall, setHideFrontWall] = useState(true);
+  const [showGrid, setShowGrid] = useState(false);
+  const [cameraPreset, setCameraPreset] = useState<StudioCameraPreset>(STUDIO_CAMERA_PRESETS[0]);
+  const [cameraNonce, setCameraNonce] = useState(0);
 
   const [notice, setNotice] = useState<string | null>(null);
   const [missingMeshy, setMissingMeshy] = useState<string[]>([]);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [isExportingGlb, setIsExportingGlb] = useState(false);
 
+  const exportRootRef = useRef<THREE.Group | null>(null);
   const customTexInputRef = useRef<HTMLInputElement | null>(null);
   const jsonImportRef = useRef<HTMLInputElement | null>(null);
 
@@ -249,6 +522,261 @@ export function BuildingStudioView() {
     setNotice(isAz ? `Stil seçildi: ${label}` : `Theme selected: ${label}`);
   };
 
+  const filteredGlbCatalog = useMemo(() => {
+    return READY_GLB_PROPS.filter((item) => {
+      if (sourceFilter === 'all') return true;
+      if (sourceFilter === 'external') {
+        return item.source === 'external_cc0' || item.source === 'external_meshy_ccby';
+      }
+      return item.source === sourceFilter;
+    });
+  }, [sourceFilter]);
+
+  const hasAnimatedProps = useMemo(
+    () => placedGlbs.some((p) => Boolean(p.playAnimation)),
+    [placedGlbs]
+  );
+
+  const fireplacePropPos = useMemo<[number, number, number] | null>(() => {
+    const fp = placedGlbs.find((p) => p.assetId === 'tavern_fireplace');
+    return fp ? fp.position : null;
+  }, [placedGlbs]);
+
+  const handleLoadPreset = (
+    presetKey: 'grand-tavern' | 'seamless-house' | 'blacksmith' | 'runesmith' | 'emporium' | 'cottage' | 'keep' | 'empty'
+  ) => {
+    if (presetKey === 'empty') {
+      handleClearScene();
+      setActivePresetId('empty');
+      return;
+    }
+    const bp =
+      presetKey === 'grand-tavern'
+        ? buildGrandLobbyTavernPrefab(themeId)
+        : presetKey === 'seamless-house'
+        ? buildSeamless3DHousePrefab(themeId)
+        : presetKey === 'blacksmith'
+        ? buildBlacksmithForgePrefab(themeId)
+        : presetKey === 'runesmith'
+        ? buildRunesmithAtelierPrefab(themeId)
+        : presetKey === 'emporium'
+        ? buildAdventurersEmporiumPrefab(themeId)
+        : presetKey === 'cottage'
+        ? buildTavernCottagePrefab(themeId)
+        : buildStoneKeepPrefab();
+    setActivePresetId(bp.id);
+    setThemeId(bp.themeId);
+    setBlocks(bp.blocks);
+    setPlacedGlbs(bp.placedGlbs ?? []);
+    setSelectedBlockId(null);
+    setMissingMeshy([]);
+    if (presetKey === 'grand-tavern') {
+      setHideRoof(false);
+      setHideUpperFloor(false);
+      setHideGroundFloor(false);
+      setHideFrontWall(true);
+      setCameraPreset(STUDIO_CAMERA_PRESETS[0]);
+      setCameraNonce((n) => n + 1);
+    } else {
+      setHideRoof(false);
+      setHideUpperFloor(false);
+      setHideGroundFloor(false);
+      setHideFrontWall(false);
+      setCameraPreset(STUDIO_CAMERA_PRESETS[2]);
+      setCameraNonce((n) => n + 1);
+    }
+    setNotice(isAz ? `Hazır bina yükləndi: ${bp.name.az}` : `Loaded preset: ${bp.name.en}`);
+  };
+
+  const handleExportWholeBuildingGlb = async () => {
+    if (!exportRootRef.current || isExportingGlb) return;
+    if (blocks.length === 0 && placedGlbs.length === 0) {
+      setNotice(isAz ? 'İxrac etmək üçün səhnədə bina yoxdur.' : 'No building in scene to export.');
+      return;
+    }
+    setIsExportingGlb(true);
+    try {
+      const slug = activePresetId || `misty_building_${Date.now()}`;
+      const res = await exportBuildingGroupToGlb(exportRootRef.current, `misty_${slug}`);
+      const sizeKb = (res.byteLength / 1024).toFixed(0);
+      const cutawayWarn =
+        hideRoof || hideFrontWall || hideUpperFloor
+          ? isAz
+            ? ' (Qeyd: Kəsim açıq idi — tam çöl bina üçün "Çöl Görünüş" seçib ixrac et!)'
+            : ' (Note: Cutaway was active — switch to Exterior Hero for full shell export!)'
+          : '';
+      setNotice(
+        isAz
+          ? `✅ ${res.fileName} ixrac edildi (${sizeKb} KB · ${res.meshCount} mesh) — Seed dünyasına hazırdır!${cutawayWarn}`
+          : `✅ Exported ${res.fileName} (${sizeKb} KB · ${res.meshCount} meshes) — ready for Seed World!${cutawayWarn}`
+      );
+    } catch (err) {
+      setNotice(
+        isAz ? `GLB ixrac xətası: ${String(err)}` : `GLB export failed: ${String(err)}`
+      );
+    } finally {
+      setIsExportingGlb(false);
+    }
+  };
+
+  const handleSelectCameraPreset = (preset: StudioCameraPreset) => {
+    setCameraPreset(preset);
+    setCameraNonce((n) => n + 1);
+    if (preset.cutaway) {
+      setHideRoof(preset.cutaway.hideRoof);
+      setHideUpperFloor(preset.cutaway.hideUpperFloor);
+      setHideFrontWall(preset.cutaway.hideFrontWall);
+    }
+  };
+
+  const handleSpawnTestSpider = () => {
+    const existing = placedGlbs.find((p) => p.assetId === 'boss_cave_spider_rigged');
+    if (!existing) {
+      setPlacedGlbs((prev) => [
+        ...prev,
+        {
+          instanceId: `spider_test_${Date.now()}`,
+          assetId: 'boss_cave_spider_rigged',
+          url: './models/boss_cave_spider_rigged.glb',
+          targetHeightMeters: 1.15,
+          position: [2.2, 0, 2.6],
+          rotationY: 0,
+          source: 'blender_custom',
+          playAnimation: spiderAnim,
+        },
+      ]);
+    }
+    setHideFrontWall(true);
+    setCameraPreset({
+      id: 'spider-test-cam',
+      label: { en: 'Spider Rig Test', az: 'Hörümçək Testi' },
+      position: [2.2, 2.3, 6.2],
+      target: [2.2, 0.55, 2.6],
+    });
+    setCameraNonce((n) => n + 1);
+    setNotice(
+      isAz
+        ? `Blender 5.0 8-Ayaqlı Hörümçək Boss aktivdir (${spiderAnim})!`
+        : `Blender 5.0 8-Leg Spider Boss active (${spiderAnim})!`
+    );
+  };
+
+  const resolveClipForAsset = (assetId: string, clipMode: SpiderAnimClip): string => {
+    if (clipMode === 'Attack_Lunge') {
+      return assetId.includes('spider') ? 'Attack_Lunge' : 'Attack_Slash';
+    }
+    return clipMode;
+  };
+
+  const handleSpawnCommunityShowcase = () => {
+    const showcaseItems: PlacedGlbProp[] = [
+      {
+        instanceId: 'comm_shadow_spider',
+        assetId: 'boss_shadow_spider_rigged',
+        url: './models/external/boss_shadow_spider_rigged.glb',
+        targetHeightMeters: 1.25,
+        position: [2.2, 0, 2.5],
+        rotationY: 180,
+        source: 'external_cc0',
+        playAnimation: resolveClipForAsset('boss_shadow_spider_rigged', spiderAnim),
+      },
+      {
+        instanceId: 'comm_orc_warlord',
+        assetId: 'boss_orc_warlord_rigged',
+        url: './models/external/boss_orc_warlord_rigged.glb',
+        targetHeightMeters: 2.18,
+        position: [-2.1, 0, 2.4],
+        rotationY: 180,
+        source: 'external_cc0',
+        playAnimation: resolveClipForAsset('boss_orc_warlord_rigged', spiderAnim),
+      },
+      {
+        instanceId: 'comm_goblin_guardian',
+        assetId: 'enemy_goblin_guardian_rigged',
+        url: './models/external/enemy_goblin_guardian_rigged.glb',
+        targetHeightMeters: 1.38,
+        position: [-0.4, 0, 3.1],
+        rotationY: 180,
+        source: 'external_cc0',
+        playAnimation: resolveClipForAsset('enemy_goblin_guardian_rigged', spiderAnim),
+      },
+      {
+        instanceId: 'comm_chained_skeleton',
+        assetId: 'enemy_chained_skeleton_rigged',
+        url: './models/external/enemy_chained_skeleton_rigged.glb',
+        targetHeightMeters: 1.82,
+        position: [0.9, 0, 3.1],
+        rotationY: 180,
+        source: 'external_cc0',
+        playAnimation: resolveClipForAsset('enemy_chained_skeleton_rigged', spiderAnim),
+      },
+      {
+        instanceId: 'comm_weapon_rack',
+        assetId: 'prop_weapon_rack_rustic',
+        url: './models/external/prop_weapon_rack_rustic.glb',
+        targetHeightMeters: 1.55,
+        position: [-5.1, 0, -4.6],
+        rotationY: 0,
+        source: 'external_cc0',
+      },
+      {
+        instanceId: 'comm_knight_armor',
+        assetId: 'prop_knight_armor_stand',
+        url: './models/external/prop_knight_armor_stand.glb',
+        targetHeightMeters: 1.92,
+        position: [3.2, 0, -5.0],
+        rotationY: 0,
+        source: 'external_cc0',
+      },
+      {
+        instanceId: 'comm_gold_chest',
+        assetId: 'prop_treasure_chest_gold',
+        url: './models/external/prop_treasure_chest_gold.glb',
+        targetHeightMeters: 0.78,
+        position: [-5.1, 0, 3.8],
+        rotationY: 90,
+        source: 'external_cc0',
+      },
+      {
+        instanceId: 'comm_spellbook',
+        assetId: 'prop_spellbook_leather_tome',
+        url: './models/external/prop_spellbook_leather_tome.glb',
+        targetHeightMeters: 0.22,
+        position: [0.2, 0.85, -1.05],
+        rotationY: 0,
+        source: 'external_cc0',
+      },
+    ];
+    setPlacedGlbs((prev) => {
+      const filtered = prev.filter((p) => !p.instanceId.startsWith('comm_'));
+      return [...filtered, ...showcaseItems];
+    });
+    setHideFrontWall(true);
+    setCameraPreset({
+      id: 'community-rig-cam',
+      label: { en: 'Community & Rig Showcase', az: 'Topluluq & Rig Səhnəsi' },
+      position: [0.0, 3.5, 9.6],
+      target: [0.0, 1.4, 0.2],
+    });
+    setCameraNonce((n) => n + 1);
+    setNotice(
+      isAz
+        ? `⚔️ 4 Rigged Düşmən (Shadow Spider, Ork, Qoblin, İskelet) + 4 Topluluq Əşyası canlı səhnədədir!`
+        : `⚔️ 4 Rigged Creatures (Shadow Spider, Orc, Goblin, Skeleton) + 4 Community Props spawned live!`
+    );
+  };
+
+  const handleChangeSpiderAnim = (nextAnim: SpiderAnimClip) => {
+    setSpiderAnim(nextAnim);
+    setPlacedGlbs((prev) =>
+      prev.map((p) =>
+        p.playAnimation
+          ? { ...p, playAnimation: resolveClipForAsset(p.assetId, nextAnim) }
+          : p
+      )
+    );
+  };
+
   const handlePlaceAt = (gx: number, gz: number) => {
     if (tool === 'glb') {
       const spec = READY_GLB_PROPS.find((g) => g.id === activeGlbId) ?? READY_GLB_PROPS[0];
@@ -259,6 +787,8 @@ export function BuildingStudioView() {
         targetHeightMeters: spec.targetHeightMeters,
         position: [gx * MODULAR_GRID_SIZE, getFloorBaseY(activeFloor), gz * MODULAR_GRID_SIZE],
         rotationY,
+        source: spec.source,
+        playAnimation: spec.animations ? resolveClipForAsset(spec.id, spiderAnim) : undefined,
       };
       setPlacedGlbs((prev) => [...prev, nextProp]);
       return;
@@ -425,7 +955,7 @@ export function BuildingStudioView() {
     <div className="tavern-preview-root building-studio-root" data-testid="building-studio">
       <div className="tavern-preview-canvas-wrap">
         <Canvas
-          frameloop="demand"
+          frameloop={hasAnimatedProps ? 'always' : 'demand'}
           shadows={!isSoftwareGl}
           dpr={isSoftwareGl ? 1 : [1, 1.75]}
           gl={{
@@ -434,10 +964,10 @@ export function BuildingStudioView() {
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.06,
           }}
-          camera={{ position: [8.5, 6.8, 10.5], fov: 50, near: 0.1, far: 110 }}
+          camera={{ position: [0.3, 3.6, 11.4], fov: 50, near: 0.1, far: 120 }}
         >
           <color attach="background" args={['#1d1714']} />
-          <fog attach="fog" args={['#1d1714', 28, 68]} />
+          <fog attach="fog" args={['#1d1714', 32, 78]} />
           <StudioEnv />
           <StudioInvalidator
             deps={[
@@ -446,15 +976,18 @@ export function BuildingStudioView() {
               hideRoof,
               hideUpperFloor,
               hideGroundFloor,
+              hideFrontWall,
+              showGrid,
               selectedBlockId,
               activeFloor,
               tool,
               rotationY,
+              spiderAnim,
               customTextureVersion,
             ]}
           />
 
-          <hemisphereLight args={['#ffecd2', '#35261d', 0.85]} />
+          <hemisphereLight args={['#ffecd2', '#35261d', 0.92]} />
           <directionalLight
             position={[-12, 18, 10]}
             intensity={2.2}
@@ -462,58 +995,64 @@ export function BuildingStudioView() {
             castShadow={!isSoftwareGl}
             shadow-mapSize-width={1024}
             shadow-mapSize-height={1024}
-            shadow-camera-left={-14}
-            shadow-camera-right={14}
-            shadow-camera-top={14}
-            shadow-camera-bottom={-14}
+            shadow-camera-left={-16}
+            shadow-camera-right={16}
+            shadow-camera-top={16}
+            shadow-camera-bottom={-16}
             shadow-bias={-0.0004}
           />
-          <pointLight position={[0, 4.2, 0]} intensity={5.2} distance={18} decay={2} color="#ffd08c" />
+          <pointLight position={[0, 4.4, -1.0]} intensity={5.4} distance={20} decay={2} color="#ffd08c" />
 
-          <OrbitControls
-            makeDefault
-            enableDamping={!isSoftwareGl}
-            dampingFactor={0.08}
-            minDistance={2.5}
-            maxDistance={36}
-            maxPolarAngle={Math.PI * 0.49}
-            target={[0, 1.2, 0]}
-          />
+          <StudioCameraRig preset={cameraPreset} nonce={cameraNonce} />
 
           <BuildFloorPlane
             activeFloor={activeFloor}
             tool={tool}
+            showGrid={showGrid || blocks.length === 0}
             hoverCell={hoverCell}
             rotationY={rotationY}
             onHoverCell={setHoverCell}
             onPlaceCell={handlePlaceAt}
           />
 
-          <ModularBuildingRenderer
-            blocks={blocks}
-            hideRoof={hideRoof}
-            hideUpperFloor={hideUpperFloor}
-            hideGroundFloor={hideGroundFloor}
-            selectedBlockId={selectedBlockId}
-            onBlockClick={handleBlockClick}
-          />
+          <group ref={exportRootRef} name={`ExportableBuilding_${activePresetId}`}>
+            <ModularBuildingRenderer
+              blocks={blocks}
+              hideRoof={hideRoof}
+              hideUpperFloor={hideUpperFloor}
+              hideGroundFloor={hideGroundFloor}
+              hideFrontWall={hideFrontWall}
+              selectedBlockId={selectedBlockId}
+              onBlockClick={handleBlockClick}
+            />
 
-          {/* User-placed Meshy .GLB models grounded automatically at Y=0 */}
-          <group name="PlacedMeshyGlbProps">
-            {placedGlbs.map((item) => (
-              <group
-                key={item.instanceId}
-                onClick={(e) => handleGlbClick(item.instanceId, e)}
-              >
-                <AssetModelLoader
-                  url={item.url}
-                  position={item.position}
-                  rotation={[0, (item.rotationY * Math.PI) / 180, 0]}
-                  targetHeightMeters={item.targetHeightMeters}
-                />
-              </group>
-            ))}
+            {/* User-placed & Prefab .GLB models grounded automatically at Y=0 with skeletal animation support */}
+            <group name="PlacedMeshyGlbProps">
+              {placedGlbs
+                .filter((item) => !(hideUpperFloor && item.position[1] >= 3.5))
+                .map((item) => (
+                  <group
+                    key={item.instanceId}
+                    onClick={(e) => handleGlbClick(item.instanceId, e)}
+                  >
+                    <AssetModelLoader
+                      url={item.url}
+                      position={item.position}
+                      rotation={[0, (item.rotationY * Math.PI) / 180, 0]}
+                      targetHeightMeters={item.targetHeightMeters}
+                      recolorTint={item.recolorTint}
+                      playAnimation={item.playAnimation}
+                    />
+                  </group>
+                ))}
+            </group>
           </group>
+
+          <TavernAmbianceAccents
+            hasGrandTavern={activePresetId === 'grand-lobby-tavern-2f'}
+            hideRoof={hideRoof}
+            fireplacePos={fireplacePropPos}
+          />
         </Canvas>
       </div>
 
@@ -529,11 +1068,11 @@ export function BuildingStudioView() {
         </button>
 
         <div className="tavern-preview-title">
-          <strong>{isAz ? 'Modulyar Sahə & .GLB Qurucu' : 'Modular Builder & .GLB Placer'}</strong>
+          <strong>{isAz ? 'Lobbi Taverna & Modulyar Qurucu' : 'Grand Lobby Tavern & Modular Builder'}</strong>
           <span>
             {isAz
-              ? `${placedGlbs.length} .GLB · ${blocks.length} blok · Boş Sahə`
-              : `${placedGlbs.length} .GLB · ${blocks.length} blocks · Clean Grid`}
+              ? `${placedGlbs.length} .GLB · ${blocks.length} blok · ${activePresetId === 'grand-lobby-tavern-2f' ? 'Böyük Taverna' : 'Modulyar Sahə'}`
+              : `${placedGlbs.length} .GLB · ${blocks.length} blocks · ${activePresetId === 'grand-lobby-tavern-2f' ? 'Grand Tavern' : 'Modular Grid'}`}
           </span>
         </div>
 
@@ -546,6 +1085,18 @@ export function BuildingStudioView() {
           >
             <Trash2 size={13} />
             <span>{isAz ? 'Təmizlə' : 'Clear'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="tavern-dock-btn"
+            onClick={() => void handleExportWholeBuildingGlb()}
+            disabled={isExportingGlb}
+            title={isAz ? 'Bütöv binanı 1 .GLB faylı kimi ixrac et (Seed Dünya üçün)' : 'Export assembled building as single .GLB for Seed World'}
+            style={{ borderColor: '#f59e0b', color: '#fde68a' }}
+          >
+            <Download size={13} />
+            <span>{isExportingGlb ? '...' : isAz ? 'Bina .GLB' : 'Export .GLB'}</span>
           </button>
 
           <button
@@ -610,6 +1161,89 @@ export function BuildingStudioView() {
         </button>
 
         <div className="building-studio-sidebar-body">
+          {/* 1-Click Prefab & Camera Quick Switcher */}
+          <div className="studio-section">
+            <div className="studio-section-title">
+              <Home size={13} />
+              <span>{isAz ? 'Hazır Bina & Kamera' : 'Building Presets & Views'}</span>
+            </div>
+            <div className="studio-chip-grid">
+              <button
+                type="button"
+                className={`studio-chip ${activePresetId === 'grand-lobby-tavern-2f' ? 'is-active' : ''}`}
+                onClick={() => handleLoadPreset('grand-tavern')}
+              >
+                <span>{isAz ? '🏰 Lobbi Taverna' : '🏰 Grand Tavern'}</span>
+              </button>
+              <button
+                type="button"
+                className={`studio-chip ${activePresetId === 'seamless-3d-house-kit' ? 'is-active' : ''}`}
+                onClick={() => handleLoadPreset('seamless-house')}
+                style={{ borderColor: '#34d399' }}
+              >
+                <span>{isAz ? '🏠 3D Ev Paketi' : '🏠 3D House Kit'}</span>
+              </button>
+              <button
+                type="button"
+                className={`studio-chip ${activePresetId === 'blacksmith-forge-grand' ? 'is-active' : ''}`}
+                onClick={() => handleLoadPreset('blacksmith')}
+              >
+                <span>{isAz ? '⚒️ Dəmirçi' : '⚒️ Blacksmith'}</span>
+              </button>
+              <button
+                type="button"
+                className={`studio-chip ${activePresetId === 'runesmith-atelier-grand' ? 'is-active' : ''}`}
+                onClick={() => handleLoadPreset('runesmith')}
+              >
+                <span>{isAz ? '🔮 Rünçü' : '🔮 Runesmith'}</span>
+              </button>
+              <button
+                type="button"
+                className={`studio-chip ${activePresetId === 'adventurers-emporium-grand' ? 'is-active' : ''}`}
+                onClick={() => handleLoadPreset('emporium')}
+              >
+                <span>{isAz ? '🛒 Macəraçı Dükanı' : '🛒 Emporium'}</span>
+              </button>
+              <button
+                type="button"
+                className={`studio-chip ${activePresetId === 'tavern-cottage-2f' ? 'is-active' : ''}`}
+                onClick={() => handleLoadPreset('cottage')}
+              >
+                <span>{isAz ? '🏡 Kiçik Ev' : '🏡 Cottage'}</span>
+              </button>
+              <button
+                type="button"
+                className="studio-chip"
+                onClick={handleSpawnCommunityShowcase}
+                style={{ borderColor: '#38bdf8' }}
+              >
+                <Bug size={12} />
+                <span>{isAz ? '⚔️ Topluluq & Rig' : '⚔️ Community & Rig'}</span>
+              </button>
+              <button
+                type="button"
+                className="studio-chip"
+                onClick={handleSpawnTestSpider}
+              >
+                <Bug size={12} />
+                <span>{isAz ? 'Hörümçək Test' : 'Spider Rig Test'}</span>
+              </button>
+            </div>
+            <div className="studio-floor-row" style={{ marginTop: 6, flexWrap: 'wrap' }}>
+              {STUDIO_CAMERA_PRESETS.map((cam) => (
+                <button
+                  key={cam.id}
+                  type="button"
+                  className={`studio-mini-pill ${cameraPreset.id === cam.id ? 'is-active' : ''}`}
+                  onClick={() => handleSelectCameraPreset(cam)}
+                >
+                  <Camera size={10} />
+                  <span>{cam.label[language]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Tool Mode */}
         <div className="studio-section">
           <div className="studio-section-title">
@@ -623,7 +1257,7 @@ export function BuildingStudioView() {
               onClick={() => setTool('glb')}
             >
               <Box size={12} />
-              <span>{isAz ? '.GLB Qoy (13)' : 'Place .GLB (13)'}</span>
+              <span>{isAz ? `.GLB Qoy (${READY_GLB_PROPS.length})` : `Place .GLB (${READY_GLB_PROPS.length})`}</span>
             </button>
             <button
               type="button"
@@ -690,25 +1324,88 @@ export function BuildingStudioView() {
           </div>
         )}
 
-        {/* Tool-specific Panel: PLACE REAL MESHY .GLB MODELS */}
+        {/* Tool-specific Panel: PLACE REAL .GLB MODELS WITH SOURCE / LICENSE TRACKING */}
         {tool === 'glb' && (
           <div className="studio-section">
             <div className="studio-section-title">
               <Box size={13} />
-              <span>{isAz ? 'Hazır Meshy .GLB Modellər' : 'Ready Meshy .GLB Models'}</span>
+              <span>{isAz ? '3D Kitabxana (Mənbə İşarəli)' : '3D Library (Source Tagged)'}</span>
             </div>
-            <div className="studio-block-list">
-              {READY_GLB_PROPS.map((item) => (
+            <div className="studio-floor-row" style={{ marginBottom: 6 }}>
+              {(
+                [
+                  { id: 'all', az: 'Hamısı', en: 'All' },
+                  { id: 'own_private', az: 'Özəl', en: 'Own' },
+                  { id: 'blender_custom', az: 'Blender', en: 'Blender' },
+                  { id: 'external', az: 'Xarici', en: 'External' },
+                ] as const
+              ).map((tab) => (
                 <button
-                  key={item.id}
+                  key={tab.id}
                   type="button"
-                  className={`studio-chip ${activeGlbId === item.id ? 'is-active' : ''}`}
-                  onClick={() => setActiveGlbId(item.id)}
+                  className={`studio-mini-pill ${sourceFilter === tab.id ? 'is-active' : ''}`}
+                  onClick={() => setSourceFilter(tab.id)}
                 >
-                  {item.label[language]}
+                  {isAz ? tab.az : tab.en}
                 </button>
               ))}
             </div>
+            <div className="studio-block-list">
+              {filteredGlbCatalog.map((item) => {
+                const badge = SOURCE_BADGE_META[item.source];
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`studio-chip ${activeGlbId === item.id ? 'is-active' : ''}`}
+                    onClick={() => setActiveGlbId(item.id)}
+                    style={{ justifyContent: 'space-between', gap: 4 }}
+                  >
+                    <span>{item.label[language]}</span>
+                    <span
+                      style={{
+                        fontSize: 9,
+                        padding: '1px 4px',
+                        borderRadius: 4,
+                        border: `1px solid ${badge.color}`,
+                        color: badge.color,
+                        opacity: 0.9,
+                      }}
+                    >
+                      {isAz ? badge.labelAz : badge.labelEn}
+                    </span>
+                  </button>
+                );
+              })}
+              {filteredGlbCatalog.length === 0 && (
+                <div style={{ fontSize: 11, opacity: 0.72, gridColumn: '1 / -1', padding: '4px 2px' }}>
+                  {isAz
+                    ? 'Hələ xarici CC0 / Topluluq .glb əlavə edilməyib — əlavə etdikcə burada işarələnəcək.'
+                    : 'No external CC0/Community .glb added yet — external imports will be tagged here.'}
+                </div>
+              )}
+            </div>
+            {(READY_GLB_PROPS.find((g) => g.id === activeGlbId)?.animations ||
+              placedGlbs.some((p) => Boolean(p.playAnimation))) && (
+              <div style={{ marginTop: 8 }}>
+                <div className="studio-section-title" style={{ marginBottom: 4 }}>
+                  <Bug size={12} />
+                  <span>{isAz ? 'Canlı Sümük Animasiyası (Rig)' : 'Live Skeletal Animation (Rig)'}</span>
+                </div>
+                <div className="studio-floor-row">
+                  {(['Walk', 'Idle', 'Attack_Lunge'] as const).map((clip) => (
+                    <button
+                      key={clip}
+                      type="button"
+                      className={`studio-mini-pill ${spiderAnim === clip ? 'is-active' : ''}`}
+                      onClick={() => handleChangeSpiderAnim(clip)}
+                    >
+                      {clip === 'Attack_Lunge' ? (isAz ? 'Hücum' : 'Attack') : clip}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -835,6 +1532,14 @@ export function BuildingStudioView() {
           <div className="studio-floor-row">
             <button
               type="button"
+              className={`studio-mini-pill ${hideFrontWall ? 'is-toggled' : ''}`}
+              onClick={() => setHideFrontWall((v) => !v)}
+            >
+              {hideFrontWall ? <EyeOff size={11} /> : <Eye size={11} />}
+              <span>{isAz ? 'Ön Divar' : 'Front'}</span>
+            </button>
+            <button
+              type="button"
               className={`studio-mini-pill ${hideRoof ? 'is-toggled' : ''}`}
               onClick={() => setHideRoof((v) => !v)}
             >
@@ -856,6 +1561,13 @@ export function BuildingStudioView() {
             >
               {hideGroundFloor ? <EyeOff size={11} /> : <Eye size={11} />}
               <span>1F</span>
+            </button>
+            <button
+              type="button"
+              className={`studio-mini-pill ${showGrid ? 'is-active' : ''}`}
+              onClick={() => setShowGrid((v) => !v)}
+            >
+              <span>{isAz ? 'Şəbəkə' : 'Grid'}</span>
             </button>
           </div>
         </div>

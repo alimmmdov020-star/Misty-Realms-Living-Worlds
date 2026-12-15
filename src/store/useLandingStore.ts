@@ -50,13 +50,19 @@ function getInitialActiveView(): AppWorkspaceView {
   return params.get('autostart') === '1' ? 'table1-seat' : 'landing';
 }
 
+function getInitialShowConceptImages(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  return Boolean(params.get('images'));
+}
+
 export const useLandingStore = create<LandingState>((set) => ({
   activeView: getInitialActiveView(),
   language: 'en',
   selectedMode: null,
   hoveredMode: null,
   tablePlayStyle: 'cards',
-  showConceptImages: false,
+  showConceptImages: getInitialShowConceptImages(),
   showLaunchModal: false,
   launchRole: 'dm',
   launchMode: 'story-cards',

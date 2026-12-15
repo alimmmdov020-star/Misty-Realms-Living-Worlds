@@ -31,4 +31,7 @@ test('filterConceptImages and getConceptCategoryCounts remain mathematically con
   assert.equal(filterConceptImages(conceptImageVault, 'drinks').length, counts.drinks);
   assert.equal(filterConceptImages(conceptImageVault, 'props').length, counts.props);
   assert.equal(filterConceptImages(conceptImageVault, 'miniatures').length, counts.miniatures);
+  assert.equal(filterConceptImages(conceptImageVault, 'meshy-queue').length, counts['meshy-queue']);
+  const readyModular = conceptImageVault.filter((x) => x.queuedFor3d && x.status === 'glb-ready');
+  assert.ok(readyModular.length >= 21, `Expected all 21 core modular building shell GLBs ready, got ${readyModular.length}`);
 });

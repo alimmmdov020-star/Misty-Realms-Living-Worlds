@@ -1,5 +1,290 @@
 [
   {
+    "id": "house-roof-gable-triangle",
+    "category": "modular",
+    "fileName": "roof_gable_wall_triangle.png",
+    "imageUrl": "./concept-3d/modular/roof_gable_wall_triangle.png",
+    "targetGlb": "public/models/modular/roof_gable_wall_triangle.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Triangular Gable End Closing Wall",
+      "az": "Dam Üçbucaq Bağlama Divarı (Gable)"
+    },
+    "note": {
+      "en": "Sheet 5/3 · 0° flat orthographic plaster + oak triangular wall sealing front/back roof apex.",
+      "az": "Vərəq 5 (3-lü 8K paket) · Damın ön və arxa üçbucağını boşluqsuz bağlayan 0° gable divarı."
+    }
+  },
+  {
+    "id": "house-roof-ridge-seamless",
+    "category": "modular",
+    "fileName": "roof_ridge_seamless_2m.png",
+    "imageUrl": "./concept-3d/modular/roof_ridge_seamless_2m.png",
+    "targetGlb": "public/models/modular/roof_ridge_seamless_2m.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Seamless Roof Ridge Cap (2m)",
+      "az": "Tikişsiz Dam Zirvə Qapağı (2m)"
+    },
+    "note": {
+      "en": "Sheet 5/3 · Matching clean A-frame ridge cap with closed wooden deck underside.",
+      "az": "Vərəq 5 (3-lü 8K paket) · Yan taxtasız dam yamacı ilə tam uyuşan tikişsiz dam zirvəsi."
+    }
+  },
+  {
+    "id": "house-roof-slope-seamless",
+    "category": "modular",
+    "fileName": "roof_slope_seamless_2x3.png",
+    "imageUrl": "./concept-3d/modular/roof_slope_seamless_2x3.png",
+    "targetGlb": "public/models/modular/roof_slope_seamless_2x3.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Seamless Roof Slope (Zero Side Rails!)",
+      "az": "Tikişsiz Düz Dam Yamacı (Yan Taxtasız!)"
+    },
+    "note": {
+      "en": "Sheet 5/3 · Edge-to-edge slate/oak shingles with ZERO bulky side wood bars + closed dark underside.",
+      "az": "Vərəq 5 (3-lü 8K paket) · Yanlarında kobud taxta YOXDUR — 8-i yan-yana tikişsiz bağlanır, altı qapalıdır!"
+    }
+  },
+  {
+    "id": "house-ceiling-floor-dual",
+    "category": "modular",
+    "fileName": "ceiling_floor_dual_2x2.png",
+    "imageUrl": "./concept-3d/modular/ceiling_floor_dual_2x2.png",
+    "targetGlb": "public/models/modular/ceiling_floor_dual_2x2.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Dual Upper-Floor & Beamed Ceiling Slab",
+      "az": "Mərtəbəarası Dual Panel (Üstü Pol / Altı Tavan)"
+    },
+    "note": {
+      "en": "Sheet 4/3 · Thick opaque 2x2m mezzanine slab: oak planks on top, dark joists underneath.",
+      "az": "Vərəq 4 (3-lü 8K paket) · 2-ci mərtəbə üçün qalın panel: üstü taxta pol, altı tavan tiri."
+    }
+  },
+  {
+    "id": "house-floor-stone-cobble",
+    "category": "modular",
+    "fileName": "floor_stone_cobble_2x2.png",
+    "imageUrl": "./concept-3d/modular/floor_stone_cobble_2x2.png",
+    "targetGlb": "public/models/modular/floor_stone_cobble_2x2.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Cobblestone Floor Tile (2×2m)",
+      "az": "Daş Döşəmə Paneli (2×2m)"
+    },
+    "note": {
+      "en": "Sheet 4/3 · Seamless 2x2m medieval flagstone/cobblestone floor slab for entries & cellars.",
+      "az": "Vərəq 4 (3-lü 8K paket) · Giriş, dəmirçi və zirzəmi üçün tikişsiz 2×2m daş döşəmə."
+    }
+  },
+  {
+    "id": "house-floor-wood-planks",
+    "category": "modular",
+    "fileName": "floor_wood_planks_2x2.png",
+    "imageUrl": "./concept-3d/modular/floor_wood_planks_2x2.png",
+    "targetGlb": "public/models/modular/floor_wood_planks_2x2.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Oak Plank Floor Tile (2×2m)",
+      "az": "Taxta Döşəmə Paneli (2×2m)"
+    },
+    "note": {
+      "en": "Sheet 4/3 · Seamless 2x2m warm oak floorboard slab with straight tileable edges.",
+      "az": "Vərəq 4 (3-lü 8K paket) · Ev içi üçün tikişsiz 2×2m isti palıd taxta döşəmə paneli."
+    }
+  },
+  {
+    "id": "house-corner-joiner-hybrid",
+    "category": "modular",
+    "fileName": "corner_joiner_hybrid.png",
+    "imageUrl": "./concept-3d/modular/corner_joiner_hybrid.png",
+    "targetGlb": "public/models/modular/corner_joiner_hybrid.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Hybrid Stone-Base + Oak Corner Joiner",
+      "az": "Altı Daş, Üstü Taxta Künc Bitişdirici"
+    },
+    "note": {
+      "en": "Sheet 3/3 · Bottom 1/3 stone quoin base + iron collar + upper 2/3 carved oak corner post.",
+      "az": "Vərəq 3 (3-lü 8K paket) · Altı daş üstü taxta divarlarla 1:1 uyuşan hibrid künc dirəyi."
+    }
+  },
+  {
+    "id": "house-corner-joiner-wood",
+    "category": "modular",
+    "fileName": "corner_joiner_wood.png",
+    "imageUrl": "./concept-3d/modular/corner_joiner_wood.png",
+    "targetGlb": "public/models/modular/corner_joiner_wood.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Oak Timber 90° Corner Joiner",
+      "az": "Taxta Künc Bitişdirici (90° L-Künc)"
+    },
+    "note": {
+      "en": "Sheet 3/3 · Full-height carved oak corner post with forged iron collar bands.",
+      "az": "Vərəq 3 (3-lü 8K paket) · Taxta/suvaq divar künclərini təmiz bağlayan palıd sütun."
+    }
+  },
+  {
+    "id": "house-corner-joiner-stone",
+    "category": "modular",
+    "fileName": "corner_joiner_stone.png",
+    "imageUrl": "./concept-3d/modular/corner_joiner_stone.png",
+    "targetGlb": "public/models/modular/corner_joiner_stone.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Stone Quoin 90° Corner Joiner",
+      "az": "Daş Künc Bitişdirici (90° L-Künc)"
+    },
+    "note": {
+      "en": "Sheet 3/3 · Full-height interlocking stone corner column hiding stone wall seams.",
+      "az": "Vərəq 3 (3-lü 8K paket) · Daş divarların 90° künc birləşməsini örtən daş sütun."
+    }
+  },
+  {
+    "id": "house-wall-door-opening",
+    "category": "modular",
+    "fileName": "wall_door_opening.png",
+    "imageUrl": "./concept-3d/modular/wall_door_opening.png",
+    "targetGlb": "public/models/modular/wall_door_opening.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Doorway Cutout Wall (Hollow Opening)",
+      "az": "Qapılı Divar (İçi Boş Giriş)"
+    },
+    "note": {
+      "en": "Sheet 2/3 · 0° front orthographic hybrid wall with hollow oak-framed doorway cutout.",
+      "az": "Vərəq 2 (3-lü 8K paket) · 0° düz ön baxış, qapı layı oturacaq içi boş qapılı divar."
+    }
+  },
+  {
+    "id": "house-wall-window-opening",
+    "category": "modular",
+    "fileName": "wall_window_opening.png",
+    "imageUrl": "./concept-3d/modular/wall_window_opening.png",
+    "targetGlb": "public/models/modular/wall_window_opening.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Window Cutout Wall (Hollow Opening)",
+      "az": "Pəncərəli Divar (İçi Boş Kəsim)"
+    },
+    "note": {
+      "en": "Sheet 2/3 · 0° front orthographic hybrid wall with hollow oak-framed window opening.",
+      "az": "Vərəq 2 (3-lü 8K paket) · 0° düz ön baxış, şüşə oturacaq içi boş pəncərəli divar."
+    }
+  },
+  {
+    "id": "house-wall-solid-plaster-timber",
+    "category": "modular",
+    "fileName": "wall_solid_plaster_timber.png",
+    "imageUrl": "./concept-3d/modular/wall_solid_plaster_timber.png",
+    "targetGlb": "public/models/modular/wall_solid_plaster_timber.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Half-Timbered Plaster Wall (2F Flat)",
+      "az": "Düz Suvaq + Taxta Karkas Divar (2F)"
+    },
+    "note": {
+      "en": "Sheet 2/3 · 0° front orthographic upper-story cream plaster wall with oak cross-framing.",
+      "az": "Vərəq 2 (3-lü 8K paket) · 0° düz ön baxış, 2-ci mərtəbə üçün düz suvaq + taxta divar."
+    }
+  },
+  {
+    "id": "house-wall-hybrid-stone-wood",
+    "category": "modular",
+    "fileName": "wall_hybrid_stone_wood.png",
+    "imageUrl": "./concept-3d/modular/wall_hybrid_stone_wood.png",
+    "targetGlb": "public/models/modular/wall_hybrid_stone_wood.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Hybrid Stone-Base + Timber/Plaster Wall",
+      "az": "Altı Daş, Üstü Taxta/Suvaq Divar"
+    },
+    "note": {
+      "en": "Sheet 1/3 · 0° front orthographic 1F tavern wall: bottom stone base + upper half-timbered plaster.",
+      "az": "Vərəq 1 (3-lü 8K paket) · 0° düz ön baxış, 1-ci mərtəbə üçün altı daş, üstü taxta-suvaq divar."
+    }
+  },
+  {
+    "id": "house-wall-solid-wood",
+    "category": "modular",
+    "fileName": "wall_solid_wood.png",
+    "imageUrl": "./concept-3d/modular/wall_solid_wood.png",
+    "targetGlb": "public/models/modular/wall_solid_wood.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Pure Timber Oak Wall (Seamless 2×4m)",
+      "az": "Sırf Taxta Divar (Tikişsiz 2×4m)"
+    },
+    "note": {
+      "en": "Sheet 1/3 · 0° front orthographic heavy oak plank wall with horizontal bracing.",
+      "az": "Vərəq 1 (3-lü 8K paket) · 0° düz ön baxış, qalın palıd taxtalı bütöv divar."
+    }
+  },
+  {
+    "id": "house-wall-solid-stone",
+    "category": "modular",
+    "fileName": "wall_solid_stone.png",
+    "imageUrl": "./concept-3d/modular/wall_solid_stone.png",
+    "targetGlb": "public/models/modular/wall_solid_stone.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 9,
+    "meshyPreset": "3-lü 8K Paket · Akıllı Topoloji 30K MAX · Meshy 7 · 8K (25 cr / paket)",
+    "title": {
+      "en": "Pure Stone Wall (Seamless 2×4m)",
+      "az": "Sırf Daş Divar (Tikişsiz 2×4m)"
+    },
+    "note": {
+      "en": "Sheet 1/3 · 0° front orthographic sculpted stone wall, clean tileable vertical sides.",
+      "az": "Vərəq 1 (3-lü 8K paket) · 0° düz ön baxış, yanları tikişsiz bütöv daş divar."
+    }
+  },
+  {
     "id": "modular-blueprint-library-kit",
     "category": "modular",
     "fileName": "blueprint_modular_library_kit.jpg",
@@ -29,6 +314,22 @@
     "note": {
       "en": "Built from Shared Modular Kit + 4 Custom Assets: Grand Entrance Arch & Sign, Heavy Stone Chimney, Upper Balcony & Hoist, Arched Door",
       "az": "Ortaq Modulyar Dəst + 4 Xüsusi Asset: Böyük Giriş Tağı & Lövhə, Ağır Daş Baca, Üst Balkon & Qaldırıcı, Tağlı Qapı"
+    }
+  },
+  {
+    "id": "tavern-interior-furnished-concept",
+    "category": "tavern",
+    "fileName": "blueprint_tavern_interior_furnished.jpg",
+    "imageUrl": "./concept-3d/blueprints/blueprint_tavern_interior_furnished.jpg",
+    "targetGlb": "public/models/buildings/tavern_interior_furnished.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Grand Lobby Tavern — Furnished Interior Concept",
+      "az": "Böyük Lobbi Taverna — Tam Mebelli Daxili Konsept"
+    },
+    "note": {
+      "en": "Exact interior vision: L-Bar & Gnome bartender on flat back wall, WC left, Kitchen right, straight right-wall staircase to 2F balcony, fireplace, tables & DM Throne",
+      "az": "Dəqiq daxili plan: Düz arxa divarda L-Bar & Cücə Barmen, solda WC, sağda Mətbəx, sağ divar boyu düz pilləkən, 2-ci mərtəbə eyvanı, kamin, stollar & DM Taxtı"
     }
   },
   {
@@ -80,12 +381,145 @@
     }
   },
   {
+    "id": "modular-roof-ridge-peak",
+    "category": "modular",
+    "fileName": "roof_ridge_peak_2m.jpg",
+    "imageUrl": "./concept-3d/modular/roof_ridge_peak_2m.jpg",
+    "targetGlb": "public/models/modular/roof_ridge_peak_2m.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF",
+    "title": {
+      "en": "Roof Ridge Peak Cap Module (2m)",
+      "az": "Dam Zirvə Qapağı Modulu (2m)"
+    },
+    "note": {
+      "en": "Double-sloped slate & oak shingle ridge peak with iron collar straps · Snaps end-to-end along any roof",
+      "az": "İki yamaclı şifer-palıd dam zirvə qapağı · İstənilən damın üst xətti boyunca uc-uca birləşir"
+    }
+  },
+  {
+    "id": "modular-roof-dormer",
+    "category": "modular",
+    "fileName": "roof_dormer_window.jpg",
+    "imageUrl": "./concept-3d/modular/roof_dormer_window.jpg",
+    "targetGlb": "public/models/modular/roof_dormer_window.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF",
+    "title": {
+      "en": "Roof Dormer Attic Window Module",
+      "az": "Dam Çardaq Pəncərəsi (Dormer)"
+    },
+    "note": {
+      "en": "Standalone attic dormer with diamond leaded glass & matching shingle roof · Mounts on all 4 town buildings",
+      "az": "Almaz şüşəli çardaq pəncərəsi · Taverna, Dəmirçi, Rünçü və Dükan damlarına birbaşa oturur"
+    }
+  },
+  {
+    "id": "modular-stone-chimney",
+    "category": "modular",
+    "fileName": "stone_chimney_heavy.jpg",
+    "imageUrl": "./concept-3d/modular/stone_chimney_heavy.jpg",
+    "targetGlb": "public/models/modular/stone_chimney_heavy.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF",
+    "title": {
+      "en": "Heavy Cobblestone Chimney Stack",
+      "az": "Ağır Çay Daşı Baca (Ortaq)"
+    },
+    "note": {
+      "en": "Standalone unlit medieval cobblestone chimney with forged-iron rain cap · Shared across Tavern, Forge, Runesmith & Emporium",
+      "az": "Tüstüsüz çay daşı baca və dəmir qapaq · 4 əsas binanın hamısında ortaq işlənir"
+    }
+  },
+  {
+    "id": "modular-roof-eave-overhang",
+    "category": "modular",
+    "fileName": "roof_eave_overhang_2m.jpg",
+    "imageUrl": "./concept-3d/modular/roof_eave_overhang_2m.jpg",
+    "targetGlb": "public/models/modular/roof_eave_overhang_2m.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF",
+    "title": {
+      "en": "Roof Lower Eave Overhang Edge (2m)",
+      "az": "Dam Aşağı Saçaq Kənarı (Eave 2m)"
+    },
+    "note": {
+      "en": "Bottom overhanging shingle drip edge + wooden fascia & rafter tails · Snaps along bottom of all roof slopes",
+      "az": "Damın aşağı saçaq çıxıntısı və alt taxta ucları · Bütün dam yamaclarının alt xəttini təmiz bağlayır"
+    }
+  },
+  {
+    "id": "modular-roof-gable-bargeboard",
+    "category": "modular",
+    "fileName": "roof_gable_bargeboard_2m.jpg",
+    "imageUrl": "./concept-3d/modular/roof_gable_bargeboard_2m.jpg",
+    "targetGlb": "public/models/modular/roof_gable_bargeboard_2m.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF",
+    "title": {
+      "en": "Roof Gable Overhang & Bargeboard Trim",
+      "az": "Dam Üçbucaq Kənarlığı (Gable Trim)"
+    },
+    "note": {
+      "en": "Hollow inverted-V gable edge framing with iron apex plate & shingle overhang · Front & back roof ends",
+      "az": "Ön və arxa dam uclarını örtən taxta-dəmir üçbucaq kənarlıq və kirəmit çıxıntısı"
+    }
+  },
+  {
+    "id": "modular-roof-valley-junction",
+    "category": "modular",
+    "fileName": "roof_valley_junction.jpg",
+    "imageUrl": "./concept-3d/modular/roof_valley_junction.jpg",
+    "targetGlb": "public/models/modular/roof_valley_junction.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF",
+    "title": {
+      "en": "Roof Inside Valley / L-Junction Connector",
+      "az": "Dam İç Künc / Giriş Birləşdiricisi (Valley)"
+    },
+    "note": {
+      "en": "L-shaped inside roof valley with forged-iron V-flashing seam · Connects front porches & L-wings seamlessly",
+      "az": "İki perpendikulyar damı (L-bina / giriş tağı) tikişsiz birləşdirən dəmir novlu iç künc parçası"
+    }
+  },
+  {
+    "id": "modular-window-leaded-glass",
+    "category": "modular",
+    "fileName": "window_leaded_glass.jpg",
+    "imageUrl": "./concept-3d/modular/window_leaded_glass.jpg",
+    "targetGlb": "public/models/modular/inserts/window_leaded_glass.glb",
+    "status": "glb-ready",
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF",
+    "title": {
+      "en": "Diamond Leaded-Glass Window Insert",
+      "az": "Almaz Şüşəli Pəncərə Qanadı (Ayrı)"
+    },
+    "note": {
+      "en": "Hinged oak sash with cool medieval diamond leaded glass · Fits directly inside frame_window_standalone",
+      "az": "Boş pəncərə çərçivəsinin içinə taxılan ayrı almaz şəbəkəli şüşə qanad (alovsuz)"
+    }
+  },
+  {
     "id": "modular-wall-sconce-lantern-unlit",
     "category": "modular",
     "fileName": "wall_sconce_lantern_unlit.jpg",
     "imageUrl": "./concept-3d/modular/wall_sconce_lantern_unlit.jpg",
     "targetGlb": "public/models/modular/wall_sconce_lantern_unlit.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Forged Iron Wall Lantern Sconce (Unlit)",
       "az": "Döymə Dəmir Divar Fənəri (Alovsuz)"
@@ -93,7 +527,10 @@
     "note": {
       "en": "Atomic modular wall light with clear panes & unlit candle · Engine adds warm orange, arcane blue or teal light",
       "az": "Şəffaf şüşəli, alovsuz divar fənəri · Taverna, Dəmirçi, Sehrbaz və Rünçü divarlarında dinamik işıqla yanır"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "props-blacksmith-anvil",
@@ -117,15 +554,18 @@
     "fileName": "stone_wainscot_base_2m.jpg",
     "imageUrl": "./concept-3d/modular/stone_wainscot_base_2m.jpg",
     "targetGlb": "public/models/modular/stone_wainscot_base_2m.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Modular Lower Stone Wainscot Base (2m)",
       "az": "Alt Daş Divar Bazası (2m Modulyar)"
     },
     "note": {
-      "en": "Atomic lower stone wall plinth (2m × 1.1m) · Flat 90° cut ends snap seamlessly under any plaster/timber upper wall",
-      "az": "Atomik alt daş kürsü bloku (2m × 1.1m) · Düz 90° kəsimli uclar istənilən üst divarın altında qüsursuz birləşir"
-    }
+      "en": "Ledge-free flat-topped cobblestone lower wall strip (2m) · Separate oak horizontal beams sit flush directly on top",
+      "az": "Üst xəttsiz, tam düz çay daşı alt divar zolağı (2m) · Ayrı palıd tir birbaşa üstünə tikişsiz oturur"
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "modular-beam-straight-2m",
@@ -133,7 +573,7 @@
     "fileName": "beam_straight_2m.jpg",
     "imageUrl": "./concept-3d/modular/beam_straight_2m.jpg",
     "targetGlb": "public/models/modular/beam_straight_2m.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Straight Oak Timber Beam (2m Tileable)",
       "az": "Düz Palıd Şalban / Tir (2m Birləşən)"
@@ -141,7 +581,10 @@
     "note": {
       "en": "Clean flat-cut oak beam with no brackets · Scales and snaps horizontally, vertically, or diagonally across any wall",
       "az": "Dəmirsiz, düz kəsimli təmiz palıd tir · Divarlara üfüqi, şaquli və ya diaqonal dekor/karkas kimi yığılır"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "modular-corbel-brace-curved",
@@ -149,7 +592,7 @@
     "fileName": "corbel_brace_curved.jpg",
     "imageUrl": "./concept-3d/modular/corbel_brace_curved.jpg",
     "targetGlb": "public/models/modular/corbel_brace_curved.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Carved Curved Oak Corbel Brace",
       "az": "Oymalı Əyri Taxta Dayaq (Korbel)"
@@ -157,7 +600,10 @@
     "note": {
       "en": "Standalone 90° architectural corner knee-brace · Snaps under eaves, balconies, ceiling beams & shop overhangs",
       "az": "Ayrılmış 90° memarlıq künc dayağı · Dam çıxıntıları, balkonlar, tavan tirləri və dükan taxtaları altına taxılır"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "modular-iron-joiner-plate",
@@ -165,7 +611,7 @@
     "fileName": "iron_joiner_plate.jpg",
     "imageUrl": "./concept-3d/modular/iron_joiner_plate.jpg",
     "targetGlb": "public/models/modular/iron_joiner_plate.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Forged Iron Beam Joiner Collar",
       "az": "Döymə Dəmir Tir Birləşdirici Xalta"
@@ -173,7 +619,10 @@
     "note": {
       "en": "Standalone hammered charcoal iron sleeve with 4 pyramid rivets · Slides over beam seams for blacksmith & tavern framing",
       "az": "4 pərçimli döymə dəmir birləşdirici · Şalban tikişlərini örtür; taverna, dəmirçi və qala karkaslarına uyğundur"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "modular-frame-door-rect",
@@ -181,7 +630,7 @@
     "fileName": "frame_door_rect.jpg",
     "imageUrl": "./concept-3d/modular/frame_door_rect.jpg",
     "targetGlb": "public/models/modular/frame_door_rect.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Hollow Oak Rectangular Doorframe",
       "az": "Boş Düzbucaqlı Palıd Qapı Çərçivəsi"
@@ -189,15 +638,18 @@
     "note": {
       "en": "Open rectangular lintel frame with forged iron L-brackets · Snaps onto any blank wall for rooms, cottages & shops",
       "az": "Dəmir künclüklü açıq qapı çərçivəsi · İstənilən düz divara taxılaraq otaq, kottec və dükan girişi yaradır"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "modular-door-rect-wooden",
     "category": "modular",
     "fileName": "door_rect_wooden.jpg",
     "imageUrl": "./concept-3d/modular/door_rect_wooden.jpg",
-    "targetGlb": "public/models/modular/door_rect_wooden.glb",
-    "status": "image-ready",
+    "targetGlb": "public/models/modular/inserts/door_rect_wooden.glb",
+    "status": "glb-ready",
     "title": {
       "en": "Heavy Oak Rectangular Door Leaf",
       "az": "Ağır Palıd Düzbucaqlı Qapı Qanadı"
@@ -205,7 +657,10 @@
     "note": {
       "en": "Standalone plank door with iron strap hinges & ring handle · Works solo or mirrored as a swinging double door",
       "az": "Dəmir petləli və halqalı ayrı qapı qanadı · Tək qapı və ya qoşa açılan qapı kimi çərçivəyə taxılır"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "props-mossy-boulder",
@@ -325,7 +780,7 @@
     "fileName": "frame_door_arched.jpg",
     "imageUrl": "./concept-3d/modular/frame_door_arched.jpg",
     "targetGlb": "public/models/modular/frame_door_arched.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Standalone Arched Door Frame (Wall-Free)",
       "az": "Divarsız Dairəvi Qapı Çərçivəsi"
@@ -333,7 +788,10 @@
     "note": {
       "en": "Hollow oak & iron arched frame with stone plinths · Snaps onto ANY wall & fits arched door",
       "az": "İçi boş palıd-dəmir dairəvi çərçivə · İstənilən divara taxılır və dairəvi qapıya tam oturur"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "modular-frame-window-standalone",
@@ -341,7 +799,7 @@
     "fileName": "frame_window_standalone.jpg",
     "imageUrl": "./concept-3d/modular/frame_window_standalone.jpg",
     "targetGlb": "public/models/modular/frame_window_standalone.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Standalone Oak Window Frame & Sill (Wall-Free)",
       "az": "Divarsız Pəncərə Çərçivəsi & Altlıq"
@@ -349,7 +807,10 @@
     "note": {
       "en": "Hollow oak window frame with corbeled sill · Snaps onto ANY wall, accepts glass & shutters",
       "az": "İçi boş palıd pəncərə çərçivəsi · İstənilən divara oturur, şüşə və qapaq taxılır"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "modular-trim-timber-beam",
@@ -597,7 +1058,7 @@
     "fileName": "door_arched_heavy.jpg",
     "imageUrl": "./concept-3d/modular/door_arched_heavy.jpg",
     "targetGlb": "public/models/modular/inserts/door_arched_heavy.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Arched Heavy Oak & Forged Iron Door",
       "az": "Dairəvi Tağlı Ağır Palıd və Dəmir Qapı"
@@ -605,7 +1066,10 @@
     "note": {
       "en": "Rounded-top iron-strapped tavern/dungeon/house door · Pairs with arched doorway wall frame",
       "az": "Üstü dairəvi dəmir bəndli universal qapı · Dairəvi tağlı qapı divar çərçivəsinə taxılır"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "mod-pillar-corner",
@@ -613,7 +1077,7 @@
     "fileName": "pillar_timber_corner_04x4.jpg",
     "imageUrl": "./concept-3d/modular/pillar_timber_corner_04x4.jpg",
     "targetGlb": "public/models/modular/pillar_timber_corner_04x4.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Iron-Banded Timber Corner Pillar (0.4×4m)",
       "az": "Dəmir Bəndli Künc Taxta Dirəyi (0.4×4m)"
@@ -621,7 +1085,10 @@
     "note": {
       "en": "Hides wall corner seams with forged iron collars & top crossbeam corbels",
       "az": "Divar kəsişmə tikişlərini örtən dəmir bəndli dayaq sütunu"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "mod-railing-balcony",
@@ -629,7 +1096,7 @@
     "fileName": "railing_balcony_2x1.jpg",
     "imageUrl": "./concept-3d/modular/railing_balcony_2x1.jpg",
     "targetGlb": "public/models/modular/railing_balcony_2x1.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "2F Oak Balcony Railing Section (2×1m)",
       "az": "2-ci Mərtəbə Eyvan Məhəccəri (2×1m)"
@@ -637,7 +1104,10 @@
     "note": {
       "en": "Turned oak balusters & iron-collared end posts · Upper gallery & bridge guardrails",
       "az": "Oyma taxta sütuncuqlar və dəmir bəndli baş dirəklər · Eyvan və körpü qoruyucusu"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "mod-stair-flight",
@@ -645,7 +1115,7 @@
     "fileName": "stair_flight_2x4x4.jpg",
     "imageUrl": "./concept-3d/modular/stair_flight_2x4x4.jpg",
     "targetGlb": "public/models/modular/stair_flight_2x4x4.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Straight Oak Tavern Staircase Flight",
       "az": "Düz Palıd Taverna Pilləkəni"
@@ -653,7 +1123,10 @@
     "note": {
       "en": "Heavy oak treads, side stringers & iron-collared handrails · Ground to 2F climb",
       "az": "Qalın palıd pillələr və qoşa məhəccər · 1-ci mərtəbədən 2-ci mərtəbəyə çıxış"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "mod-roof-slope",
@@ -661,7 +1134,7 @@
     "fileName": "roof_slope_2x3.jpg",
     "imageUrl": "./concept-3d/modular/roof_slope_2x3.jpg",
     "targetGlb": "public/models/modular/roof_slope_2x3.glb",
-    "status": "image-ready",
+    "status": "glb-ready",
     "title": {
       "en": "Slate & Timber Sloped Roof Panel (2×3m)",
       "az": "Şifer və Taxta Kirəmitli Dam Yamacı (2×3m)"
@@ -669,7 +1142,10 @@
     "note": {
       "en": "Layered dark slate & brown oak shingles with exposed underside rafters · Cutaway roof layer",
       "az": "Qarışıq tünd şifer və palıd kirəmitli dam paneli · Kəsim (Cutaway) dam qatı"
-    }
+    },
+    "queuedFor3d": true,
+    "meshyCredits": 20,
+    "meshyPreset": "Akıllı Topoloji · Üçgen · Poz OFF"
   },
   {
     "id": "ale-tankard",
