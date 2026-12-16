@@ -17,6 +17,23 @@ export interface MeshyAssetItem {
 
 export const meshyAssetCatalog: MeshyAssetItem[] = [
   {
+    id: 'timber-lobby-master',
+    fileName: 'timber_lobby_master.glb',
+    zone: 'Tavern',
+    polyBudget: '478.5k polys (100% untouched original, 17 named meshes)',
+    source: 'own_private',
+    licenseNote: '100% original untouched Timber-Lobby.glb master tavern shell (exterior + interior + 7 separate door meshes)',
+    name: {
+      en: 'Grand Timber-Lobby Master Tavern (Unified Exterior + Interior)',
+      az: 'Böyük Timber-Lobby Master Taverna (Vahid Çöl + İçəri Bina)',
+    },
+    visualNote: {
+      en: '15.0x20.4m full-fidelity master tavern with turned baluster staircase, 2F gallery, 5 enclosed rooms, front double doors, porch, stone chimney slot, and king-post trusses.',
+      az: '15.0x20.4m tam orijinal master taverna: oymalı məhəccərli pilləkən, 2F qalereya, 5 qapalı otaq, ön qoşa qapı, eyvan, daş baca boşluğu və dam trussları.',
+    },
+    meshyPrompt: 'Imported 100% untouched from Timber-Lobby.glb',
+  },
+  {
     id: 'tavern-lobby-exterior-hero',
     fileName: 'tavern_lobby_exterior_hero.glb',
     zone: 'Tavern',

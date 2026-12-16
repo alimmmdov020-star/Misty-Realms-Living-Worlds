@@ -6,7 +6,7 @@ import { useLandingStore } from '../store/useLandingStore';
 import { createArcanePortalTexture, createSimpleMapTexture } from './proceduralTextures';
 import { AssetModelLoader } from './AssetModelLoader';
 
-export const TABLE_THREE_POS: [number, number, number] = [2.95, 0, 1.90];
+export const TABLE_THREE_POS: [number, number, number] = [2.95, 0, 4.10];
 
 /**
  * Table 03 — World Building, Arcane Grimoire & Living Parchment Table (Zero NPCs!).

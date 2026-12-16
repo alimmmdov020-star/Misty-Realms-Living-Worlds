@@ -72,6 +72,7 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
   const setLobbyStage = useLandingStore((s) => s.setLobbyStage);
   const hideLobbyHud = useLandingStore((s) => s.hideLobbyHud);
   const selectedMode = useLandingStore((s) => s.selectedMode);
+  const hoveredMode = useLandingStore((s) => s.hoveredMode);
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
 
   const isExterior = lobbyStage === 'exterior';
@@ -95,7 +96,7 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: isExterior ? 1.14 : 1.1,
         }}
-        camera={{ position: [0.08, 2.74, 6.26], fov: 54, near: 0.1, far: 72 }}
+        camera={{ position: [0.0, 2.94, 8.85], fov: 54, near: 0.1, far: 85 }}
       >
         <color attach="background" args={[isExterior ? '#141923' : '#130c08']} />
         <fog
@@ -147,21 +148,24 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
             <TableTwoFigurineMap />
             <TableThreeWizardWorld />
 
-            {!hideLobbyHud && selectedMode === null && (
-              <>
-                <TableFloatingPin
-                  mode="story-cards"
-                  position={[TABLE_ONE_POS[0] + 0.75, 1.52, TABLE_ONE_POS[2]]}
-                />
-                <TableFloatingPin
-                  mode="figurine-map"
-                  position={[TABLE_TWO_POS[0], 1.56, TABLE_TWO_POS[2]]}
-                />
-                <TableFloatingPin
-                  mode="living-world"
-                  position={[TABLE_THREE_POS[0] - 0.30, 1.52, TABLE_THREE_POS[2]]}
-                />
-              </>
+            {/* Show floating label ONLY for the hovered table so default view is 100% pure unobstructed 3D Game */}
+            {!hideLobbyHud && selectedMode === null && hoveredMode === 'story-cards' && (
+              <TableFloatingPin
+                mode="story-cards"
+                position={[TABLE_ONE_POS[0] + 0.35, 1.48, TABLE_ONE_POS[2]]}
+              />
+            )}
+            {!hideLobbyHud && selectedMode === null && hoveredMode === 'figurine-map' && (
+              <TableFloatingPin
+                mode="figurine-map"
+                position={[TABLE_TWO_POS[0], 1.52, TABLE_TWO_POS[2]]}
+              />
+            )}
+            {!hideLobbyHud && selectedMode === null && hoveredMode === 'living-world' && (
+              <TableFloatingPin
+                mode="living-world"
+                position={[TABLE_THREE_POS[0] - 0.30, 1.48, TABLE_THREE_POS[2]]}
+              />
             )}
           </>
         )}

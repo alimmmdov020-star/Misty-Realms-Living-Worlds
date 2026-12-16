@@ -7,7 +7,7 @@ import { DEFAULT_SKILL_CARDS } from '../engine/starterSkills';
 import { getEnchantedCardBackTexture, getEnchantedCardTexture } from './enchantedCardTexture';
 import { AssetModelLoader } from './AssetModelLoader';
 
-export const TABLE_ONE_POS: [number, number, number] = [-3.80, 0, 1.85];
+export const TABLE_ONE_POS: [number, number, number] = [-3.55, 0, 3.35];
 
 /** Lightweight procedural chair kept for SeatedTableOneScene (Table 1 seated POV workspace). */
 export function TavernChair({

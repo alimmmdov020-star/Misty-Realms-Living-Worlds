@@ -17,83 +17,90 @@ interface CameraPreset {
 
 type PresetKey = 'exterior' | LobbyCameraAngle | GameModeId;
 
+/**
+ * Calibrated strictly to `timber_lobby_master.glb` (17.3m x 24.0m x 12.2m):
+ * - Interior Main Hall: X = [-7.25, +7.25], Z = [-5.16, +9.71], floor Y = 0.000
+ * - Table 1 (Hearth Story & Cards): [-3.85, 0, 3.65]
+ * - Table 2 (3D Battle Map & Figurines): [-0.10, 0, 0.95]
+ * - Table 3 (3D Living World & Grimoire): [3.10, 0, 4.45]
+ */
 const CAMERA_PRESETS: Record<PresetKey, CameraPreset> = {
   exterior: {
-    position: [8.4, 5.2, 15.2],
-    lookAt: [0.0, 3.85, 0.0],
+    position: [12.4, 8.2, 23.8],
+    lookAt: [-0.2, 4.3, 0.8],
     fov: 42,
-    minDistance: 6.2,
-    maxDistance: 28,
-    minPolarAngle: 0.22,
+    minDistance: 8.5,
+    maxDistance: 42,
+    minPolarAngle: 0.2,
     maxPolarAngle: Math.PI * 0.485,
   },
   overview: {
-    // Classic warm establishing RPG lobby view: fireplace left, 3 tables center, glowing bar back, stairs right
-    position: [0.08, 2.74, 6.26],
-    lookAt: [-0.04, 2.02, -2.18],
-    fov: 54,
+    // Standing just inside the front double doors (Z = +9.71), framing full fireplace, 3 tables, bar, 2F gallery & stairs
+    position: [0.15, 2.96, 8.95],
+    lookAt: [-0.28, 2.12, -1.55],
+    fov: 58,
     minDistance: 1.6,
-    maxDistance: 12.2,
+    maxDistance: 15.0,
+    minPolarAngle: 0.26,
+    maxPolarAngle: Math.PI * 0.64,
+  },
+  hearth: {
+    // Cozy fireside angle across Table 1 toward the Stone Chimney & Blazing Hearth ([-6.65, 0, 2.05])
+    position: [1.15, 2.18, 5.45],
+    lookAt: [-6.25, 1.45, 2.15],
+    fov: 50,
+    minDistance: 1.5,
+    maxDistance: 14.0,
     minPolarAngle: 0.28,
     maxPolarAngle: Math.PI * 0.62,
   },
-  hearth: {
-    // Cozy fireside view across Table 1 toward the crackling stone hearth
-    position: [1.35, 2.08, 3.15],
-    lookAt: [-6.4, 1.48, -0.35],
-    fov: 50,
-    minDistance: 1.5,
-    maxDistance: 11.5,
-    minPolarAngle: 0.3,
-    maxPolarAngle: Math.PI * 0.6,
-  },
   bar: {
-    // Closer view toward the L-bar counter and illuminated jewel potion shelf
-    position: [0.15, 2.08, 1.35],
-    lookAt: [-0.05, 1.68, -6.05],
+    // Closer view toward the Under-Gallery L-Bar & Glowing Bottle Shelf (Z = -3.65 .. -4.96)
+    position: [-0.15, 2.15, 2.45],
+    lookAt: [-0.20, 1.72, -4.85],
     fov: 50,
     minDistance: 1.5,
-    maxDistance: 11.5,
-    minPolarAngle: 0.3,
-    maxPolarAngle: Math.PI * 0.6,
+    maxDistance: 14.0,
+    minPolarAngle: 0.28,
+    maxPolarAngle: Math.PI * 0.62,
   },
   balcony: {
-    // Dramatic elevated grand-hall angle from near the staircase overlooking all 3 tables & fireplace
-    position: [4.85, 4.35, 3.35],
-    lookAt: [-1.45, 1.35, -1.05],
-    fov: 52,
+    // Dramatic elevated gallery overview from near the top of the baluster staircase
+    position: [4.65, 4.65, 5.25],
+    lookAt: [-1.45, 1.45, 0.35],
+    fov: 53,
     minDistance: 1.8,
-    maxDistance: 12.5,
-    minPolarAngle: 0.25,
-    maxPolarAngle: Math.PI * 0.64,
+    maxDistance: 15.0,
+    minPolarAngle: 0.24,
+    maxPolarAngle: Math.PI * 0.66,
   },
   'story-cards': {
-    // Seated / angled-overhead tabletop closeup of Table 1 ([-3.80, 0, 1.85])
-    position: [-3.58, 1.82, 3.24],
-    lookAt: [-3.80, 0.88, 1.78],
+    // Closeup of Table 1 ([-3.55, 0, 3.35])
+    position: [-3.35, 1.84, 4.76],
+    lookAt: [-3.55, 0.88, 3.28],
     fov: 43,
     minDistance: 0.85,
-    maxDistance: 5.8,
+    maxDistance: 6.2,
     minPolarAngle: 0.22,
     maxPolarAngle: Math.PI * 0.46,
   },
   'figurine-map': {
-    // Tactical overhead-angled diorama closeup of Table 2 ([0.15, 0, -0.35])
-    position: [0.15, 2.04, 1.44],
-    lookAt: [0.15, 0.88, -0.35],
+    // Tactical diorama closeup of Table 2 ([-0.10, 0, 0.95])
+    position: [-0.10, 2.05, 2.74],
+    lookAt: [-0.10, 0.88, 0.95],
     fov: 43,
     minDistance: 0.9,
-    maxDistance: 6.2,
+    maxDistance: 6.5,
     minPolarAngle: 0.2,
     maxPolarAngle: Math.PI * 0.46,
   },
   'living-world': {
-    // Angled tabletop closeup of Table 3 Grimoire & World Parchment ([2.95, 0, 1.90])
-    position: [2.78, 1.86, 3.30],
-    lookAt: [2.95, 0.89, 1.84],
+    // Closeup of Table 3 ([2.95, 0, 4.10])
+    position: [2.78, 1.86, 5.52],
+    lookAt: [2.95, 0.89, 4.04],
     fov: 43,
     minDistance: 0.85,
-    maxDistance: 5.8,
+    maxDistance: 6.2,
     minPolarAngle: 0.22,
     maxPolarAngle: Math.PI * 0.46,
   },
@@ -117,7 +124,6 @@ export function CameraRig() {
     lobbyStage === 'exterior' ? 'exterior' : selectedMode ?? cameraAngle;
   const preset = CAMERA_PRESETS[activeKey];
 
-  // Snap instantly on first mount, smoothly glide on every subsequent preset/table/stage change
   useEffect(() => {
     goalPos.current.set(...preset.position);
     goalTarget.current.set(...preset.lookAt);
@@ -175,17 +181,17 @@ export function CameraRig() {
     if (controls) {
       controls.update();
 
-      // Keep camera & orbit pivot comfortably inside the 16x14m tavern shell so manual mouse orbit never clips outside walls!
+      // Keep camera & orbit pivot comfortably inside `timber_lobby_master.glb` walls (X=[-7.25,7.25], Z=[-5.16,9.71])
       if (lobbyStage === 'interior') {
-        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -7.2, 7.2);
-        camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.85, 5.4);
-        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -6.05, 6.5);
+        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -6.85, 6.85);
+        camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.85, 6.2);
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -4.65, 9.15);
 
-        controls.target.x = THREE.MathUtils.clamp(controls.target.x, -6.5, 6.5);
-        controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.65, 4.4);
-        controls.target.z = THREE.MathUtils.clamp(controls.target.z, -5.8, 5.2);
+        controls.target.x = THREE.MathUtils.clamp(controls.target.x, -6.4, 6.4);
+        controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.65, 5.2);
+        controls.target.z = THREE.MathUtils.clamp(controls.target.z, -4.85, 8.2);
       } else {
-        camera.position.y = Math.max(1.1, camera.position.y);
+        camera.position.y = Math.max(1.2, camera.position.y);
       }
     }
   });

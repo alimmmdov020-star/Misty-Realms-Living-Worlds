@@ -5,7 +5,7 @@ import { useLandingStore } from '../store/useLandingStore';
 import { createTacticalMapTexture } from './proceduralTextures';
 import { AssetModelLoader } from './AssetModelLoader';
 
-export const TABLE_TWO_POS: [number, number, number] = [0.15, 0, -0.35];
+export const TABLE_TWO_POS: [number, number, number] = [-0.10, 0, 0.95];
 
 function MiniTree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   return (

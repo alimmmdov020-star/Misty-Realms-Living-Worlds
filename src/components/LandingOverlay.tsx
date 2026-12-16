@@ -13,7 +13,6 @@ import {
   Home,
   Image as ImageIcon,
   Map as MapIcon,
-  MousePointerClick,
   Play,
   RotateCcw,
   ScrollText,
@@ -203,47 +202,11 @@ export function HeroTavernSection() {
         aria-hidden="true"
       />
 
-      {/* Minimal Game-Entrance HUD Layer (Never Blocks the Tavern!) */}
+      {/* Minimal Game-Entrance HUD Layer (Zero Clutter — Pure 100vh 3D Game Screen!) */}
       <div className="lobby-hud-layer">
-        {/* Top Row: Ultra-clean Game Title Crest (left) + Stage/Pure-3D Toggle (right) */}
+        {/* Top Row: Only compact right-side stage / camera reset / pure-3D toggle pills */}
         <div className="lobby-top-bar">
-          {!hideLobbyHud ? (
-            <div className="lobby-game-crest">
-              <div className="lobby-crest-kicker">
-                <Sparkles size={11} />
-                <span>
-                  {isExterior
-                    ? isAz
-                      ? 'ÇÖL TAVERNA GİRİŞİ'
-                      : 'GRAND TAVERN ENTRANCE'
-                    : isAz
-                      ? 'OYUN LOBBİSİ · 3 CANLI MASA'
-                      : 'GAME LOBBY · 3 LIVE TABLES'}
-                </span>
-              </div>
-              <h1 className="lobby-crest-title">
-                {isAz ? 'Misty Realms' : 'Misty Realms'}
-              </h1>
-              <div className="lobby-crest-hint">
-                <MousePointerClick size={12} />
-                <span>
-                  {isExterior
-                    ? isAz
-                      ? 'Mausla fırlat · Qapıya bas və içəri gir'
-                      : 'Drag to orbit · Click the door to enter'
-                    : selectedMode
-                      ? isAz
-                        ? 'Mausla stolu yaxından fırlat · Ətraflı bilgi üçün aşağı kliklə'
-                        : 'Drag to inspect tabletop · Click Details below'
-                      : isAz
-                        ? 'Mausla ətrafa bax · Yaxınlaşmaq üçün istədiyin stola bas'
-                        : 'Drag to look around · Click any table to zoom in'}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <div />
-          )}
+          <div />
 
           {/* Top-Right Compact Stage & Camera Reset Controls */}
           <div className="lobby-top-actions">
