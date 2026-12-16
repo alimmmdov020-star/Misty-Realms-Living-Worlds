@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
+  ArrowUp,
   BookOpen,
   Camera,
+  Check,
+  Copy,
   DoorOpen,
   Eye,
   EyeOff,
@@ -13,11 +16,15 @@ import {
   Home,
   Image as ImageIcon,
   Map as MapIcon,
+  Move,
   Play,
+  Plus,
   RotateCcw,
+  RotateCw,
   ScrollText,
   Sparkles,
   Swords,
+  Trash2,
   Wand2,
   X,
 } from 'lucide-react';
@@ -28,6 +35,10 @@ import {
   LobbyCameraAngle,
   useLandingStore,
 } from '../store/useLandingStore';
+import {
+  ADDABLE_TAVERN_CATALOG,
+  useTavernLayoutStore,
+} from '../store/useTavernLayoutStore';
 import { TavernSceneCanvas } from '../scene/TavernSceneCanvas';
 
 const MODE_ORDER: GameModeId[] = ['story-cards', 'figurine-map', 'living-world'];
@@ -150,17 +161,34 @@ export function HeroTavernSection() {
   const setActiveView = useLandingStore((s) => s.setActiveView);
   const openLaunchModal = useLandingStore((s) => s.openLaunchModal);
 
+  const editMode = useTavernLayoutStore((s) => s.editMode);
+  const setEditMode = useTavernLayoutStore((s) => s.setEditMode);
+  const items = useTavernLayoutStore((s) => s.items);
+  const selectedItemId = useTavernLayoutStore((s) => s.selectedItemId);
+  const rotateItem = useTavernLayoutStore((s) => s.rotateItem);
+  const setItemElevation = useTavernLayoutStore((s) => s.setItemElevation);
+  const duplicateItem = useTavernLayoutStore((s) => s.duplicateItem);
+  const deleteItem = useTavernLayoutStore((s) => s.deleteItem);
+  const showAddCatalog = useTavernLayoutStore((s) => s.showAddCatalog);
+  const setShowAddCatalog = useTavernLayoutStore((s) => s.setShowAddCatalog);
+  const addItemFromCatalog = useTavernLayoutStore((s) => s.addItemFromCatalog);
+  const resetDefaultLayout = useTavernLayoutStore((s) => s.resetDefaultLayout);
+  const setFrontDoorsOpen = useTavernLayoutStore((s) => s.setFrontDoorsOpen);
+
   const [doorTransitioning, setDoorTransitioning] = useState(false);
 
   const t = translations[language];
   const isAz = language === 'az';
   const isExterior = lobbyStage === 'exterior';
   const activeModeInfo = selectedMode ? t.modes[selectedMode] : null;
+  const selectedItem = selectedItemId ? items.find((it) => it.id === selectedItemId) ?? null : null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (showTableDetails) {
+      if (showAddCatalog) {
+        setShowAddCatalog(false);
+      } else if (showTableDetails) {
         setShowTableDetails(false);
       } else if (selectedMode) {
         selectMode(null);
@@ -168,10 +196,13 @@ export function HeroTavernSection() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedMode, selectMode, showTableDetails, setShowTableDetails]);
+  }, [selectedMode, selectMode, showTableDetails, setShowTableDetails, showAddCatalog, setShowAddCatalog]);
 
   const triggerDoorTransition = (targetStage: 'interior' | 'exterior') => {
     if (targetStage === lobbyStage) return;
+    if (targetStage === 'exterior') {
+      setEditMode(false);
+    }
     setDoorTransitioning(true);
     window.setTimeout(() => {
       setLobbyStage(targetStage);
@@ -179,6 +210,13 @@ export function HeroTavernSection() {
     window.setTimeout(() => {
       setDoorTransitioning(false);
     }, 560);
+  };
+
+  const handleEnterThroughDoors = () => {
+    setFrontDoorsOpen(true);
+    window.setTimeout(() => {
+      triggerDoorTransition('interior');
+    }, 260);
   };
 
   const handlePrimaryModeLaunch = (modeId: GameModeId) => {
@@ -189,6 +227,15 @@ export function HeroTavernSection() {
     } else {
       openLaunchModal('figurine-map');
     }
+  };
+
+  const toggleEditLayout = () => {
+    const next = !editMode;
+    if (next) {
+      selectMode(null);
+      setShowTableDetails(false);
+    }
+    setEditMode(next);
   };
 
   return (
@@ -202,14 +249,33 @@ export function HeroTavernSection() {
         aria-hidden="true"
       />
 
-      {/* Minimal Game-Entrance HUD Layer (Zero Clutter — Pure 100vh 3D Game Screen!) */}
+      {/* Minimal Game-Entrance HUD Layer (100vh Pure 3D Game Screen) */}
       <div className="lobby-hud-layer">
-        {/* Top Row: Only compact right-side stage / camera reset / pure-3D toggle pills */}
+        {/* Top Row: Compact right-side stage / furniture editor / camera reset / pure-3D toggle pills */}
         <div className="lobby-top-bar">
           <div />
 
-          {/* Top-Right Compact Stage & Camera Reset Controls */}
           <div className="lobby-top-actions">
+            {!isExterior && (
+              <button
+                type="button"
+                className={`lobby-edit-toggle-btn ${editMode ? 'is-active' : ''}`}
+                onClick={toggleEditLayout}
+                title={isAz ? 'Əşyaların yerini mausla tutub dəyiş' : 'Drag & arrange furniture'}
+              >
+                {editMode ? <Check size={13} /> : <Move size={13} />}
+                <span>
+                  {editMode
+                    ? isAz
+                      ? 'Düzəlişi Bitir'
+                      : 'Done Editing'
+                    : isAz
+                      ? 'Əşyaları Düzənlə'
+                      : 'Edit Furniture'}
+                </span>
+              </button>
+            )}
+
             <div className="lobby-glass-pill-group">
               <button
                 type="button"
@@ -249,8 +315,37 @@ export function HeroTavernSection() {
           </div>
         </div>
 
-        {/* Right-Side Expandable Detailed Info Drawer (ONLY opens when clicking "Ətraflı Bilgi"!) */}
-        {!hideLobbyHud && !isExterior && selectedMode && activeModeInfo && showTableDetails && (
+        {/* Floating Add-Furniture Catalog Popover (when "+ Əşya Əlavə Et" is clicked in Edit Mode) */}
+        {!hideLobbyHud && editMode && showAddCatalog && (
+          <div className="tavern-add-catalog-popover">
+            <div className="add-catalog-header">
+              <strong>{isAz ? 'Kitabxanadan Əşya Əlavə Et' : 'Add Prop from Library'}</strong>
+              <button
+                type="button"
+                className="drawer-close-btn"
+                onClick={() => setShowAddCatalog(false)}
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="add-catalog-grid">
+              {ADDABLE_TAVERN_CATALOG.map((entry) => (
+                <button
+                  key={entry.key}
+                  type="button"
+                  className="add-catalog-item-btn"
+                  onClick={() => addItemFromCatalog(entry)}
+                >
+                  <Plus size={12} />
+                  <span>{isAz ? entry.labelAz : entry.labelEn}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Right-Side Expandable Detailed Info Drawer (ONLY opens when clicking "Ətraflı Bilgi") */}
+        {!hideLobbyHud && !editMode && !isExterior && selectedMode && activeModeInfo && showTableDetails && (
           <aside className={`table-detail-drawer mode-${selectedMode}`}>
             <div className="drawer-header">
               <div className="drawer-badge-wrap">
@@ -353,7 +448,7 @@ export function HeroTavernSection() {
           </aside>
         )}
 
-        {/* Bottom Dock: Compact & Sleek (Changes cleanly per state) */}
+        {/* Bottom Dock */}
         {!hideLobbyHud && (
           <div className="lobby-bottom-dock">
             {isExterior ? (
@@ -361,14 +456,148 @@ export function HeroTavernSection() {
                 <button
                   type="button"
                   className="return-lobby-btn"
-                  onClick={() => triggerDoorTransition('interior')}
+                  onClick={handleEnterThroughDoors}
                 >
                   <DoorOpen size={16} />
-                  <span>{isAz ? 'Qapıdan İçəri Lobbiyə Gir' : 'Enter Grand Tavern Lobby'}</span>
+                  <span>{isAz ? 'Qoşa Qapını Aç & İçəri Gir' : 'Open Double Doors & Enter'}</span>
                 </button>
               </div>
+            ) : editMode ? (
+              /* Live Drag-and-Drop Furniture Editor Bar */
+              <div className="tavern-edit-dock">
+                {selectedItem ? (
+                  <>
+                    <div className="edit-selected-label">
+                      <strong>{isAz ? selectedItem.labelAz : selectedItem.labelEn}</strong>
+                      <span>
+                        X:{selectedItem.position[0].toFixed(1)} · Y:{selectedItem.position[1].toFixed(2)} · Z:{selectedItem.position[2].toFixed(1)}
+                      </span>
+                    </div>
+
+                    <div className="dock-group">
+                      <button
+                        type="button"
+                        className="lobby-chip"
+                        onClick={() => rotateItem(selectedItem.id, -Math.PI / 12)}
+                        title="Q (-15°)"
+                      >
+                        <RotateCcw size={13} />
+                        <span>-15°</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="lobby-chip"
+                        onClick={() => rotateItem(selectedItem.id, Math.PI / 12)}
+                        title="E (+15°)"
+                      >
+                        <RotateCw size={13} />
+                        <span>+15°</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="lobby-chip"
+                        onClick={() => rotateItem(selectedItem.id, Math.PI / 2)}
+                      >
+                        <span>90°</span>
+                      </button>
+                    </div>
+
+                    <span className="dock-sep" />
+
+                    <div className="dock-group">
+                      <button
+                        type="button"
+                        className={`lobby-chip ${Math.abs(selectedItem.position[1] - 0) < 0.05 ? 'is-active' : ''}`}
+                        onClick={() => setItemElevation(selectedItem.id, 0)}
+                      >
+                        1F
+                      </button>
+                      <button
+                        type="button"
+                        className={`lobby-chip ${Math.abs(selectedItem.position[1] - 0.84) < 0.08 ? 'is-active' : ''}`}
+                        onClick={() => setItemElevation(selectedItem.id, 0.84)}
+                      >
+                        {isAz ? 'Masa' : 'Table'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`lobby-chip ${Math.abs(selectedItem.position[1] - 3.6) < 0.1 ? 'is-active' : ''}`}
+                        onClick={() => setItemElevation(selectedItem.id, 3.6)}
+                      >
+                        2F
+                      </button>
+                      <button
+                        type="button"
+                        className="lobby-icon-btn"
+                        style={{ width: 28, height: 28 }}
+                        onClick={() => setItemElevation(selectedItem.id, selectedItem.position[1] - 0.1)}
+                        title={isAz ? 'Aşağı endir (-10sm)' : 'Lower (-10cm)'}
+                      >
+                        <ArrowDown size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        className="lobby-icon-btn"
+                        style={{ width: 28, height: 28 }}
+                        onClick={() => setItemElevation(selectedItem.id, selectedItem.position[1] + 0.1)}
+                        title={isAz ? 'Yuxarı qaldır (+10sm)' : 'Raise (+10cm)'}
+                      >
+                        <ArrowUp size={12} />
+                      </button>
+                    </div>
+
+                    <span className="dock-sep" />
+
+                    <div className="dock-group">
+                      <button
+                        type="button"
+                        className="lobby-chip"
+                        onClick={() => duplicateItem(selectedItem.id)}
+                      >
+                        <Copy size={12} />
+                        <span>{isAz ? 'Kopyala' : 'Clone'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="lobby-chip edit-danger-chip"
+                        onClick={() => deleteItem(selectedItem.id)}
+                      >
+                        <Trash2 size={12} />
+                        <span>{isAz ? 'Sil' : 'Delete'}</span>
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <span className="edit-hint-text">
+                    {isAz
+                      ? '🖱️ İstədiyin əşyanı mausla tutub yerini dəyiş · Q/E fırlat · Del sil · Qapılara kliklə aç/bağla'
+                      : '🖱️ Grab & drag any item to move · Q/E rotate · Del remove · Click any door to open/close'}
+                  </span>
+                )}
+
+                <span className="dock-sep" />
+
+                <div className="dock-group">
+                  <button
+                    type="button"
+                    className={`lobby-chip ${showAddCatalog ? 'is-active' : ''}`}
+                    onClick={() => setShowAddCatalog(!showAddCatalog)}
+                  >
+                    <Plus size={13} />
+                    <span>{isAz ? 'Əşya Əlavə Et' : 'Add Prop'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="lobby-chip"
+                    onClick={resetDefaultLayout}
+                    title={isAz ? 'İlkin təmiz düzülüşə qaytar' : 'Reset to default layout'}
+                  >
+                    <RotateCcw size={12} />
+                    <span>{isAz ? 'Sıfırla' : 'Reset'}</span>
+                  </button>
+                </div>
+              </div>
             ) : selectedMode && activeModeInfo ? (
-              /* Compact Focused Table Bar — Never covers the tabletop! */
               <div className={`table-focus-bar mode-${selectedMode}`}>
                 <button
                   type="button"
@@ -427,7 +656,6 @@ export function HeroTavernSection() {
                 </div>
               </div>
             ) : (
-              /* Compact Idle Lobby Navigation Dock: Camera Angles + 3 Tables + Mechanics Link */
               <div className="lobby-idle-dock">
                 <div className="dock-group">
                   <span className="dock-label">
@@ -468,8 +696,8 @@ export function HeroTavernSection() {
                               : 'Story'
                             : id === 'figurine-map'
                               ? isAz
-                                ? '3D Xəritə'
-                                : '3D Map'
+                                ? '3D Masa'
+                                : '3D Table'
                               : isAz
                                 ? 'Canlı Dünya'
                                 : '3D World'}

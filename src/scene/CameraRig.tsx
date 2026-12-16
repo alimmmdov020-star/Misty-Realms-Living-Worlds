@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { GameModeId, LobbyCameraAngle, useLandingStore } from '../store/useLandingStore';
+import { useTavernLayoutStore } from '../store/useTavernLayoutStore';
 
 interface CameraPreset {
   position: [number, number, number];
@@ -15,16 +16,7 @@ interface CameraPreset {
   maxPolarAngle: number;
 }
 
-type PresetKey = 'exterior' | LobbyCameraAngle | GameModeId;
-
-/**
- * Calibrated strictly to `timber_lobby_master.glb` (17.3m x 24.0m x 12.2m):
- * - Interior Main Hall: X = [-7.25, +7.25], Z = [-5.16, +9.71], floor Y = 0.000
- * - Table 1 (Hearth Story & Cards): [-3.85, 0, 3.65]
- * - Table 2 (3D Battle Map & Figurines): [-0.10, 0, 0.95]
- * - Table 3 (3D Living World & Grimoire): [3.10, 0, 4.45]
- */
-const CAMERA_PRESETS: Record<PresetKey, CameraPreset> = {
+const STATIC_PRESETS: Record<'exterior' | LobbyCameraAngle, CameraPreset> = {
   exterior: {
     position: [12.4, 8.2, 23.8],
     lookAt: [-0.2, 4.3, 0.8],
@@ -35,74 +27,40 @@ const CAMERA_PRESETS: Record<PresetKey, CameraPreset> = {
     maxPolarAngle: Math.PI * 0.485,
   },
   overview: {
-    // Standing just inside the front double doors (Z = +9.71), framing full fireplace, 3 tables, bar, 2F gallery & stairs
     position: [0.15, 2.96, 8.95],
     lookAt: [-0.28, 2.12, -1.55],
     fov: 58,
-    minDistance: 1.6,
-    maxDistance: 15.0,
-    minPolarAngle: 0.26,
-    maxPolarAngle: Math.PI * 0.64,
+    minDistance: 1.4,
+    maxDistance: 16.5,
+    minPolarAngle: 0.24,
+    maxPolarAngle: Math.PI * 0.68,
   },
   hearth: {
-    // Cozy fireside angle across Table 1 toward the Stone Chimney & Blazing Hearth ([-6.65, 0, 2.05])
     position: [1.15, 2.18, 5.45],
     lookAt: [-6.25, 1.45, 2.15],
     fov: 50,
-    minDistance: 1.5,
-    maxDistance: 14.0,
-    minPolarAngle: 0.28,
-    maxPolarAngle: Math.PI * 0.62,
+    minDistance: 1.4,
+    maxDistance: 15.0,
+    minPolarAngle: 0.26,
+    maxPolarAngle: Math.PI * 0.66,
   },
   bar: {
-    // Closer view toward the Under-Gallery L-Bar & Glowing Bottle Shelf (Z = -3.65 .. -4.96)
     position: [-0.15, 2.15, 2.45],
     lookAt: [-0.20, 1.72, -4.85],
     fov: 50,
-    minDistance: 1.5,
-    maxDistance: 14.0,
-    minPolarAngle: 0.28,
-    maxPolarAngle: Math.PI * 0.62,
+    minDistance: 1.4,
+    maxDistance: 15.0,
+    minPolarAngle: 0.26,
+    maxPolarAngle: Math.PI * 0.66,
   },
   balcony: {
-    // Dramatic elevated gallery overview from near the top of the baluster staircase
     position: [4.65, 4.65, 5.25],
     lookAt: [-1.45, 1.45, 0.35],
     fov: 53,
-    minDistance: 1.8,
-    maxDistance: 15.0,
-    minPolarAngle: 0.24,
-    maxPolarAngle: Math.PI * 0.66,
-  },
-  'story-cards': {
-    // Closeup of Table 1 ([-3.55, 0, 3.35])
-    position: [-3.35, 1.84, 4.76],
-    lookAt: [-3.55, 0.88, 3.28],
-    fov: 43,
-    minDistance: 0.85,
-    maxDistance: 6.2,
+    minDistance: 1.5,
+    maxDistance: 16.0,
     minPolarAngle: 0.22,
-    maxPolarAngle: Math.PI * 0.46,
-  },
-  'figurine-map': {
-    // Tactical diorama closeup of Table 2 ([-0.10, 0, 0.95])
-    position: [-0.10, 2.05, 2.74],
-    lookAt: [-0.10, 0.88, 0.95],
-    fov: 43,
-    minDistance: 0.9,
-    maxDistance: 6.5,
-    minPolarAngle: 0.2,
-    maxPolarAngle: Math.PI * 0.46,
-  },
-  'living-world': {
-    // Closeup of Table 3 ([2.95, 0, 4.10])
-    position: [2.78, 1.86, 5.52],
-    lookAt: [2.95, 0.89, 4.04],
-    fov: 43,
-    minDistance: 0.85,
-    maxDistance: 6.2,
-    minPolarAngle: 0.22,
-    maxPolarAngle: Math.PI * 0.46,
+    maxPolarAngle: Math.PI * 0.68,
   },
 };
 
@@ -111,6 +69,10 @@ export function CameraRig() {
   const cameraAngle = useLandingStore((s) => s.cameraAngle);
   const selectedMode = useLandingStore((s) => s.selectedMode);
   const cameraResetNonce = useLandingStore((s) => s.cameraResetNonce);
+
+  const isDraggingItem = useTavernLayoutStore((s) => s.isDraggingItem);
+  const items = useTavernLayoutStore((s) => s.items);
+
   const { camera } = useThree();
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -120,9 +82,31 @@ export function CameraRig() {
   const goalPos = useRef(new THREE.Vector3());
   const goalTarget = useRef(new THREE.Vector3());
 
-  const activeKey: PresetKey =
+  // Dynamically compute tabletop camera preset from the table's CURRENT live position!
+  const preset: CameraPreset = useMemo(() => {
+    if (lobbyStage === 'exterior') {
+      return STATIC_PRESETS.exterior;
+    }
+    if (selectedMode) {
+      const tableItem = items.find((it) => it.tableMode === selectedMode);
+      const [tx, ty, tz] = tableItem ? tableItem.position : [0, 0, 2.0];
+      const zOffset = selectedMode === 'figurine-map' ? 1.85 : 1.55;
+      const yOffset = selectedMode === 'figurine-map' ? 2.02 : 1.84;
+      return {
+        position: [tx, ty + yOffset, Math.min(9.1, tz + zOffset)],
+        lookAt: [tx, ty + 0.84, tz],
+        fov: 44,
+        minDistance: 0.85,
+        maxDistance: 7.5,
+        minPolarAngle: 0.2,
+        maxPolarAngle: Math.PI * 0.52,
+      };
+    }
+    return STATIC_PRESETS[cameraAngle];
+  }, [lobbyStage, selectedMode, cameraAngle, items]);
+
+  const activeKey: 'exterior' | LobbyCameraAngle | GameModeId =
     lobbyStage === 'exterior' ? 'exterior' : selectedMode ?? cameraAngle;
-  const preset = CAMERA_PRESETS[activeKey];
 
   useEffect(() => {
     goalPos.current.set(...preset.position);
@@ -146,12 +130,14 @@ export function CameraRig() {
     }
 
     isTransitioning.current = true;
-  }, [activeKey, cameraResetNonce, camera, preset]);
+    // Only trigger transition when activeKey or cameraResetNonce changes (not while dragging a table!)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey, cameraResetNonce, camera]);
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
 
-    if (isTransitioning.current && !isUserInteracting.current) {
+    if (isTransitioning.current && !isUserInteracting.current && !isDraggingItem) {
       const smooth = 4.2;
       camera.position.x = THREE.MathUtils.damp(camera.position.x, goalPos.current.x, smooth, delta);
       camera.position.y = THREE.MathUtils.damp(camera.position.y, goalPos.current.y, smooth, delta);
@@ -181,15 +167,15 @@ export function CameraRig() {
     if (controls) {
       controls.update();
 
-      // Keep camera & orbit pivot comfortably inside `timber_lobby_master.glb` walls (X=[-7.25,7.25], Z=[-5.16,9.71])
+      // Allow exploring the main hall AND looking inside opened Guest_Rooms (Z down to -9.5)!
       if (lobbyStage === 'interior') {
-        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -6.85, 6.85);
-        camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.85, 6.2);
-        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -4.65, 9.15);
+        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -6.95, 6.95);
+        camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.82, 6.35);
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -9.45, 9.25);
 
-        controls.target.x = THREE.MathUtils.clamp(controls.target.x, -6.4, 6.4);
-        controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.65, 5.2);
-        controls.target.z = THREE.MathUtils.clamp(controls.target.z, -4.85, 8.2);
+        controls.target.x = THREE.MathUtils.clamp(controls.target.x, -6.7, 6.7);
+        controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.45, 5.6);
+        controls.target.z = THREE.MathUtils.clamp(controls.target.z, -9.5, 8.6);
       } else {
         camera.position.y = Math.max(1.2, camera.position.y);
       }
@@ -200,11 +186,12 @@ export function CameraRig() {
     <OrbitControls
       ref={controlsRef}
       makeDefault
+      enabled={!isDraggingItem}
       enableDamping
       dampingFactor={0.075}
       rotateSpeed={0.65}
       zoomSpeed={0.85}
-      panSpeed={0.6}
+      panSpeed={0.65}
       enablePan={lobbyStage === 'interior'}
       minDistance={preset.minDistance}
       maxDistance={preset.maxDistance}

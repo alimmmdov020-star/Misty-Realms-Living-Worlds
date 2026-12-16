@@ -4,12 +4,10 @@ import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GameModeId, useLandingStore } from '../store/useLandingStore';
+import { useTavernLayoutStore } from '../store/useTavernLayoutStore';
 import { translations } from '../i18n/translations';
 import { TavernExteriorShowcase, TavernHall } from './TavernHall';
-import { TavernGlbPropsLayer } from './TavernGlbPropsLayer';
-import { TABLE_ONE_POS, TableOneStoryCards } from './TableOneStoryCards';
-import { TABLE_TWO_POS, TableTwoFigurineMap } from './TableTwoFigurineMap';
-import { TABLE_THREE_POS, TableThreeWizardWorld } from './TableThreeWizardWorld';
+import { EditableTavernPropsLayer } from './EditableTavernPropsLayer';
 import { CameraRig } from './CameraRig';
 import { detectSoftwareWebGL } from './glPerf';
 
@@ -73,9 +71,18 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
   const hideLobbyHud = useLandingStore((s) => s.hideLobbyHud);
   const selectedMode = useLandingStore((s) => s.selectedMode);
   const hoveredMode = useLandingStore((s) => s.hoveredMode);
-  const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
 
+  const editMode = useTavernLayoutStore((s) => s.editMode);
+  const selectItem = useTavernLayoutStore((s) => s.selectItem);
+  const items = useTavernLayoutStore((s) => s.items);
+
+  const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
   const isExterior = lobbyStage === 'exterior';
+
+  const hoveredTableItem = useMemo(
+    () => (hoveredMode ? items.find((it) => it.tableMode === hoveredMode) ?? null : null),
+    [hoveredMode, items]
+  );
 
   const handleEnter = () => {
     if (onEnterInterior) {
@@ -96,41 +103,46 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: isExterior ? 1.14 : 1.1,
         }}
-        camera={{ position: [0.0, 2.94, 8.85], fov: 54, near: 0.1, far: 85 }}
+        camera={{ position: [0.15, 2.96, 8.95], fov: 58, near: 0.1, far: 95 }}
+        onPointerMissed={() => {
+          if (editMode) {
+            selectItem(null);
+          }
+        }}
       >
         <color attach="background" args={[isExterior ? '#141923' : '#130c08']} />
         <fog
           attach="fog"
-          args={isExterior ? ['#18202c', 22, 52] : ['#180f0a', 11.5, 28]}
+          args={isExterior ? ['#18202c', 28, 68] : ['#180f0a', 15, 34]}
         />
 
-        <WarmPbrEnvironment intensity={isExterior ? 0.65 : 0.42} />
+        <WarmPbrEnvironment intensity={isExterior ? 0.65 : 0.44} />
 
         {isExterior ? (
           <>
-            <hemisphereLight args={['#bcd4ff', '#3a2b1f', 0.72]} />
+            <hemisphereLight args={['#bcd4ff', '#3a2b1f', 0.75]} />
             <directionalLight
-              position={[11, 16, 12]}
+              position={[14, 19, 15]}
               intensity={2.35}
               color="#ffe4b8"
               castShadow={!isSoftwareGl}
               shadow-mapSize-width={1024}
               shadow-mapSize-height={1024}
-              shadow-camera-left={-14}
-              shadow-camera-right={14}
-              shadow-camera-top={14}
-              shadow-camera-bottom={-14}
+              shadow-camera-left={-18}
+              shadow-camera-right={18}
+              shadow-camera-top={18}
+              shadow-camera-bottom={-18}
             />
-            <directionalLight position={[-10, 8, -9]} intensity={0.65} color="#7dd3fc" />
+            <directionalLight position={[-12, 9, -11]} intensity={0.65} color="#7dd3fc" />
             <CameraRig />
             <TavernExteriorShowcase onEnterTavern={handleEnter} />
           </>
         ) : (
           <>
-            <ambientLight intensity={0.48} color="#ffe0bd" />
-            <hemisphereLight args={['#ffd9a8', '#2c1910', 0.42]} />
+            <ambientLight intensity={0.52} color="#ffe2c2" />
+            <hemisphereLight args={['#ffd9a8', '#2c1910', 0.46]} />
             <directionalLight
-              position={[-6.8, 7.2, 2.4]}
+              position={[-6.8, 8.2, 3.6]}
               intensity={1.35}
               color="#ffe6bd"
               castShadow={!isSoftwareGl}
@@ -141,30 +153,17 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
 
             <CameraRig />
             <TavernHall />
-            <TavernGlbPropsLayer />
+            <EditableTavernPropsLayer />
 
-            {/* The 3 Interactive Game Tables inside the Dressed Shell */}
-            <TableOneStoryCards />
-            <TableTwoFigurineMap />
-            <TableThreeWizardWorld />
-
-            {/* Show floating label ONLY for the hovered table so default view is 100% pure unobstructed 3D Game */}
-            {!hideLobbyHud && selectedMode === null && hoveredMode === 'story-cards' && (
+            {/* Subtle hover-only table pin (follows the table even after you drag it to a new position!) */}
+            {!hideLobbyHud && !editMode && selectedMode === null && hoveredMode && hoveredTableItem && (
               <TableFloatingPin
-                mode="story-cards"
-                position={[TABLE_ONE_POS[0] + 0.35, 1.48, TABLE_ONE_POS[2]]}
-              />
-            )}
-            {!hideLobbyHud && selectedMode === null && hoveredMode === 'figurine-map' && (
-              <TableFloatingPin
-                mode="figurine-map"
-                position={[TABLE_TWO_POS[0], 1.52, TABLE_TWO_POS[2]]}
-              />
-            )}
-            {!hideLobbyHud && selectedMode === null && hoveredMode === 'living-world' && (
-              <TableFloatingPin
-                mode="living-world"
-                position={[TABLE_THREE_POS[0] - 0.30, 1.48, TABLE_THREE_POS[2]]}
+                mode={hoveredMode}
+                position={[
+                  hoveredTableItem.position[0],
+                  hoveredTableItem.position[1] + 1.32,
+                  hoveredTableItem.position[2],
+                ]}
               />
             )}
           </>
