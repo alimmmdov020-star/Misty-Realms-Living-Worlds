@@ -190,6 +190,62 @@ const READY_GLB_PROPS: readonly ReadyGlbCatalogItem[] = [
     source: 'external_cc0',
     label: { en: 'Village Supply Cart', az: 'Kənd Arabası' },
   },
+  {
+    id: 'fig_knight_miniature',
+    url: './models/external/fig_knight_miniature.glb',
+    targetHeightMeters: 0.28,
+    source: 'external_cc0',
+    label: { en: 'Knight Miniature', az: 'Cəngavər Fiquru' },
+  },
+  {
+    id: 'fig_wizard_miniature',
+    url: './models/external/fig_wizard_miniature.glb',
+    targetHeightMeters: 0.28,
+    source: 'external_cc0',
+    label: { en: 'Wizard Miniature', az: 'Sehrbaz Fiquru' },
+  },
+  {
+    id: 'fig_dragon_miniature',
+    url: './models/external/fig_dragon_miniature.glb',
+    targetHeightMeters: 0.36,
+    source: 'external_cc0',
+    label: { en: 'Bronze Dragon Miniature', az: 'Əjdaha Fiquru' },
+  },
+  {
+    id: 'prop_arcane_crystals',
+    url: './models/external/prop_arcane_crystals.glb',
+    targetHeightMeters: 0.24,
+    source: 'external_cc0',
+    label: { en: 'Arcane Crystals', az: 'Sehrli Kristallar' },
+  },
+  {
+    id: 'prop_purple_potion_flask',
+    url: './models/external/prop_purple_potion_flask.glb',
+    targetHeightMeters: 0.20,
+    source: 'external_cc0',
+    label: { en: 'Purple Potion Flask', az: 'Bənövşəyi İksir' },
+  },
+  {
+    id: 'prop_jeweled_chalice',
+    url: './models/external/prop_jeweled_chalice.glb',
+    targetHeightMeters: 0.22,
+    source: 'external_cc0',
+    label: { en: 'Jeweled Chalice', az: 'Zümrüd Qədəh' },
+  },
+  {
+    id: 'prop_tabletop_hourglass',
+    url: './models/external/prop_tabletop_hourglass.glb',
+    targetHeightMeters: 0.25,
+    source: 'external_cc0',
+    label: { en: 'Turn Hourglass', az: 'Qum Saatı' },
+  },
+  {
+    id: 'prop_ancient_scroll',
+    url: './models/external/prop_ancient_scroll.glb',
+    targetHeightMeters: 0.14,
+    source: 'external_cc0',
+    label: { en: 'Ancient Quest Scroll', az: 'Qədim Parşömen' },
+  },
 ];
 
 const SOURCE_BADGE_META: Record<AssetLicenseSource, { labelAz: string; labelEn: string; color: string }> = {

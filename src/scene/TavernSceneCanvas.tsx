@@ -42,7 +42,7 @@ function TableFloatingPin({
   const selectedMode = useLandingStore((s) => s.selectedMode);
   const hoveredMode = useLandingStore((s) => s.hoveredMode);
   const setHoveredMode = useLandingStore((s) => s.setHoveredMode);
-  const toggleMode = useLandingStore((s) => s.toggleMode);
+  const selectMode = useLandingStore((s) => s.selectMode);
 
   const info = translations[language].modes[mode];
   const isSelected = selectedMode === mode;
@@ -54,7 +54,7 @@ function TableFloatingPin({
         type="button"
         onClick={(e) => {
           e.stopPropagation();
-          toggleMode(mode);
+          selectMode(mode);
         }}
         onMouseEnter={() => setHoveredMode(mode)}
         onMouseLeave={() => setHoveredMode(null)}
@@ -72,7 +72,6 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
   const setLobbyStage = useLandingStore((s) => s.setLobbyStage);
   const hideLobbyHud = useLandingStore((s) => s.hideLobbyHud);
   const selectedMode = useLandingStore((s) => s.selectedMode);
-  const selectMode = useLandingStore((s) => s.selectMode);
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
 
   const isExterior = lobbyStage === 'exterior';
@@ -94,10 +93,9 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
           antialias: !isSoftwareGl,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: isExterior ? 1.12 : 1.08,
+          toneMappingExposure: isExterior ? 1.14 : 1.1,
         }}
-        camera={{ position: [0.25, 3.05, 6.22], fov: 50, near: 0.1, far: 65 }}
-        onPointerMissed={() => selectMode(null)}
+        camera={{ position: [0.08, 2.74, 6.26], fov: 54, near: 0.1, far: 72 }}
       >
         <color attach="background" args={[isExterior ? '#141923' : '#130c08']} />
         <fog
@@ -153,7 +151,7 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
               <>
                 <TableFloatingPin
                   mode="story-cards"
-                  position={[TABLE_ONE_POS[0] + 0.35, 1.52, TABLE_ONE_POS[2]]}
+                  position={[TABLE_ONE_POS[0] + 0.75, 1.52, TABLE_ONE_POS[2]]}
                 />
                 <TableFloatingPin
                   mode="figurine-map"

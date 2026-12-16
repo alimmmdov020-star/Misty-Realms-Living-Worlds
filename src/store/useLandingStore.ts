@@ -6,6 +6,7 @@ export type TablePlayStyle = 'cards' | 'cardless-sheet';
 export type ProgressionMode = 'level-tree' | 'sequence';
 export type AppWorkspaceView = 'landing' | 'table1-seat' | 'building-studio' | 'world-atlas';
 export type LobbyStageView = 'interior' | 'exterior';
+export type LobbyCameraAngle = 'overview' | 'hearth' | 'bar' | 'balcony';
 
 export interface ModularMechanicsState {
   hpEnabled: boolean;
@@ -19,7 +20,10 @@ export interface ModularMechanicsState {
 interface LandingState {
   activeView: AppWorkspaceView;
   lobbyStage: LobbyStageView;
+  cameraAngle: LobbyCameraAngle;
+  cameraResetNonce: number;
   hideLobbyHud: boolean;
+  showTableDetails: boolean;
   language: Language;
   selectedMode: GameModeId | null;
   hoveredMode: GameModeId | null;
@@ -31,7 +35,10 @@ interface LandingState {
   mechanics: ModularMechanicsState;
   setActiveView: (view: AppWorkspaceView) => void;
   setLobbyStage: (stage: LobbyStageView) => void;
+  setCameraAngle: (angle: LobbyCameraAngle) => void;
+  resetCamera: () => void;
   setHideLobbyHud: (hide: boolean) => void;
+  setShowTableDetails: (show: boolean) => void;
   setLanguage: (lang: Language) => void;
   selectMode: (mode: GameModeId | null) => void;
   toggleMode: (mode: GameModeId) => void;
@@ -86,7 +93,10 @@ function getInitialSelectedMode(): GameModeId | null {
 export const useLandingStore = create<LandingState>((set) => ({
   activeView: getInitialActiveView(),
   lobbyStage: getInitialLobbyStage(),
+  cameraAngle: 'overview',
+  cameraResetNonce: 0,
   hideLobbyHud: getInitialHideLobbyHud(),
+  showTableDetails: false,
   language: 'az',
   selectedMode: getInitialSelectedMode(),
   hoveredMode: null,
@@ -108,14 +118,39 @@ export const useLandingStore = create<LandingState>((set) => ({
     set((state) => ({
       lobbyStage,
       selectedMode: lobbyStage === 'exterior' ? null : state.selectedMode,
+      showTableDetails: false,
+      cameraResetNonce: state.cameraResetNonce + 1,
+    })),
+  setCameraAngle: (cameraAngle) =>
+    set((state) => ({
+      lobbyStage: 'interior',
+      cameraAngle,
+      selectedMode: null,
+      showTableDetails: false,
+      cameraResetNonce: state.cameraResetNonce + 1,
+    })),
+  resetCamera: () =>
+    set((state) => ({
+      cameraResetNonce: state.cameraResetNonce + 1,
     })),
   setHideLobbyHud: (hideLobbyHud) => set({ hideLobbyHud }),
+  setShowTableDetails: (showTableDetails) => set({ showTableDetails }),
   setLanguage: (language) => set({ language }),
-  selectMode: (selectedMode) => set({ selectedMode }),
-  toggleMode: (mode) =>
+  selectMode: (selectedMode) =>
     set((state) => ({
-      selectedMode: state.selectedMode === mode ? null : mode,
+      selectedMode,
+      showTableDetails: selectedMode === null ? false : state.selectedMode === selectedMode ? state.showTableDetails : false,
+      cameraResetNonce: state.cameraResetNonce + 1,
     })),
+  toggleMode: (mode) =>
+    set((state) => {
+      const next = state.selectedMode === mode ? null : mode;
+      return {
+        selectedMode: next,
+        showTableDetails: false,
+        cameraResetNonce: state.cameraResetNonce + 1,
+      };
+    }),
   setHoveredMode: (hoveredMode) => set({ hoveredMode }),
   setTablePlayStyle: (tablePlayStyle) =>
     set((state) => ({

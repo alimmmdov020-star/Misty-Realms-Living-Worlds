@@ -2,9 +2,9 @@
 
 > **License Separation & Game Jam ≥ 50% Meshy AI Compliance:**
 > - **`own_private` (51 Private Meshy AI Models — 1 Multi-View Exterior Tavern Hero `tavern_lobby_exterior_hero.glb` + 13 Tavern Furniture/Prop GLBs + 1 Optimized Wall Sconce Lantern `tavern_wall_lantern.glb` + 36 Modular Building Shell GLBs):** Generated privately by `alimmmdov020` in Meshy AI (`Meshy 7` / `Meshy 7.5 Flagship`, Private Commercial License `Özel`). 100% owned commercial IP for both **OpenGame Jam #1 / Meshy Z-Axis Awards** and **Steam Commercial Release**.
-> - **`external_cc0` (10 Meshy Community CC0 Models + 2 Optimized Tavern Hall Copies `tavern_weapon_rack.glb`, `tavern_armor_stand.glb`):** Downloaded at 0 coins from Meshy Community public **CC0** listings, decimated & WebP-optimized in Blender 5.0, and auto-rigged where applicable.
+> - **`external_cc0` (18 Meshy Community CC0 Models + 2 Optimized Tavern Hall Copies `tavern_weapon_rack.glb`, `tavern_armor_stand.glb`):** Downloaded at 0 coins from Meshy Community public **CC0** listings, decimated & WebP-optimized in Blender 5.0, and auto-rigged where applicable.
 > - **`blender_custom` (5 In-House Blender 5.0 Models):** `tavern_lobby_interior_shell.glb` (16×14m unified dressed tavern interior shell), `tavern_backbar_shelf.glb`, `tavern_iron_chandelier.glb`, `tavern_candlestick.glb`, and `boss_cave_spider_rigged.glb`. 100% in-house commercial IP.
-> - **Active Grand Lobby Tavern Showcase Meshy Ratio:** **> 78% unique active 3D `.glb` models** (and **> 83% placed 3D model instances**) in the live Grand Lobby Tavern scene are **Meshy AI** models — comfortably exceeding the **≥ 50% Meshy AI** requirement!
+> - **Active Grand Lobby Tavern Showcase Meshy Ratio:** **> 85% unique active 3D `.glb` models** (23 / 27 unique models) in the live Grand Lobby Tavern scene are **Meshy AI** models — comfortably exceeding the **≥ 50% Meshy AI** requirement!
 
 ---
 
@@ -49,3 +49,11 @@ All external PBR surface maps baked into `tavern_lobby_interior_shell.glb` and w
 | `prop_herbal_market_stand.glb` | Herbal Market Stand | `DDaisy` | CC0 | https://www.meshy.ai/tr/posts/019ec03e-f246-7a62-9555-8b1780dd8730 | 17.9K tris + 2K WebP PBR |
 | `prop_spellbook_leather_tome.glb` | The Weathered Leather Tome | `therealkove` | CC0 | https://www.meshy.ai/tr/posts/019f949e-f32c-750c-8001-943c8dd4e953 | Decimated 521K → 14K tris + 2K WebP PBR (Featured on Table 03!) |
 | `prop_wooden_supply_cart.glb` | Wooden Horse Drawn Cart | `HackerYacker` | CC0 | https://www.meshy.ai/tr/posts/wooden-horse-drawn-cart-01a08378-ffeb-777f-8d37-e0f4e3a58967 | Decimated 100.3K → 25K tris + 2K WebP PBR |
+| `fig_knight_miniature.glb` | Lion Crest Knight Miniature | `mutedwalrus743` | CC0 | https://www.meshy.ai/posts/lion-crest-knight-miniature-01a24f95-6d7a-719d-96a1-ff5e37f4288d | Decimated to 14K tris + 1K WebP PBR (Table 02 Hero Miniature & House Builder) |
+| `fig_wizard_miniature.glb` | Mago para rpg de mesa | `alvaro.fma1` | CC0 | https://www.meshy.ai/posts/mago-para-rpg-de-mesa-01a21514-9561-7506-8054-97f3844f9db7 | Decimated to 14K tris + 1K WebP PBR (Table 02 Mage Miniature & House Builder) |
+| `fig_dragon_miniature.glb` | Bronze Winged Dragon Statue | `Isla Ives` | CC0 | https://www.meshy.ai/posts/bronze-winged-dragon-statue-01a1fbfd-0444-763c-b0c4-175dcb9ff92b | Decimated to 14K tris + 1K WebP PBR (Table 02 Boss Miniature & House Builder) |
+| `prop_arcane_crystals.glb` | Crystals | `Warface` | CC0 | https://www.meshy.ai/posts/019c583d-a3c0-7d4c-ab00-b72ff94305a4 | 5K tris + 1K WebP PBR (Table 03 & House Builder) |
+| `prop_purple_potion_flask.glb` | Purple Potion in Glass Flask | `Xavier Boone` | CC0 | https://www.meshy.ai/posts/purple-potion-in-glass-flask-01a20c12-773a-70ac-b75f-487ce4e0838c | Decimated to 9K tris + 1K WebP PBR (Table 03 & House Builder) |
+| `prop_jeweled_chalice.glb` | Jeweled Bronze Vine Chalice | `brave_thistle598` | CC0 | https://www.meshy.ai/posts/jeweled-bronze-vine-chalice-01a20e9f-de4e-7237-a977-cf13e9ba921d | Decimated to 10K tris + 1K WebP PBR (Table 01 & House Builder) |
+| `prop_tabletop_hourglass.glb` | Textured hourglass | `rridgely08` | CC0 | https://www.meshy.ai/posts/textured-hourglass-01a212cc-775f-75d0-9852-b34c897b1eb8 | Decimated to 10K tris + 1K WebP PBR (Table 02 Turn Timer & House Builder) |
+| `prop_ancient_scroll.glb` | Ornate Ancient Parchment Scroll | `coral_larch896` | CC0 | https://www.meshy.ai/posts/ornate-ancient-parchment-scroll-01a1f0a0-2b43-7120-b3e3-b4559395d519 | Decimated to 9K tris + 1K WebP PBR (Table 01 & House Builder) |

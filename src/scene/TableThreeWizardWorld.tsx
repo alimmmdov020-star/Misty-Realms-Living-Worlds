@@ -17,7 +17,7 @@ export const TABLE_THREE_POS: [number, number, number] = [2.95, 0, 1.90];
 export function TableThreeWizardWorld() {
   const selectedMode = useLandingStore((s) => s.selectedMode);
   const hoveredMode = useLandingStore((s) => s.hoveredMode);
-  const toggleMode = useLandingStore((s) => s.toggleMode);
+  const selectMode = useLandingStore((s) => s.selectMode);
   const setHoveredMode = useLandingStore((s) => s.setHoveredMode);
 
   const isActive = selectedMode === 'living-world';
@@ -107,8 +107,9 @@ export function TableThreeWizardWorld() {
     <group
       position={TABLE_THREE_POS}
       onClick={(e) => {
+        if (e.delta > 6) return;
         e.stopPropagation();
-        toggleMode('living-world');
+        selectMode('living-world');
       }}
       onPointerOver={(e) => {
         e.stopPropagation();
@@ -182,7 +183,7 @@ export function TableThreeWizardWorld() {
         />
       </group>
 
-      {/* Brass Candlestick & Ale Tankard on Table 3 */}
+      {/* Brass Candlestick, Ale Tankard, Arcane Crystal Cluster & Purple Potion Flask on Table 3 */}
       <AssetModelLoader
         url="./models/tavern_candlestick.glb"
         position={[0.44, TABLETOP_Y, -0.34]}
@@ -194,6 +195,18 @@ export function TableThreeWizardWorld() {
         position={[-0.48, TABLETOP_Y, 0.34]}
         rotation={[0, -0.45, 0]}
         targetHeightMeters={0.21}
+      />
+      <AssetModelLoader
+        url="./models/external/prop_arcane_crystals.glb"
+        position={[-0.54, TABLETOP_Y, 0.04]}
+        rotation={[0, 0.65, 0]}
+        targetHeightMeters={0.22}
+      />
+      <AssetModelLoader
+        url="./models/external/prop_purple_potion_flask.glb"
+        position={[0.52, TABLETOP_Y, -0.06]}
+        rotation={[0, -0.35, 0]}
+        targetHeightMeters={0.19}
       />
 
       {/* Rising 3D Living World Terrain Miniature Projection (Zero NPCs — pure world landscape!) */}

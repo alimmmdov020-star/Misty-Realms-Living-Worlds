@@ -83,7 +83,7 @@ export function TableOneStoryCards() {
   const selectedMode = useLandingStore((s) => s.selectedMode);
   const hoveredMode = useLandingStore((s) => s.hoveredMode);
   const cardsEnabled = useLandingStore((s) => s.mechanics.cardsEnabled);
-  const toggleMode = useLandingStore((s) => s.toggleMode);
+  const selectMode = useLandingStore((s) => s.selectMode);
   const setHoveredMode = useLandingStore((s) => s.setHoveredMode);
 
   const isActive = selectedMode === 'story-cards';
@@ -225,8 +225,9 @@ export function TableOneStoryCards() {
     <group
       position={TABLE_ONE_POS}
       onClick={(e) => {
+        if (e.delta > 6) return;
         e.stopPropagation();
-        toggleMode('story-cards');
+        selectMode('story-cards');
       }}
       onPointerOver={(e) => {
         e.stopPropagation();
@@ -348,7 +349,7 @@ export function TableOneStoryCards() {
         <meshStandardMaterial color="#d97706" metalness={0.45} roughness={0.28} />
       </mesh>
 
-      {/* Real Meshy Ale Tankard & Ornate Brass Candlestick on Table 1 */}
+      {/* Real Meshy Ale Tankard, Jeweled Chalice, Ancient Scroll & Brass Candlestick on Table 1 */}
       <AssetModelLoader
         url="./models/ale_tankard.glb"
         position={[-0.46, TABLETOP_Y, -0.34]}
@@ -360,6 +361,18 @@ export function TableOneStoryCards() {
         position={[0.46, TABLETOP_Y, -0.34]}
         rotation={[0, -0.4, 0]}
         targetHeightMeters={0.26}
+      />
+      <AssetModelLoader
+        url="./models/external/prop_jeweled_chalice.glb"
+        position={[0.48, TABLETOP_Y, 0.18]}
+        rotation={[0, -0.8, 0]}
+        targetHeightMeters={0.20}
+      />
+      <AssetModelLoader
+        url="./models/external/prop_ancient_scroll.glb"
+        position={[-0.44, TABLETOP_Y, 0.34]}
+        rotation={[0, 0.48, 0]}
+        targetHeightMeters={0.11}
       />
 
       <pointLight

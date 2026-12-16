@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
-  ChevronDown,
-  Compass,
+  BookOpen,
+  Camera,
   DoorOpen,
   Eye,
   EyeOff,
@@ -13,23 +13,37 @@ import {
   Home,
   Image as ImageIcon,
   Map as MapIcon,
+  MousePointerClick,
   Play,
+  RotateCcw,
   ScrollText,
   Sparkles,
   Swords,
   Wand2,
+  X,
 } from 'lucide-react';
 import { useConceptVaultStore } from '../store/useConceptVaultStore';
 import { translations } from '../i18n/translations';
-import { GameModeId, useLandingStore } from '../store/useLandingStore';
+import {
+  GameModeId,
+  LobbyCameraAngle,
+  useLandingStore,
+} from '../store/useLandingStore';
 import { TavernSceneCanvas } from '../scene/TavernSceneCanvas';
 
 const MODE_ORDER: GameModeId[] = ['story-cards', 'figurine-map', 'living-world'];
 
-function ModeIcon({ id }: { id: GameModeId }) {
-  if (id === 'story-cards') return <ScrollText size={18} />;
-  if (id === 'figurine-map') return <Swords size={18} />;
-  return <Wand2 size={18} />;
+const CAMERA_ANGLES: { id: LobbyCameraAngle; az: string; en: string }[] = [
+  { id: 'overview', az: 'Ümumi', en: 'Overview' },
+  { id: 'hearth', az: 'Kamin', en: 'Hearth' },
+  { id: 'bar', az: 'Bar', en: 'Bar' },
+  { id: 'balcony', az: 'Balkon', en: 'Balcony' },
+];
+
+function ModeIcon({ id, size = 16 }: { id: GameModeId; size?: number }) {
+  if (id === 'story-cards') return <ScrollText size={size} />;
+  if (id === 'figurine-map') return <Swords size={size} />;
+  return <Wand2 size={size} />;
 }
 
 export function StickyNavbar() {
@@ -46,7 +60,7 @@ export function StickyNavbar() {
       <div className="navbar-inner">
         <a href="#top" className="brand-lockup">
           <div className="brand-emblem">
-            <Flame size={19} />
+            <Flame size={18} />
           </div>
           <div>
             <div className="brand-title-row">
@@ -110,7 +124,7 @@ export function StickyNavbar() {
             onClick={() => setActiveView('table1-seat')}
           >
             <Play size={14} />
-            <span>{isAz ? '1-ci Stolda Otur' : 'Sit at Table 01'}</span>
+            <span>{isAz ? 'Oyuna Gir' : 'Enter Game'}</span>
           </button>
         </div>
       </div>
@@ -122,31 +136,40 @@ export function HeroTavernSection() {
   const language = useLandingStore((s) => s.language);
   const lobbyStage = useLandingStore((s) => s.lobbyStage);
   const setLobbyStage = useLandingStore((s) => s.setLobbyStage);
+  const cameraAngle = useLandingStore((s) => s.cameraAngle);
+  const setCameraAngle = useLandingStore((s) => s.setCameraAngle);
+  const resetCamera = useLandingStore((s) => s.resetCamera);
   const hideLobbyHud = useLandingStore((s) => s.hideLobbyHud);
   const setHideLobbyHud = useLandingStore((s) => s.setHideLobbyHud);
   const selectedMode = useLandingStore((s) => s.selectedMode);
   const selectMode = useLandingStore((s) => s.selectMode);
-  const toggleMode = useLandingStore((s) => s.toggleMode);
+  const showTableDetails = useLandingStore((s) => s.showTableDetails);
+  const setShowTableDetails = useLandingStore((s) => s.setShowTableDetails);
   const setHoveredMode = useLandingStore((s) => s.setHoveredMode);
   const tablePlayStyle = useLandingStore((s) => s.tablePlayStyle);
   const setTablePlayStyle = useLandingStore((s) => s.setTablePlayStyle);
   const setActiveView = useLandingStore((s) => s.setActiveView);
+  const openLaunchModal = useLandingStore((s) => s.openLaunchModal);
 
   const [doorTransitioning, setDoorTransitioning] = useState(false);
 
   const t = translations[language];
   const isAz = language === 'az';
   const isExterior = lobbyStage === 'exterior';
+  const activeModeInfo = selectedMode ? t.modes[selectedMode] : null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && selectedMode) {
+      if (e.key !== 'Escape') return;
+      if (showTableDetails) {
+        setShowTableDetails(false);
+      } else if (selectedMode) {
         selectMode(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedMode, selectMode]);
+  }, [selectedMode, selectMode, showTableDetails, setShowTableDetails]);
 
   const triggerDoorTransition = (targetStage: 'interior' | 'exterior') => {
     if (targetStage === lobbyStage) return;
@@ -159,9 +182,19 @@ export function HeroTavernSection() {
     }, 560);
   };
 
+  const handlePrimaryModeLaunch = (modeId: GameModeId) => {
+    if (modeId === 'story-cards') {
+      setActiveView('table1-seat');
+    } else if (modeId === 'living-world') {
+      openLaunchModal('living-world');
+    } else {
+      openLaunchModal('figurine-map');
+    }
+  };
+
   return (
     <section id="modes" className="hero-stage-section">
-      {/* Live 3D Grand Lobby Tavern Background Stage */}
+      {/* Full-Viewport Live 3D Grand Lobby Tavern */}
       <TavernSceneCanvas onEnterInterior={() => triggerDoorTransition('interior')} />
 
       {/* Warm Golden Doorway Threshold Fade */}
@@ -170,232 +203,330 @@ export function HeroTavernSection() {
         aria-hidden="true"
       />
 
-      {/* Foreground Hero Layout */}
-      <div className="hero-overlay-container">
-        {!hideLobbyHud ? (
-          <aside className="left-panel">
-            <div className="hero-intro-card">
-              <div className="eyebrow">
-                <Compass size={13} />
-                <span>{t.heroEyebrow}</span>
+      {/* Minimal Game-Entrance HUD Layer (Never Blocks the Tavern!) */}
+      <div className="lobby-hud-layer">
+        {/* Top Row: Ultra-clean Game Title Crest (left) + Stage/Pure-3D Toggle (right) */}
+        <div className="lobby-top-bar">
+          {!hideLobbyHud ? (
+            <div className="lobby-game-crest">
+              <div className="lobby-crest-kicker">
+                <Sparkles size={11} />
+                <span>
+                  {isExterior
+                    ? isAz
+                      ? 'ÇÖL TAVERNA GİRİŞİ'
+                      : 'GRAND TAVERN ENTRANCE'
+                    : isAz
+                      ? 'OYUN LOBBİSİ · 3 CANLI MASA'
+                      : 'GAME LOBBY · 3 LIVE TABLES'}
+                </span>
               </div>
-              <h1>{t.heroHeading}</h1>
-              <p>{t.heroIntro}</p>
+              <h1 className="lobby-crest-title">
+                {isAz ? 'Misty Realms' : 'Misty Realms'}
+              </h1>
+              <div className="lobby-crest-hint">
+                <MousePointerClick size={12} />
+                <span>
+                  {isExterior
+                    ? isAz
+                      ? 'Mausla fırlat · Qapıya bas və içəri gir'
+                      : 'Drag to orbit · Click the door to enter'
+                    : selectedMode
+                      ? isAz
+                        ? 'Mausla stolu yaxından fırlat · Ətraflı bilgi üçün aşağı kliklə'
+                        : 'Drag to inspect tabletop · Click Details below'
+                      : isAz
+                        ? 'Mausla ətrafa bax · Yaxınlaşmaq üçün istədiyin stola bas'
+                        : 'Drag to look around · Click any table to zoom in'}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div />
+          )}
+
+          {/* Top-Right Compact Stage & Camera Reset Controls */}
+          <div className="lobby-top-actions">
+            <div className="lobby-glass-pill-group">
+              <button
+                type="button"
+                className={`lobby-chip ${!isExterior ? 'is-active' : ''}`}
+                onClick={() => triggerDoorTransition('interior')}
+              >
+                <Flame size={13} />
+                <span>{isAz ? 'İçəri Lobbi' : 'Interior'}</span>
+              </button>
+              <button
+                type="button"
+                className={`lobby-chip ${isExterior ? 'is-active' : ''}`}
+                onClick={() => triggerDoorTransition('exterior')}
+              >
+                <Home size={13} />
+                <span>{isAz ? 'Çöl Taverna' : 'Exterior'}</span>
+              </button>
             </div>
 
+            <button
+              type="button"
+              className="lobby-icon-btn"
+              onClick={resetCamera}
+              title={isAz ? 'Kameranı İlkin Bucağa Qaytar' : 'Reset Camera Angle'}
+            >
+              <RotateCcw size={14} />
+            </button>
+
+            <button
+              type="button"
+              className={`lobby-icon-btn ${hideLobbyHud ? 'is-active' : ''}`}
+              onClick={() => setHideLobbyHud(!hideLobbyHud)}
+              title={isAz ? 'HUD-u Gizlət / Göstər' : 'Toggle Clean 3D View'}
+            >
+              {hideLobbyHud ? <Eye size={14} /> : <EyeOff size={14} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Right-Side Expandable Detailed Info Drawer (ONLY opens when clicking "Ətraflı Bilgi"!) */}
+        {!hideLobbyHud && !isExterior && selectedMode && activeModeInfo && showTableDetails && (
+          <aside className={`table-detail-drawer mode-${selectedMode}`}>
+            <div className="drawer-header">
+              <div className="drawer-badge-wrap">
+                <span className="drawer-roman-badge">
+                  <ModeIcon id={selectedMode} size={15} />
+                  <span>{activeModeInfo.roman}</span>
+                </span>
+                <div>
+                  <div className="drawer-table-kicker">{activeModeInfo.tableLabel}</div>
+                  <h2 className="drawer-title">{activeModeInfo.title}</h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="drawer-close-btn"
+                onClick={() => setShowTableDetails(false)}
+                aria-label={isAz ? 'Bağla' : 'Close'}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <p className="drawer-subtitle">{activeModeInfo.subtitle}</p>
+            <p className="drawer-description">{activeModeInfo.description}</p>
+
+            {selectedMode === 'story-cards' && (
+              <div className="inline-table-submode">
+                <button
+                  type="button"
+                  className={`submode-chip ${tablePlayStyle === 'cards' ? 'is-active' : ''}`}
+                  onClick={() => setTablePlayStyle('cards')}
+                >
+                  {isAz ? '✦ Masada Büyülü Kartlar' : '✦ Enchanted Cards'}
+                </button>
+                <button
+                  type="button"
+                  className={`submode-chip ${tablePlayStyle === 'cardless-sheet' ? 'is-active' : ''}`}
+                  onClick={() => setTablePlayStyle('cardless-sheet')}
+                >
+                  {isAz ? '📜 Kartsız Hekayə Səhifəsi' : '📜 Cardless Folio'}
+                </button>
+              </div>
+            )}
+
+            <div className="dm-highlight-box">
+              <Sparkles size={14} className="dm-highlight-icon" />
+              <span>{activeModeInfo.dmHighlight}</span>
+            </div>
+
+            <div className="live-action-indicator">
+              <span className="pulse-dot" />
+              <span>{activeModeInfo.liveTableAction}</span>
+            </div>
+
+            <div className="mode-tags" style={{ marginTop: 10 }}>
+              {activeModeInfo.tags.map((tag) => (
+                <span key={tag} className="mode-tag">
+                  {tag}
+                </span>
+              ))}
+            </div>
+
+            <div className="drawer-footer-actions">
+              <button
+                type="button"
+                className="action-btn-gold"
+                style={{ flex: 1, justifyContent: 'center' }}
+                onClick={() => handlePrimaryModeLaunch(selectedMode)}
+              >
+                <Play size={14} />
+                <span>
+                  {selectedMode === 'story-cards'
+                    ? isAz
+                      ? '1-ci Stolda Otur'
+                      : 'Sit at Table 01'
+                    : isAz
+                      ? 'Kampaniya Başlat'
+                      : 'Launch Mode'}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="lobby-secondary-btn"
+                onClick={() =>
+                  setActiveView(selectedMode === 'living-world' ? 'world-atlas' : 'building-studio')
+                }
+              >
+                {selectedMode === 'living-world' ? <MapIcon size={14} /> : <Hammer size={14} />}
+                <span>
+                  {selectedMode === 'living-world'
+                    ? isAz
+                      ? '2D Xəritə'
+                      : '2D Atlas'
+                    : isAz
+                      ? 'Ev Qurucu'
+                      : 'Builder'}
+                </span>
+              </button>
+            </div>
+          </aside>
+        )}
+
+        {/* Bottom Dock: Compact & Sleek (Changes cleanly per state) */}
+        {!hideLobbyHud && (
+          <div className="lobby-bottom-dock">
             {isExterior ? (
-              <div className="mode-card is-expanded" style={{ padding: '16px 18px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <span className="mode-table-label">
-                    {isAz ? 'ÇÖL TAVERNA VİTRİNİ' : 'EXTERIOR HERO TAVERN'}
+              <div className="exterior-cta-pill">
+                <button
+                  type="button"
+                  className="return-lobby-btn"
+                  onClick={() => triggerDoorTransition('interior')}
+                >
+                  <DoorOpen size={16} />
+                  <span>{isAz ? 'Qapıdan İçəri Lobbiyə Gir' : 'Enter Grand Tavern Lobby'}</span>
+                </button>
+              </div>
+            ) : selectedMode && activeModeInfo ? (
+              /* Compact Focused Table Bar — Never covers the tabletop! */
+              <div className={`table-focus-bar mode-${selectedMode}`}>
+                <button
+                  type="button"
+                  className="lobby-back-btn"
+                  onClick={() => selectMode(null)}
+                >
+                  <ArrowLeft size={14} />
+                  <span>{isAz ? 'Lobbiyə Qayıt' : 'Lobby'}</span>
+                </button>
+
+                <div className="table-focus-summary">
+                  <span className="table-focus-badge">
+                    <ModeIcon id={selectedMode} size={13} />
+                    <span>{activeModeInfo.roman}</span>
                   </span>
-                  <strong style={{ fontSize: '16px', color: '#fff6e5' }}>
-                    {isAz
-                      ? 'Dumanlı Diyarların Böyük Taverna Girişi'
-                      : 'The Grand Timber Hearth Inn'}
-                  </strong>
-                  <p className="mode-description" style={{ margin: 0 }}>
-                    {isAz
-                      ? 'Qapının üzərinə və ya aşağıdakı düyməyə klikləyərək isti kamin alovu, işıqlı şüşə rəfi və 3 interaktiv oyun masası olan daxili lobbiyə keçin.'
-                      : 'Click the glowing front timber porch door or the button below to step inside the warm candlelit tavern lobby and explore all 3 interactive tabletop modes.'}
-                  </p>
+                  <div className="table-focus-text">
+                    <strong>{activeModeInfo.title}</strong>
+                    <span>{activeModeInfo.subtitle}</span>
+                  </div>
+                </div>
+
+                <div className="table-focus-actions">
                   <button
                     type="button"
-                    className="action-btn-gold"
-                    onClick={() => triggerDoorTransition('interior')}
+                    className={`detail-trigger-btn ${showTableDetails ? 'is-open' : ''}`}
+                    onClick={() => setShowTableDetails(!showTableDetails)}
                   >
-                    <DoorOpen size={16} />
-                    <span>{isAz ? 'Qapıdan İçəri Lobbiyə Gir' : 'Enter Grand Tavern Lobby'}</span>
+                    <BookOpen size={14} />
+                    <span>
+                      {showTableDetails
+                        ? isAz
+                          ? 'Bilgini Gizlət'
+                          : 'Hide Details'
+                        : isAz
+                          ? 'Ətraflı Bilgi'
+                          : 'Detailed Info'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="return-lobby-btn"
+                    onClick={() => handlePrimaryModeLaunch(selectedMode)}
+                  >
+                    <Play size={13} />
+                    <span>
+                      {selectedMode === 'story-cards'
+                        ? isAz
+                          ? 'Stolda Otur'
+                          : 'Sit & Play'
+                        : isAz
+                          ? 'Başla'
+                          : 'Play'}
+                    </span>
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="accordion-stack">
-                {MODE_ORDER.map((modeId) => {
-                  const mode = t.modes[modeId];
-                  const isExpanded = selectedMode === modeId;
-
-                  return (
-                    <div
-                      key={modeId}
-                      className={`mode-card mode-${modeId} ${isExpanded ? 'is-expanded' : ''}`}
-                      onMouseEnter={() => setHoveredMode(modeId)}
-                      onMouseLeave={() => setHoveredMode(null)}
+              /* Compact Idle Lobby Navigation Dock: Camera Angles + 3 Tables + Mechanics Link */
+              <div className="lobby-idle-dock">
+                <div className="dock-group">
+                  <span className="dock-label">
+                    <Camera size={12} />
+                    <span>{isAz ? 'Bucaq:' : 'View:'}</span>
+                  </span>
+                  {CAMERA_ANGLES.map((ang) => (
+                    <button
+                      key={ang.id}
+                      type="button"
+                      className={`lobby-chip ${cameraAngle === ang.id ? 'is-active' : ''}`}
+                      onClick={() => setCameraAngle(ang.id)}
                     >
+                      {isAz ? ang.az : ang.en}
+                    </button>
+                  ))}
+                </div>
+
+                <span className="dock-sep" aria-hidden="true" />
+
+                <div className="dock-group">
+                  {MODE_ORDER.map((id) => {
+                    const mode = t.modes[id];
+                    return (
                       <button
+                        key={id}
                         type="button"
-                        className="mode-card-header"
-                        onClick={() => toggleMode(modeId)}
-                        aria-expanded={isExpanded}
+                        className="lobby-table-btn"
+                        onClick={() => selectMode(id)}
+                        onMouseEnter={() => setHoveredMode(id)}
+                        onMouseLeave={() => setHoveredMode(null)}
                       >
-                        <div className="mode-index-badge">
-                          <span className="mode-roman">{mode.code}</span>
-                          <ModeIcon id={modeId} />
-                        </div>
-
-                        <div className="mode-header-text">
-                          <span className="mode-table-label">{mode.tableLabel}</span>
-                          <span className="mode-title">{mode.title}</span>
-                          <span className="mode-subtitle">{mode.subtitle}</span>
-                        </div>
-
-                        <ChevronDown
-                          size={18}
-                          className={`mode-chevron ${isExpanded ? 'is-rotated' : ''}`}
-                        />
+                        <span className="dock-roman">{mode.roman}</span>
+                        <span>
+                          {id === 'story-cards'
+                            ? isAz
+                              ? 'Hekayə'
+                              : 'Story'
+                            : id === 'figurine-map'
+                              ? isAz
+                                ? '3D Xəritə'
+                                : '3D Map'
+                              : isAz
+                                ? 'Canlı Dünya'
+                                : '3D World'}
+                        </span>
                       </button>
+                    );
+                  })}
+                </div>
 
-                      <div className="mode-accordion-grid">
-                        <div className="mode-accordion-inner">
-                          <p className="mode-description">{mode.description}</p>
-
-                          {modeId === 'story-cards' && (
-                            <div className="inline-table-submode">
-                              <button
-                                type="button"
-                                className={`submode-chip ${tablePlayStyle === 'cards' ? 'is-active' : ''}`}
-                                onClick={() => setTablePlayStyle('cards')}
-                              >
-                                {isAz ? '✦ Masada Büyülü Kartlar' : '✦ Show Cards on Table'}
-                              </button>
-                              <button
-                                type="button"
-                                className={`submode-chip ${tablePlayStyle === 'cardless-sheet' ? 'is-active' : ''}`}
-                                onClick={() => setTablePlayStyle('cardless-sheet')}
-                              >
-                                {isAz ? '📜 Kartsız Hekayə Səhifəsi' : '📜 Cardless Story Folios'}
-                              </button>
-                            </div>
-                          )}
-
-                          <div className="dm-highlight-box">
-                            <Sparkles size={14} className="dm-highlight-icon" />
-                            <span>{mode.dmHighlight}</span>
-                          </div>
-
-                          <div className="camera-meta-line">{mode.cameraMeta}</div>
-
-                          <div className="mode-tags">
-                            {mode.tags.map((tag) => (
-                              <span key={tag} className="mode-tag">
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-
-                          <div className="live-action-indicator">
-                            <span className="pulse-dot" />
-                            <span>{mode.liveTableAction}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                <a
+                  href="#cards-sheet"
+                  className="lobby-icon-btn"
+                  title={isAz ? 'Aşağıda Mexanikaları Gör' : 'Explore Mechanics Below'}
+                >
+                  <ArrowDown size={14} />
+                </a>
               </div>
             )}
-
-            <div className="hero-cta-row">
-              <button
-                type="button"
-                className="action-btn-gold"
-                onClick={() => setActiveView('table1-seat')}
-              >
-                <Play size={15} />
-                <span>{isAz ? '1-ci Stolda Otur & Engine Test Et' : 'Sit at Table 01 & Test Engine'}</span>
-              </button>
-              <a href="#cards-sheet" className="hero-scroll-btn">
-                <ArrowDown size={15} />
-                <span>{isAz ? 'Özəllikləri Gör' : 'Explore Mechanics'}</span>
-              </a>
-            </div>
-          </aside>
-        ) : (
-          <div />
-        )}
-
-        {/* Bottom-Right Tavern Stage & Cinematic Table Camera HUD */}
-        <div className="hero-camera-hud">
-          {!isExterior && selectedMode !== null && (
-            <button
-              type="button"
-              className="return-lobby-btn"
-              onClick={() => selectMode(null)}
-            >
-              <ArrowLeft size={14} />
-              <span>{isAz ? 'Lobbiyə Qayıt' : 'Return to Lobby'}</span>
-            </button>
-          )}
-
-          {isExterior && (
-            <button
-              type="button"
-              className="return-lobby-btn"
-              onClick={() => triggerDoorTransition('interior')}
-            >
-              <DoorOpen size={14} />
-              <span>{isAz ? 'Qapıdan İçəri Gir' : 'Enter Tavern Door'}</span>
-            </button>
-          )}
-
-          <div className="lobby-stage-switcher">
-            <button
-              type="button"
-              className={`table-dot ${!isExterior ? 'is-active' : ''}`}
-              onClick={() => triggerDoorTransition('interior')}
-            >
-              <Flame size={12} style={{ marginRight: 5, verticalAlign: '-1px' }} />
-              {isAz ? 'İçəri Lobbi' : 'Interior Lobby'}
-            </button>
-            <button
-              type="button"
-              className={`table-dot ${isExterior ? 'is-active' : ''}`}
-              onClick={() => triggerDoorTransition('exterior')}
-            >
-              <Home size={12} style={{ marginRight: 5, verticalAlign: '-1px' }} />
-              {isAz ? 'Çöl Taverna' : 'Exterior Hero'}
-            </button>
-            <button
-              type="button"
-              className={`table-dot ${hideLobbyHud ? 'is-active' : ''}`}
-              onClick={() => setHideLobbyHud(!hideLobbyHud)}
-              title={isAz ? 'Paneli Gizlət / Göstər' : 'Toggle Pure 3D View'}
-            >
-              {hideLobbyHud ? <Eye size={13} /> : <EyeOff size={13} />}
-            </button>
           </div>
-
-          {!isExterior && (
-            <>
-              <div className="camera-status-pill">
-                <span className="status-label">{t.activeTablePrefix}</span>
-                <strong className="status-value">
-                  {selectedMode ? t.modes[selectedMode].tableLabel : t.overviewActiveLabel}
-                </strong>
-              </div>
-
-              <div className="quick-table-dots">
-                <button
-                  type="button"
-                  className={`table-dot ${selectedMode === null ? 'is-active' : ''}`}
-                  onClick={() => selectMode(null)}
-                >
-                  {t.overviewBtn}
-                </button>
-                {MODE_ORDER.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`table-dot ${selectedMode === id ? 'is-active' : ''}`}
-                    onClick={() => toggleMode(id)}
-                  >
-                    {t.modes[id].code}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+        )}
       </div>
     </section>
   );

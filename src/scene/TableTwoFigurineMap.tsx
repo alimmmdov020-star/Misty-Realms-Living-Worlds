@@ -7,86 +7,6 @@ import { AssetModelLoader } from './AssetModelLoader';
 
 export const TABLE_TWO_POS: [number, number, number] = [0.15, 0, -0.35];
 
-/**
- * Miniature carved board-game tabletop piece (~24cm scale figurine on circular brass/stone pedestal).
- * Strictly an inanimate tabletop miniature token on the diorama board (not an NPC character).
- */
-function MiniatureBoardPiece({
-  color,
-  accent,
-  emblem,
-}: {
-  color: string;
-  accent: string;
-  emblem: 'blade' | 'bow' | 'orb';
-}) {
-  return (
-    <group scale={0.86}>
-      <mesh position={[0, 0.018, 0]} castShadow>
-        <cylinderGeometry args={[0.088, 0.104, 0.036, 16]} />
-        <meshStandardMaterial color="#3b3632" metalness={0.4} roughness={0.55} />
-      </mesh>
-      <mesh position={[0, 0.037, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.088, 0.009, 6, 18]} />
-        <meshStandardMaterial color="#d9a441" metalness={0.85} roughness={0.26} />
-      </mesh>
-      <mesh position={[0, 0.125, 0]} castShadow>
-        <cylinderGeometry args={[0.036, 0.068, 0.18, 10]} />
-        <meshStandardMaterial color={color} metalness={0.22} roughness={0.52} />
-      </mesh>
-      <mesh position={[0, 0.235, 0]} castShadow>
-        <octahedronGeometry args={[0.052, 1]} />
-        <meshStandardMaterial color={accent} metalness={0.45} roughness={0.38} />
-      </mesh>
-      {emblem === 'blade' && (
-        <mesh position={[0.075, 0.16, 0.03]} rotation={[0.3, 0, -0.3]} castShadow>
-          <boxGeometry args={[0.016, 0.18, 0.028]} />
-          <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.2} />
-        </mesh>
-      )}
-      {emblem === 'bow' && (
-        <mesh position={[0.07, 0.15, 0.04]} rotation={[0, 0.5, 0]}>
-          <torusGeometry args={[0.062, 0.009, 6, 12, Math.PI]} />
-          <meshStandardMaterial color="#b45309" roughness={0.65} />
-        </mesh>
-      )}
-      {emblem === 'orb' && (
-        <mesh position={[0.075, 0.18, 0.04]}>
-          <sphereGeometry args={[0.028, 10, 10]} />
-          <meshBasicMaterial color="#67e8f9" />
-        </mesh>
-      )}
-    </group>
-  );
-}
-
-function BossBoardPiece() {
-  return (
-    <group scale={0.9}>
-      <mesh position={[0, 0.022, 0]} castShadow>
-        <cylinderGeometry args={[0.135, 0.155, 0.044, 18]} />
-        <meshStandardMaterial color="#23192d" metalness={0.5} roughness={0.5} />
-      </mesh>
-      <mesh position={[0, 0.044, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.135, 0.01, 6, 20]} />
-        <meshStandardMaterial color="#c084fc" metalness={0.8} roughness={0.28} />
-      </mesh>
-      <mesh position={[0, 0.18, 0]} castShadow>
-        <dodecahedronGeometry args={[0.125, 0]} />
-        <meshStandardMaterial color="#2f1c42" roughness={0.48} metalness={0.35} />
-      </mesh>
-      <mesh position={[-0.06, 0.32, 0.01]} rotation={[0.2, 0, 0.45]}>
-        <coneGeometry args={[0.024, 0.11, 8]} />
-        <meshStandardMaterial color="#c084fc" emissive="#7e22ce" emissiveIntensity={0.5} />
-      </mesh>
-      <mesh position={[0.06, 0.32, 0.01]} rotation={[0.2, 0, -0.45]}>
-        <coneGeometry args={[0.024, 0.11, 8]} />
-        <meshStandardMaterial color="#c084fc" emissive="#7e22ce" emissiveIntensity={0.5} />
-      </mesh>
-    </group>
-  );
-}
-
 function MiniTree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   return (
     <group position={position} scale={scale}>
@@ -113,7 +33,7 @@ function MiniTree({ position, scale = 1 }: { position: [number, number, number];
 export function TableTwoFigurineMap() {
   const selectedMode = useLandingStore((s) => s.selectedMode);
   const hoveredMode = useLandingStore((s) => s.hoveredMode);
-  const toggleMode = useLandingStore((s) => s.toggleMode);
+  const selectMode = useLandingStore((s) => s.selectMode);
   const setHoveredMode = useLandingStore((s) => s.setHoveredMode);
 
   const isActive = selectedMode === 'figurine-map';
@@ -212,8 +132,9 @@ export function TableTwoFigurineMap() {
     <group
       position={TABLE_TWO_POS}
       onClick={(e) => {
+        if (e.delta > 6) return;
         e.stopPropagation();
-        toggleMode('figurine-map');
+        selectMode('figurine-map');
       }}
       onPointerOver={(e) => {
         e.stopPropagation();
@@ -266,12 +187,18 @@ export function TableTwoFigurineMap() {
         targetHeightMeters={0.96}
       />
 
-      {/* Corner Ale Tankard & Brass Candlestick on the War Table */}
+      {/* Corner Ale Tankard, Sands of Time Hourglass & Brass Candlestick on the War Table */}
       <AssetModelLoader
         url="./models/ale_tankard.glb"
         position={[-0.96, TABLETOP_Y, 0.36]}
         rotation={[0, 0.4, 0]}
         targetHeightMeters={0.21}
+      />
+      <AssetModelLoader
+        url="./models/external/prop_tabletop_hourglass.glb"
+        position={[0.96, TABLETOP_Y, 0.34]}
+        rotation={[0, -0.35, 0]}
+        targetHeightMeters={0.24}
       />
       <AssetModelLoader
         url="./models/tavern_candlestick.glb"
@@ -323,18 +250,30 @@ export function TableTwoFigurineMap() {
         <MiniTree position={[0.55, 0.06, -0.25]} scale={1.02} />
       </group>
 
-      {/* Tabletop Miniature Board Pieces */}
-      <group ref={knightRef} position={[-0.20, BOARD_TOP_Y, 0.02]} rotation={[0, Math.PI / 2, 0]}>
-        <MiniatureBoardPiece color="#2563eb" accent="#f59e0b" emblem="blade" />
+      {/* Real Sculpted Meshy CC0 Tabletop Miniature Figurines on the 3D Battle Map */}
+      <group ref={knightRef} position={[-0.18, BOARD_TOP_Y, 0.04]} rotation={[0, Math.PI / 2, 0]}>
+        <AssetModelLoader
+          url="./models/external/fig_knight_miniature.glb"
+          targetHeightMeters={0.28}
+        />
       </group>
-      <group ref={archerRef} position={[-0.40, BOARD_TOP_Y, 0.20]} rotation={[0, 1.25, 0]}>
-        <MiniatureBoardPiece color="#15803d" accent="#22c55e" emblem="bow" />
+      <group ref={archerRef} position={[-0.44, BOARD_TOP_Y, 0.16]} rotation={[0, 1.0, 0]}>
+        <AssetModelLoader
+          url="./models/external/prop_arcane_crystals.glb"
+          targetHeightMeters={0.14}
+        />
       </group>
-      <group ref={mageRef} position={[-0.42, BOARD_TOP_Y, -0.18]} rotation={[0, 1.75, 0]}>
-        <MiniatureBoardPiece color="#991b1b" accent="#fb7185" emblem="orb" />
+      <group ref={mageRef} position={[-0.44, BOARD_TOP_Y, -0.14]} rotation={[0, 1.45, 0]}>
+        <AssetModelLoader
+          url="./models/external/fig_wizard_miniature.glb"
+          targetHeightMeters={0.27}
+        />
       </group>
-      <group ref={bossRef} position={[0.34, BOARD_TOP_Y, -0.04]} rotation={[0, -Math.PI / 2, 0]}>
-        <BossBoardPiece />
+      <group ref={bossRef} position={[0.34, BOARD_TOP_Y, -0.02]} rotation={[0, -Math.PI / 2, 0]}>
+        <AssetModelLoader
+          url="./models/external/fig_dragon_miniature.glb"
+          targetHeightMeters={0.35}
+        />
       </group>
 
       {/* Animated Golden Skill Bolt & Tactical Clash Ring */}
