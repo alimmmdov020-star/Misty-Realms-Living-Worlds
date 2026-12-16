@@ -363,6 +363,14 @@ function ModularBlockNode({
           <AssetModelLoader
             url={def.meshyGlbUrl ?? './models/modular/wall_window_opening.glb'}
             fitBoxMeters={[W + 0.04, H + 0.02, T + 0.06]}
+            fallback={
+              <group>
+                <MultiFaceWallBox position={[0, 0.55, 0]} size={[W, 1.1, T]} innerTex={innerTex} outerTex={outerTex} trimTex={trimTex} />
+                <MultiFaceWallBox position={[0, 2.65 + (H - 2.65) / 2, 0]} size={[W, H - 2.65, T]} innerTex={innerTex} outerTex={outerTex} trimTex={trimTex} />
+                <MultiFaceWallBox position={[-0.8, 1.875, 0]} size={[0.4, 1.55, T]} innerTex={innerTex} outerTex={outerTex} trimTex={trimTex} />
+                <MultiFaceWallBox position={[0.8, 1.875, 0]} size={[0.4, 1.55, T]} innerTex={innerTex} outerTex={outerTex} trimTex={trimTex} />
+              </group>
+            }
           />
           {insertState !== 'broken' && (
             <group
@@ -373,6 +381,11 @@ function ModularBlockNode({
                 url={def.insertGlbUrl ?? './models/modular/inserts/window_leaded_glass.glb'}
                 fitBoxMeters={[0.92, H * 0.34, 0.09]}
                 pivotMode="hinge-left"
+                fallback={
+                  <mesh position={[0.45, H * 0.16, 0]} material={glassMat}>
+                    <boxGeometry args={[0.92, H * 0.34, 0.05]} />
+                  </mesh>
+                }
               />
             </group>
           )}
@@ -385,6 +398,13 @@ function ModularBlockNode({
           <AssetModelLoader
             url={def.meshyGlbUrl ?? './models/modular/wall_door_opening.glb'}
             fitBoxMeters={[W + 0.04, H + 0.02, T + 0.06]}
+            fallback={
+              <group>
+                <MultiFaceWallBox position={[-0.81, H / 2, 0]} size={[0.38, H, T]} innerTex={innerTex} outerTex={outerTex} trimTex={trimTex} />
+                <MultiFaceWallBox position={[0.81, H / 2, 0]} size={[0.38, H, T]} innerTex={innerTex} outerTex={outerTex} trimTex={trimTex} />
+                <MultiFaceWallBox position={[0, 2.55 + (H - 2.55) / 2, 0]} size={[1.24, H - 2.55, T]} innerTex={innerTex} outerTex={outerTex} trimTex={trimTex} />
+              </group>
+            }
           />
           <group
             position={[-0.46, 0, 0]}
@@ -394,6 +414,11 @@ function ModularBlockNode({
               url={def.insertGlbUrl ?? './models/modular/inserts/door_rect_wooden.glb'}
               fitBoxMeters={[0.94, H * 0.57, 0.11]}
               pivotMode="hinge-left"
+              fallback={
+                <mesh position={[0.46, H * 0.285, 0]} material={oakMat} castShadow>
+                  <boxGeometry args={[0.94, H * 0.57, 0.09]} />
+                </mesh>
+              }
             />
           </group>
         </group>
@@ -407,6 +432,38 @@ function ModularBlockNode({
           <AssetModelLoader
             url={def.meshyGlbUrl ?? './models/modular/corner_joiner_hybrid.glb'}
             fitBoxMeters={[0.48, H + 0.04, 0.48]}
+            fallback={
+              <group>
+                {/* Lower stone boot for stone/hybrid corners */}
+                {block.blockType !== 'mod_corner_wood' && (
+                  <mesh position={[0, 0.58, 0]} material={cobbleMat} castShadow receiveShadow>
+                    <boxGeometry args={[0.44, 1.16, 0.44]} />
+                  </mesh>
+                )}
+                {/* Main vertical oak or ashlar shaft */}
+                <mesh
+                  position={[0, block.blockType === 'mod_corner_wood' ? H / 2 : 1.16 + (H - 1.16) / 2, 0]}
+                  material={block.blockType === 'mod_corner_stone' ? stoneMat : trimMat}
+                  castShadow
+                  receiveShadow
+                >
+                  <boxGeometry
+                    args={[
+                      0.38,
+                      block.blockType === 'mod_corner_wood' ? H + 0.02 : H - 1.14,
+                      0.38,
+                    ]}
+                  />
+                </mesh>
+                {/* Forged-iron collar bands */}
+                <mesh position={[0, 1.18, 0]} material={ironMat}>
+                  <boxGeometry args={[0.46, 0.12, 0.46]} />
+                </mesh>
+                <mesh position={[0, H - 0.14, 0]} material={ironMat}>
+                  <boxGeometry args={[0.44, 0.14, 0.44]} />
+                </mesh>
+              </group>
+            }
           />
         </group>
       )}
@@ -423,6 +480,15 @@ function ModularBlockNode({
             W + 0.04,
           ]}
           pivotMode="top-center"
+          fallback={
+            <MultiFaceSlabBox
+              position={[0, block.blockType === 'mod_ceiling_dual_3d' ? -0.15 : -0.1, 0]}
+              size={[W, block.blockType === 'mod_ceiling_dual_3d' ? 0.3 : 0.2, W]}
+              topTex={block.blockType === 'mod_floor_stone_3d' ? 'stone_cobble_medieval' : topTex}
+              bottomTex={bottomTex}
+              trimTex={trimTex}
+            />
+          }
         />
       )}
 

@@ -15,15 +15,21 @@ import {
   Eraser,
   Eye,
   EyeOff,
+  FolderPlus,
   Globe,
   Hammer,
   Hand,
   Home,
   Layers,
+  Magnet,
   Paintbrush,
   Palette,
+  Redo2,
   RotateCw,
+  Sparkles,
+  SquareDashedBottom,
   Trash2,
+  Undo2,
   Upload,
 } from 'lucide-react';
 import {
@@ -55,7 +61,18 @@ import {
   getAllModularTextures,
   registerCustomModularTexture,
 } from '../scene/modularTextures';
+import {
+  buildSmartRoomRect,
+  BuildBrushMode,
+  generateAutoRoof,
+  reconcileAutoCorners,
+  removeOverlappingBlocks,
+  SmartPlacementTarget,
+  smartPlaceBlock,
+  smartRemoveBlock,
+} from '../engine/smartBuilder';
 import { ModularBuildingRenderer } from '../scene/ModularBuildingRenderer';
+import { SmartBuildFloorPlane } from '../scene/SmartBuildFloorPlane';
 import { AssetModelLoader } from '../scene/AssetModelLoader';
 import { exportBuildingGroupToGlb } from '../scene/glbBuildingExporter';
 import { detectSoftwareWebGL } from '../scene/glPerf';
@@ -224,9 +241,11 @@ const STUDIO_CAMERA_PRESETS: readonly StudioCameraPreset[] = [
 function StudioCameraRig({
   preset,
   nonce,
+  disableRotate = false,
 }: {
   preset: StudioCameraPreset;
   nonce: number;
+  disableRotate?: boolean;
 }) {
   const { camera, invalidate } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -246,6 +265,7 @@ function StudioCameraRig({
     <OrbitControls
       ref={controlsRef}
       makeDefault
+      enableRotate={!disableRotate}
       enableDamping
       dampingFactor={0.08}
       minDistance={2.2}
@@ -369,84 +389,7 @@ function StudioInvalidator({ deps }: { deps: unknown[] }) {
   return null;
 }
 
-function BuildFloorPlane({
-  activeFloor,
-  tool,
-  showGrid,
-  hoverCell,
-  rotationY,
-  onHoverCell,
-  onPlaceCell,
-}: {
-  activeFloor: number;
-  tool: StudioTool;
-  showGrid: boolean;
-  hoverCell: [number, number] | null;
-  rotationY: 0 | 90 | 180 | 270;
-  onHoverCell: (cell: [number, number] | null) => void;
-  onPlaceCell: (gx: number, gz: number) => void;
-}) {
-  const invalidate = useThree((s) => s.invalidate);
-  const y = getFloorBaseY(activeFloor);
-  const isPlacing = tool === 'build' || tool === 'glb';
 
-  const handleMove = (e: ThreeEvent<PointerEvent>) => {
-    if (!isPlacing) return;
-    e.stopPropagation();
-    const gx = Math.round(e.point.x / MODULAR_GRID_SIZE);
-    const gz = Math.round(e.point.z / MODULAR_GRID_SIZE);
-    if (!hoverCell || hoverCell[0] !== gx || hoverCell[1] !== gz) {
-      onHoverCell([gx, gz]);
-      invalidate();
-    }
-  };
-
-  const handleClick = (e: ThreeEvent<MouseEvent>) => {
-    if (!isPlacing) return;
-    e.stopPropagation();
-    const gx = Math.round(e.point.x / MODULAR_GRID_SIZE);
-    const gz = Math.round(e.point.z / MODULAR_GRID_SIZE);
-    onPlaceCell(gx, gz);
-  };
-
-  return (
-    <group position={[0, y, 0]}>
-      {showGrid && <gridHelper args={[24, 12, '#d6a354', '#3b322b']} position={[0, 0.015, 0]} />}
-
-      {isPlacing && (
-        <mesh
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[0, 0.01, 0]}
-          onPointerMove={handleMove}
-          onPointerOut={() => {
-            onHoverCell(null);
-            invalidate();
-          }}
-          onClick={handleClick}
-        >
-          <planeGeometry args={[24, 24]} />
-          <meshBasicMaterial visible={false} />
-        </mesh>
-      )}
-
-      {isPlacing && hoverCell && (
-        <group
-          position={[hoverCell[0] * MODULAR_GRID_SIZE, 0.05, hoverCell[1] * MODULAR_GRID_SIZE]}
-          rotation={[0, (rotationY * Math.PI) / 180, 0]}
-        >
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[MODULAR_GRID_SIZE - 0.08, MODULAR_GRID_SIZE - 0.08]} />
-            <meshBasicMaterial color="#fbbf24" transparent opacity={0.28} side={THREE.DoubleSide} />
-          </mesh>
-          <mesh position={[0, 0.08, 0.55]} rotation={[Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.2, 0.45, 4]} />
-            <meshBasicMaterial color="#fde68a" />
-          </mesh>
-        </group>
-      )}
-    </group>
-  );
-}
 
 export function BuildingStudioView() {
   const language = useLandingStore((s) => s.language);
@@ -462,13 +405,23 @@ export function BuildingStudioView() {
   const [blocks, setBlocks] = useState<ModularBlockInstance[]>(() => initialTavern.blocks);
   const [placedGlbs, setPlacedGlbs] = useState<PlacedGlbProp[]>(() => initialTavern.placedGlbs ?? []);
   const [tool, setTool] = useState<StudioTool>('glb');
-  const [activeBlockType, setActiveBlockType] = useState<ModularBlockType>('mod_stair_wall_grand');
+  const [activeBlockType, setActiveBlockType] = useState<ModularBlockType>('mod_wall_solid');
+  const [brushMode, setBrushMode] = useState<BuildBrushMode>('smart-edge');
+  const [smartEdgeSnap, setSmartEdgeSnap] = useState<boolean>(true);
+  const [autoCorners, setAutoCorners] = useState<boolean>(true);
+  const [isRoomDragging, setIsRoomDragging] = useState<boolean>(false);
+  const [customGlbCatalog, setCustomGlbCatalog] = useState<ReadyGlbCatalogItem[]>([]);
+  const [historyPast, setHistoryPast] = useState<
+    Array<{ blocks: ModularBlockInstance[]; placedGlbs: PlacedGlbProp[] }>
+  >([]);
+  const [historyFuture, setHistoryFuture] = useState<
+    Array<{ blocks: ModularBlockInstance[]; placedGlbs: PlacedGlbProp[] }>
+  >([]);
   const [activeGlbId, setActiveGlbId] = useState<string>(READY_GLB_PROPS[0].id);
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
   const [spiderAnim, setSpiderAnim] = useState<SpiderAnimClip>('Walk');
   const [activeFloor, setActiveFloor] = useState<number>(0);
   const [rotationY, setRotationY] = useState<0 | 90 | 180 | 270>(0);
-  const [hoverCell, setHoverCell] = useState<[number, number] | null>(null);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
 
   const [activeTextureId, setActiveTextureId] = useState<string>('wood_oak_warm_planks');
@@ -491,6 +444,7 @@ export function BuildingStudioView() {
 
   const exportRootRef = useRef<THREE.Group | null>(null);
   const customTexInputRef = useRef<HTMLInputElement | null>(null);
+  const customGlbInputRef = useRef<HTMLInputElement | null>(null);
   const jsonImportRef = useRef<HTMLInputElement | null>(null);
 
   const allTextures = useMemo(
@@ -499,15 +453,67 @@ export function BuildingStudioView() {
     [customTextureVersion]
   );
 
+  const allGlbCatalog = useMemo(
+    () => [...customGlbCatalog, ...READY_GLB_PROPS],
+    [customGlbCatalog]
+  );
+
+  const pushHistorySnapshot = (
+    snapBlocks: ModularBlockInstance[],
+    snapGlbs: PlacedGlbProp[]
+  ) => {
+    setHistoryPast((prev) => [...prev.slice(-24), { blocks: snapBlocks, placedGlbs: snapGlbs }]);
+    setHistoryFuture([]);
+  };
+
+  const handleUndo = () => {
+    setHistoryPast((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1];
+      setHistoryFuture((f) => [{ blocks, placedGlbs }, ...f.slice(0, 24)]);
+      setBlocks(last.blocks);
+      setPlacedGlbs(last.placedGlbs);
+      setNotice(isAz ? '↩️ Son əməliyyat geri alındı' : '↩️ Undid last change');
+      return prev.slice(0, -1);
+    });
+  };
+
+  const handleRedo = () => {
+    setHistoryFuture((prev) => {
+      if (prev.length === 0) return prev;
+      const [next, ...rest] = prev;
+      setHistoryPast((p) => [...p.slice(-24), { blocks, placedGlbs }]);
+      setBlocks(next.blocks);
+      setPlacedGlbs(next.placedGlbs);
+      setNotice(isAz ? '↪️ Əməliyyat bərpa edildi' : '↪️ Redid change');
+      return rest;
+    });
+  };
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))
+      ) {
+        e.preventDefault();
+        handleRedo();
+        return;
+      }
       if (e.key === 'r' || e.key === 'R') {
         setRotationY((prev) => (((prev + 90) % 360) as 0 | 90 | 180 | 270));
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blocks, placedGlbs]);
 
   useEffect(() => {
     if (!notice) return;
@@ -516,6 +522,7 @@ export function BuildingStudioView() {
   }, [notice]);
 
   const handleApplyTheme = (nextThemeId: string) => {
+    pushHistorySnapshot(blocks, placedGlbs);
     setThemeId(nextThemeId);
     setBlocks((prev) => applyThemePresetToBlocks(prev, nextThemeId));
     const label = BUILDING_THEME_PRESETS.find((t) => t.id === nextThemeId)?.label[language];
@@ -523,14 +530,14 @@ export function BuildingStudioView() {
   };
 
   const filteredGlbCatalog = useMemo(() => {
-    return READY_GLB_PROPS.filter((item) => {
+    return allGlbCatalog.filter((item) => {
       if (sourceFilter === 'all') return true;
       if (sourceFilter === 'external') {
         return item.source === 'external_cc0' || item.source === 'external_meshy_ccby';
       }
       return item.source === sourceFilter;
     });
-  }, [sourceFilter]);
+  }, [allGlbCatalog, sourceFilter]);
 
   const hasAnimatedProps = useMemo(
     () => placedGlbs.some((p) => Boolean(p.playAnimation)),
@@ -777,42 +784,138 @@ export function BuildingStudioView() {
     );
   };
 
-  const handlePlaceAt = (gx: number, gz: number) => {
-    if (tool === 'glb') {
-      const spec = READY_GLB_PROPS.find((g) => g.id === activeGlbId) ?? READY_GLB_PROPS[0];
-      const nextProp: PlacedGlbProp = {
-        instanceId: `glb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        assetId: spec.id,
-        url: spec.url,
-        targetHeightMeters: spec.targetHeightMeters,
-        position: [gx * MODULAR_GRID_SIZE, getFloorBaseY(activeFloor), gz * MODULAR_GRID_SIZE],
-        rotationY,
-        source: spec.source,
-        playAnimation: spec.animations ? resolveClipForAsset(spec.id, spiderAnim) : undefined,
-      };
-      setPlacedGlbs((prev) => [...prev, nextProp]);
+  const handlePlaceGlbAt = (gx: number, gz: number) => {
+    const spec = allGlbCatalog.find((g) => g.id === activeGlbId) ?? allGlbCatalog[0];
+    if (!spec) return;
+    pushHistorySnapshot(blocks, placedGlbs);
+    const nextProp: PlacedGlbProp = {
+      instanceId: `glb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      assetId: spec.id,
+      url: spec.url,
+      targetHeightMeters: spec.targetHeightMeters,
+      position: [gx * MODULAR_GRID_SIZE, getFloorBaseY(activeFloor), gz * MODULAR_GRID_SIZE],
+      rotationY,
+      source: spec.source,
+      playAnimation: spec.animations ? resolveClipForAsset(spec.id, spiderAnim) : undefined,
+    };
+    setPlacedGlbs((prev) => [...prev, nextProp]);
+  };
+
+  const handleSmartPlace = (target: SmartPlacementTarget) => {
+    const res = smartPlaceBlock(blocks, target, activeBlockType, themeId, autoCorners);
+    if (res.action === 'blocked-duplicate') {
+      setNotice(
+        isAz
+          ? 'Bu kənarda artıq eyni blok var (üst-üstə düşmə bloklandı).'
+          : 'Identical block already occupies this slot (overlap blocked).'
+      );
       return;
     }
+    pushHistorySnapshot(blocks, placedGlbs);
+    setBlocks(res.blocks);
+    if (res.placedBlock) setSelectedBlockId(res.placedBlock.id);
+    if (res.action === 'replaced') {
+      const def = getModularBlockDef(activeBlockType);
+      setNotice(
+        isAz
+          ? `✨ Divar yeniləndi → ${def.shortLabel.az} (0 üst-üstə düşmə)`
+          : `✨ Upgraded wall → ${def.shortLabel.en} (zero overlap)`
+      );
+    }
+  };
 
-    const def = getModularBlockDef(activeBlockType);
-    const newBlock: ModularBlockInstance = {
-      id: `blk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      blockType: activeBlockType,
-      gridPos: [gx, activeFloor, gz],
-      rotationY,
-      faceTextures: makeDefaultFaceTexturesForBlock(activeBlockType, themeId),
-      insert: def.defaultInsertId ? { insertId: def.defaultInsertId, state: 'closed' } : undefined,
-      hp: 100,
-      damageState: 'intact',
+  const handleRoomDragComplete = (startCell: [number, number], endCell: [number, number]) => {
+    const res = buildSmartRoomRect(blocks, {
+      startCell,
+      endCell,
+      floorIndex: activeFloor,
+      wallType: activeBlockType,
+      themeId,
+      autoCorners,
+    });
+    if (res.addedCount === 0) {
+      setNotice(isAz ? 'Seçilən sahə artıq tikilib.' : 'Selected room footprint is already filled.');
+      return;
+    }
+    pushHistorySnapshot(blocks, placedGlbs);
+    setBlocks(res.blocks);
+    const tilesX = Math.abs(endCell[0] - startCell[0]) + 1;
+    const tilesZ = Math.abs(endCell[1] - startCell[1]) + 1;
+    setNotice(
+      isAz
+        ? `📐 ${tilesX * 2}m × ${tilesZ * 2}m otaq + künclər quruldu (${res.addedCount} yeni blok)`
+        : `📐 Built ${tilesX * 2}m × ${tilesZ * 2}m room + auto-corners (${res.addedCount} blocks)`
+    );
+  };
+
+  const handleQuickAddRoom = () => {
+    handleRoomDragComplete([-1, -1], [1, 1]);
+    setHideRoof(false);
+    setHideFrontWall(false);
+    setShowGrid(true);
+  };
+
+  const handleAutoRoof = () => {
+    const res = generateAutoRoof(blocks, themeId);
+    if (res.roofBlockCount === 0) {
+      setNotice(
+        isAz
+          ? 'Avto-Dam üçün əvvəlcə ən azı 1 otaq və ya divar tik.'
+          : 'Build at least one room or wall before running Auto-Roof.'
+      );
+      return;
+    }
+    pushHistorySnapshot(blocks, placedGlbs);
+    setBlocks(res.blocks);
+    setHideRoof(false);
+    setNotice(
+      isAz
+        ? `🏠 Avto-Dam bağlandı (${res.roofBlockCount} tikişsiz dam parçası)`
+        : `🏠 Auto-Roof capped cleanly (${res.roofBlockCount} seamless roof tiles)`
+    );
+  };
+
+  const handleCleanOverlaps = () => {
+    const dedup = removeOverlappingBlocks(blocks);
+    const cleaned = autoCorners ? reconcileAutoCorners(dedup.blocks, themeId) : dedup.blocks;
+    pushHistorySnapshot(blocks, placedGlbs);
+    setBlocks(cleaned);
+    setNotice(
+      isAz
+        ? `✨ Səhnə təmizləndi: ${dedup.removedCount} üst-üstə blok silindi, künclər tənzimləndi!`
+        : `✨ Cleaned scene: removed ${dedup.removedCount} overlapping blocks & synced corners!`
+    );
+  };
+
+  const handleImportExternalGlb = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const cleanName = file.name.replace(/\.glb$|\.gltf$/i, '').replace(/[_-]+/g, ' ').slice(0, 24) || 'External Model';
+    const newItem: ReadyGlbCatalogItem = {
+      id: `ext_import_${Date.now()}`,
+      url,
+      targetHeightMeters: 2.0,
+      source: 'external_cc0',
+      label: { en: cleanName, az: cleanName },
     };
-    setBlocks((prev) => [...prev, newBlock]);
-    setSelectedBlockId(newBlock.id);
+    setCustomGlbCatalog((prev) => [newItem, ...prev]);
+    setActiveGlbId(newItem.id);
+    setTool('glb');
+    setSourceFilter('all');
+    setNotice(
+      isAz
+        ? `📦 "${cleanName}" (.GLB) kitabxanaya əlavə edildi — istədiyin damaya klikləyib qoy!`
+        : `📦 Added "${cleanName}" (.GLB) to library — click any tile to place!`
+    );
+    e.target.value = '';
   };
 
   const handleBlockClick = (block: ModularBlockInstance) => {
     setSelectedBlockId(block.id);
 
     if (tool === 'paint') {
+      pushHistorySnapshot(blocks, placedGlbs);
       setBlocks((prev) =>
         prev.map((b) => (b.id === block.id ? paintBlockFace(b, faceSlot, activeTextureId) : b))
       );
@@ -822,6 +925,7 @@ export function BuildingStudioView() {
     if (tool === 'interact') {
       const def = getModularBlockDef(block.blockType);
       if (def.supportsInsertState) {
+        pushHistorySnapshot(blocks, placedGlbs);
         const next = cycleInsertState(block);
         setBlocks((prev) => prev.map((b) => (b.id === block.id ? next : b)));
         setNotice(
@@ -830,6 +934,7 @@ export function BuildingStudioView() {
             : `${def.shortLabel.en} state: ${next.insert?.state?.toUpperCase()}`
         );
       } else if (def.supportsDamage) {
+        pushHistorySnapshot(blocks, placedGlbs);
         const next = cycleWallDamageState(block);
         setBlocks((prev) => prev.map((b) => (b.id === block.id ? next : b)));
         setNotice(
@@ -842,7 +947,8 @@ export function BuildingStudioView() {
     }
 
     if (tool === 'erase') {
-      setBlocks((prev) => prev.filter((b) => b.id !== block.id));
+      pushHistorySnapshot(blocks, placedGlbs);
+      setBlocks((prev) => smartRemoveBlock(prev, block.id, themeId, autoCorners));
       setSelectedBlockId(null);
     }
   };
@@ -850,6 +956,7 @@ export function BuildingStudioView() {
   const handleGlbClick = (instanceId: string, e: ThreeEvent<MouseEvent>) => {
     if (tool !== 'erase') return;
     e.stopPropagation();
+    pushHistorySnapshot(blocks, placedGlbs);
     setPlacedGlbs((prev) => prev.filter((p) => p.instanceId !== instanceId));
   };
 
@@ -935,11 +1042,18 @@ export function BuildingStudioView() {
   };
 
   const handleClearScene = () => {
+    if (blocks.length > 0 || placedGlbs.length > 0) {
+      pushHistorySnapshot(blocks, placedGlbs);
+    }
+    setActivePresetId('custom-build');
     setBlocks([]);
     setPlacedGlbs([]);
     setSelectedBlockId(null);
     setMissingMeshy([]);
-    setNotice(isAz ? 'Sahə təmizləndi.' : 'Workspace cleared.');
+    setShowGrid(true);
+    setTool('build');
+    handleSelectCameraPreset(STUDIO_CAMERA_PRESETS[2]);
+    setNotice(isAz ? 'Sahə təmizləndi — Ağıllı Kənar və ya Otaq Çək ilə başla!' : 'Workspace cleared — start with Smart Edge or Room Drag!');
   };
 
   const faceOptions: Array<{ id: FaceTargetSlot; label: { en: string; az: string } }> = [
@@ -1003,16 +1117,25 @@ export function BuildingStudioView() {
           />
           <pointLight position={[0, 4.4, -1.0]} intensity={5.4} distance={20} decay={2} color="#ffd08c" />
 
-          <StudioCameraRig preset={cameraPreset} nonce={cameraNonce} />
+          <StudioCameraRig
+            preset={cameraPreset}
+            nonce={cameraNonce}
+            disableRotate={isRoomDragging || (tool === 'build' && brushMode === 'room-drag')}
+          />
 
-          <BuildFloorPlane
+          <SmartBuildFloorPlane
             activeFloor={activeFloor}
             tool={tool}
-            showGrid={showGrid || blocks.length === 0}
-            hoverCell={hoverCell}
+            brushMode={brushMode}
+            activeBlockType={activeBlockType}
+            smartEdgeSnap={smartEdgeSnap}
+            showGrid={showGrid || blocks.length === 0 || tool === 'build'}
             rotationY={rotationY}
-            onHoverCell={setHoverCell}
-            onPlaceCell={handlePlaceAt}
+            blocks={blocks}
+            onSmartPlace={handleSmartPlace}
+            onPlaceGlbCell={handlePlaceGlbAt}
+            onRoomDragComplete={handleRoomDragComplete}
+            onDraggingChange={setIsRoomDragging}
           />
 
           <group ref={exportRootRef} name={`ExportableBuilding_${activePresetId}`}>
@@ -1077,6 +1200,27 @@ export function BuildingStudioView() {
         </div>
 
         <div className="building-studio-top-actions">
+          <button
+            type="button"
+            className="tavern-dock-btn"
+            onClick={handleUndo}
+            disabled={historyPast.length === 0}
+            title={isAz ? 'Geri Al (Ctrl+Z)' : 'Undo (Ctrl+Z)'}
+          >
+            <Undo2 size={13} />
+            <span>{isAz ? 'Geri' : 'Undo'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="tavern-dock-btn"
+            onClick={handleRedo}
+            disabled={historyFuture.length === 0}
+            title={isAz ? 'İrəli Al (Ctrl+Y)' : 'Redo (Ctrl+Y)'}
+          >
+            <Redo2 size={13} />
+          </button>
+
           <button
             type="button"
             className="tavern-dock-btn"
@@ -1257,7 +1401,7 @@ export function BuildingStudioView() {
               onClick={() => setTool('glb')}
             >
               <Box size={12} />
-              <span>{isAz ? `.GLB Qoy (${READY_GLB_PROPS.length})` : `Place .GLB (${READY_GLB_PROPS.length})`}</span>
+              <span>{isAz ? `.GLB Qoy (${allGlbCatalog.length})` : `Place .GLB (${allGlbCatalog.length})`}</span>
             </button>
             <button
               type="button"
@@ -1385,7 +1529,25 @@ export function BuildingStudioView() {
                 </div>
               )}
             </div>
-            {(READY_GLB_PROPS.find((g) => g.id === activeGlbId)?.animations ||
+            <div style={{ marginTop: 8 }}>
+              <input
+                ref={customGlbInputRef}
+                type="file"
+                accept=".glb,.gltf"
+                hidden
+                onChange={handleImportExternalGlb}
+              />
+              <button
+                type="button"
+                className="studio-chip"
+                onClick={() => customGlbInputRef.current?.click()}
+                style={{ width: '100%', justifyContent: 'center', borderColor: '#34d399', color: '#a7f3d0' }}
+              >
+                <FolderPlus size={12} />
+                <span>{isAz ? 'Xarici / CC0 / Blender .GLB Yüklə' : 'Import CC0 / Blender .GLB'}</span>
+              </button>
+            </div>
+            {(allGlbCatalog.find((g) => g.id === activeGlbId)?.animations ||
               placedGlbs.some((p) => Boolean(p.playAnimation))) && (
               <div style={{ marginTop: 8 }}>
                 <div className="studio-section-title" style={{ marginBottom: 4 }}>
@@ -1409,11 +1571,80 @@ export function BuildingStudioView() {
           </div>
         )}
 
-        {/* Tool-specific Panel: BUILD MODULAR BLOCKS */}
+        {/* Tool-specific Panel: SMART BUILD MODULAR BLOCKS */}
         {tool === 'build' && (
           <div className="studio-section">
             <div className="studio-section-title">
-              <Hammer size={13} />
+              <Magnet size={13} />
+              <span>{isAz ? 'Ağıllı Ev Motoru (0 Üst-Üstə)' : 'Smart Builder (Zero-Overlap)'}</span>
+            </div>
+
+            {/* Brush Mode: Smart Edge vs Room Drag */}
+            <div className="studio-chip-grid" style={{ marginBottom: 6 }}>
+              <button
+                type="button"
+                className={`studio-chip ${brushMode === 'smart-edge' ? 'is-active' : ''}`}
+                onClick={() => setBrushMode('smart-edge')}
+              >
+                <Magnet size={12} />
+                <span>{isAz ? 'Ağıllı Kənar' : 'Smart Edge'}</span>
+              </button>
+              <button
+                type="button"
+                className={`studio-chip ${brushMode === 'room-drag' ? 'is-active' : ''}`}
+                onClick={() => setBrushMode('room-drag')}
+                style={brushMode === 'room-drag' ? { borderColor: '#38bdf8' } : undefined}
+              >
+                <SquareDashedBottom size={12} />
+                <span>{isAz ? 'Otaq Çək (Drag)' : 'Room Drag'}</span>
+              </button>
+            </div>
+
+            {/* Smart Assist Toggles + 1-Click Actions */}
+            <div className="studio-floor-row" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 4 }}>
+              <button
+                type="button"
+                className={`studio-mini-pill ${smartEdgeSnap ? 'is-active' : ''}`}
+                onClick={() => setSmartEdgeSnap((v) => !v)}
+              >
+                {isAz ? 'Avto-Yön' : 'Auto-Snap'}
+              </button>
+              <button
+                type="button"
+                className={`studio-mini-pill ${autoCorners ? 'is-active' : ''}`}
+                onClick={() => setAutoCorners((v) => !v)}
+              >
+                {isAz ? 'Avto-Künc' : 'Auto-Corner'}
+              </button>
+              <button
+                type="button"
+                className="studio-mini-pill"
+                onClick={handleQuickAddRoom}
+                title={isAz ? '1 kliklə 6m×6m hazır otaq əlavə et' : '1-click 6m×6m starter room'}
+              >
+                {isAz ? '+6×6 Otaq' : '+3×3 Room'}
+              </button>
+              <button
+                type="button"
+                className="studio-mini-pill"
+                onClick={handleAutoRoof}
+                style={{ borderColor: '#f59e0b', color: '#fde68a' }}
+              >
+                {isAz ? '🏠 Avto-Dam' : '🏠 Auto-Roof'}
+              </button>
+              <button
+                type="button"
+                className="studio-mini-pill"
+                onClick={handleCleanOverlaps}
+                title={isAz ? 'Üst-üstə düşən blokları təmizlə və küncləri düzəlt' : 'Remove duplicate overlaps & fix corners'}
+              >
+                <Sparkles size={10} />
+                <span>{isAz ? 'Səliqə' : 'Clean'}</span>
+              </button>
+            </div>
+
+            <div className="studio-section-title" style={{ marginTop: 4 }}>
+              <Hammer size={12} />
               <span>{isAz ? 'Modulyar Bloklar' : 'Modular Blocks'}</span>
             </div>
             <div className="studio-block-list">

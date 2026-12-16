@@ -1,5 +1,69 @@
 [
   {
+    "id": "lobby-tavern-exterior-front",
+    "category": "modular",
+    "fileName": "lobby_tavern_exterior_front.jpg",
+    "imageUrl": "./concept-3d/blueprints/lobby_tavern_exterior_front.jpg",
+    "targetGlb": "public/models/buildings/lobby_tavern_exterior.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Grand Lobby Tavern Exterior — Front (0° Multi-View)",
+      "az": "Əsas Lobbi Tavernası Çöl — Ön (0° Multi-View)"
+    },
+    "note": {
+      "en": "Meshy Multi-View 1/4 · Straight orthographic front view matching Grand Tavern blueprint (upload all 4 views together).",
+      "az": "Meshy Multi-View 1/4 · Böyük Lobbi Tavernasının 0° düz ön görünüşü (4 rakursu birlikdə Meshy-ə yükləyin)."
+    }
+  },
+  {
+    "id": "lobby-tavern-exterior-back",
+    "category": "modular",
+    "fileName": "lobby_tavern_exterior_back.jpg",
+    "imageUrl": "./concept-3d/blueprints/lobby_tavern_exterior_back.jpg",
+    "targetGlb": "public/models/buildings/lobby_tavern_exterior.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Grand Lobby Tavern Exterior — Back (180° Multi-View)",
+      "az": "Əsas Lobbi Tavernası Çöl — Arxa (180° Multi-View)"
+    },
+    "note": {
+      "en": "Meshy Multi-View 2/4 · Matching rear kitchen door, stone chimney stack, upper balcony & attic rope hoist.",
+      "az": "Meshy Multi-View 2/4 · Arxa mətbəx qapısı, daş baca, üst balkon və çardaq qaldırıcısı ilə 180° arxa görünüş."
+    }
+  },
+  {
+    "id": "lobby-tavern-exterior-left",
+    "category": "modular",
+    "fileName": "lobby_tavern_exterior_left.jpg",
+    "imageUrl": "./concept-3d/blueprints/lobby_tavern_exterior_left.jpg",
+    "targetGlb": "public/models/buildings/lobby_tavern_exterior.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Grand Lobby Tavern Exterior — Left Side (90° Multi-View)",
+      "az": "Əsas Lobbi Tavernası Çöl — Sol Yan (90° Multi-View)"
+    },
+    "note": {
+      "en": "Meshy Multi-View 3/4 · Left 2-story overhanging half-timbered gable wall & entrance porch profile.",
+      "az": "Meshy Multi-View 3/4 · Sol 2 mərtəbəli taxta-suvaq fasad və giriş tağı profili (90° sol görünüş)."
+    }
+  },
+  {
+    "id": "lobby-tavern-exterior-right",
+    "category": "modular",
+    "fileName": "lobby_tavern_exterior_right.jpg",
+    "imageUrl": "./concept-3d/blueprints/lobby_tavern_exterior_right.jpg",
+    "targetGlb": "public/models/buildings/lobby_tavern_exterior.glb",
+    "status": "image-ready",
+    "title": {
+      "en": "Grand Lobby Tavern Exterior — Right Side (90° Multi-View)",
+      "az": "Əsas Lobbi Tavernası Çöl — Sağ Yan (90° Multi-View)"
+    },
+    "note": {
+      "en": "Meshy Multi-View 4/4 · Right shuttered 1.5-story wing, tall main gable & stone chimney profile.",
+      "az": "Meshy Multi-View 4/4 · Sağ qapaqlı pəncərəli yan qanad, əsas dam və daş baca profili (90° sağ görünüş)."
+    }
+  },
+  {
     "id": "house-roof-gable-triangle",
     "category": "modular",
     "fileName": "roof_gable_wall_triangle.png",
