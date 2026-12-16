@@ -5,6 +5,7 @@ export type GameModeId = 'story-cards' | 'figurine-map' | 'living-world';
 export type TablePlayStyle = 'cards' | 'cardless-sheet';
 export type ProgressionMode = 'level-tree' | 'sequence';
 export type AppWorkspaceView = 'landing' | 'table1-seat' | 'building-studio' | 'world-atlas';
+export type LobbyStageView = 'interior' | 'exterior';
 
 export interface ModularMechanicsState {
   hpEnabled: boolean;
@@ -17,6 +18,8 @@ export interface ModularMechanicsState {
 
 interface LandingState {
   activeView: AppWorkspaceView;
+  lobbyStage: LobbyStageView;
+  hideLobbyHud: boolean;
   language: Language;
   selectedMode: GameModeId | null;
   hoveredMode: GameModeId | null;
@@ -27,6 +30,8 @@ interface LandingState {
   launchMode: GameModeId;
   mechanics: ModularMechanicsState;
   setActiveView: (view: AppWorkspaceView) => void;
+  setLobbyStage: (stage: LobbyStageView) => void;
+  setHideLobbyHud: (hide: boolean) => void;
   setLanguage: (lang: Language) => void;
   selectMode: (mode: GameModeId | null) => void;
   toggleMode: (mode: GameModeId) => void;
@@ -56,10 +61,34 @@ function getInitialShowConceptImages(): boolean {
   return Boolean(params.get('images'));
 }
 
+function getInitialLobbyStage(): LobbyStageView {
+  if (typeof window === 'undefined') return 'interior';
+  const params = new URLSearchParams(window.location.search);
+  return params.get('stage') === 'exterior' ? 'exterior' : 'interior';
+}
+
+function getInitialHideLobbyHud(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('clean') === '1';
+}
+
+function getInitialSelectedMode(): GameModeId | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const t = params.get('table');
+  if (t === '1' || t === 'story-cards') return 'story-cards';
+  if (t === '2' || t === 'figurine-map') return 'figurine-map';
+  if (t === '3' || t === 'living-world') return 'living-world';
+  return null;
+}
+
 export const useLandingStore = create<LandingState>((set) => ({
   activeView: getInitialActiveView(),
-  language: 'en',
-  selectedMode: null,
+  lobbyStage: getInitialLobbyStage(),
+  hideLobbyHud: getInitialHideLobbyHud(),
+  language: 'az',
+  selectedMode: getInitialSelectedMode(),
   hoveredMode: null,
   tablePlayStyle: 'cards',
   showConceptImages: getInitialShowConceptImages(),
@@ -75,6 +104,12 @@ export const useLandingStore = create<LandingState>((set) => ({
     customDieSides: 20,
   },
   setActiveView: (activeView) => set({ activeView }),
+  setLobbyStage: (lobbyStage) =>
+    set((state) => ({
+      lobbyStage,
+      selectedMode: lobbyStage === 'exterior' ? null : state.selectedMode,
+    })),
+  setHideLobbyHud: (hideLobbyHud) => set({ hideLobbyHud }),
   setLanguage: (language) => set({ language }),
   selectMode: (selectedMode) => set({ selectedMode }),
   toggleMode: (mode) =>

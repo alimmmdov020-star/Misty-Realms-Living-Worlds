@@ -1,4 +1,4 @@
-import { StickyNavbar } from './components/LandingOverlay';
+import { HeroTavernSection, StickyNavbar } from './components/LandingOverlay';
 import { CardsAndSheetSection } from './components/CardsAndSheetSection';
 import { ConceptGalleryModal } from './components/ConceptGalleryModal';
 import { LaunchWorldModal } from './components/LaunchWorldModal';
@@ -27,7 +27,10 @@ export function App() {
       <StickyNavbar />
 
       <main className="clean-hub-main">
-        {/* Interactive Enchanted Cards & Modular DM Sheet (zero background WebGL for instant mobile & desktop speed) */}
+        {/* Live 3D Grand Lobby Tavern Showcase (Exterior Hero + Dressed Interior Shell + 3 Interactive Tables) */}
+        <HeroTavernSection />
+
+        {/* Interactive Enchanted Cards & Modular DM Sheet */}
         <CardsAndSheetSection />
       </main>
 

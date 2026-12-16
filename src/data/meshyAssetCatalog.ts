@@ -17,6 +17,91 @@ export interface MeshyAssetItem {
 
 export const meshyAssetCatalog: MeshyAssetItem[] = [
   {
+    id: 'tavern-lobby-exterior-hero',
+    fileName: 'tavern_lobby_exterior_hero.glb',
+    zone: 'Tavern',
+    polyBudget: '68k tris (2K WebP PBR)',
+    source: 'own_private',
+    licenseNote: 'Meshy 7.5 Flagship 4-View Multi-View + Blender 5.0 cleanup (40 coins, private commercial IP)',
+    name: {
+      en: 'Grand Lobby Tavern Exterior Hero Building',
+      az: 'Böyük Lobbi Taverna Çöl Hero Binası',
+    },
+    visualNote: {
+      en: '4-angle Multi-View timber-framed medieval tavern exterior with 2-story gable wing, arched porch, dual dormers, and stone chimney.',
+      az: '4-bucaqlı Multi-View ilə yaradılmış 2-mərtəbəli taxta karkaslı çöl taverna vitrin binası (giriş eyvanı, 2 mansard pəncərəsi və daş baca).',
+    },
+    meshyPrompt:
+      'Meshy 7.5 Flagship Multi-View from public/concept-3d/blueprints/lobby_tavern_exterior_{front,left,back,right}.jpg + scripts/process_tavern_exterior_and_props_blender.py',
+  },
+  {
+    id: 'tavern-lobby-interior-shell',
+    fileName: 'tavern_lobby_interior_shell.glb',
+    zone: 'Tavern',
+    polyBudget: '87k tris (9 draw calls, 1K WebP PBR)',
+    source: 'blender_custom',
+    licenseNote: 'In-house Blender 5.0 architecture + PolyHaven CC0 1.0 1K PBR textures — 100% commercial safe',
+    name: {
+      en: 'Grand Lobby Tavern Dressed Interior Shell (Empty)',
+      az: 'Böyük Lobbi Taverna Daxili Memarlıq Qabığı (İçi Boş)',
+    },
+    visualNote: {
+      en: 'Unified 16x14m zero-overlap dressed interior shell: beveled honey-oak floorboards, 3D stone wainscot, curved oak arches, 2F balcony, 5 sculpted doors, leaded windows, and 5 king-post trusses.',
+      az: '16x14m vahid sıfır-kəsişməli daxili memarlıq qabığı: mismarlı palıd döşəmə, 3D daş kürsü, əyri konsollar, 2F balkon, 5 panelli qapı və A-formalı dam trussları.',
+    },
+    meshyPrompt: 'Built natively in Blender 5.0 (scripts/build_tavern_interior_shell_blender.py) with PolyHaven CC0 1K PBR',
+  },
+  {
+    id: 'tavern-wall-lantern',
+    fileName: 'tavern_wall_lantern.glb',
+    zone: 'Tavern',
+    polyBudget: '8k tris (1K WebP)',
+    source: 'own_private',
+    name: {
+      en: 'Forged-Iron Tavern Wall Sconce Lantern',
+      az: 'Döymə Dəmir Taverna Divar Fənəri',
+    },
+    visualNote: {
+      en: 'Web-optimized forged-iron wall bracket lantern mounted across tavern timber posts.',
+      az: 'Taverna taxta dirəklərinə bərkidilən optimallaşdırılmış döymə dəmir divar fənəri.',
+    },
+    meshyPrompt: 'Optimized from public/models/modular/wall_sconce_lantern_unlit.glb via Blender 5.0',
+  },
+  {
+    id: 'tavern-backbar-shelf',
+    fileName: 'tavern_backbar_shelf.glb',
+    zone: 'Tavern',
+    polyBudget: '6k tris (512 WebP)',
+    source: 'blender_custom',
+    licenseNote: 'In-house Blender 5.0 + PolyHaven CC0 oak PBR',
+    name: {
+      en: '3-Tier Oak Back-Bar Elixir & Bottle Shelf',
+      az: '3-Mərtəbəli Bar Arxası İçki və Eliksir Rəfi',
+    },
+    visualNote: {
+      en: 'Carved oak back-bar shelving unit stocked with glowing ruby, emerald, amber, and arcane bottles & mini casks.',
+      az: 'Barmen masasının arxasındakı düz divar üçün parlayan rəngli şüşə və çəlləkli palıd rəf.',
+    },
+    meshyPrompt: 'Built natively in Blender 5.0 (scripts/process_tavern_exterior_and_props_blender.py)',
+  },
+  {
+    id: 'tavern-iron-chandelier',
+    fileName: 'tavern_iron_chandelier.glb',
+    zone: 'Tavern',
+    polyBudget: '5k tris (512 WebP)',
+    source: 'blender_custom',
+    licenseNote: 'In-house Blender 5.0 + PolyHaven CC0 oak PBR',
+    name: {
+      en: '8-Candle Wrought-Iron & Oak Wagon-Wheel Chandelier',
+      az: '8-Şamlı Döymə Dəmir və Palıd Taverna Çilçırağı',
+    },
+    visualNote: {
+      en: 'Suspended wagon-wheel tavern chandelier with forged-iron chains and 8 glowing beeswax candles.',
+      az: 'Mərkəzi dam tirindən asılan zəncirli və 8 şamlı orta əsr çilçırağı.',
+    },
+    meshyPrompt: 'Built natively in Blender 5.0 (scripts/process_tavern_exterior_and_props_blender.py)',
+  },
+  {
     id: 'boss-cave-spider-rigged',
     fileName: 'boss_cave_spider_rigged.glb',
     zone: 'Table 3',

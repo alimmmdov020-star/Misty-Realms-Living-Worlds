@@ -20,7 +20,7 @@ interface ForgeAsset {
 const FORGE_ASSETS: ForgeAsset[] = [
   {
     id: 'moonbow',
-    glbPath: '/models/meshy_runic_moonbow.glb',
+    glbPath: './models/meshy_runic_moonbow.glb',
     artUrl: './art/runic_moonbow.jpg',
     title: { en: 'Runic Moonbow of Echoes', az: 'Əks-Səda Runa Kamanı' },
     badge: { en: 'Weapon Card → 3D Equippable Asset', az: 'Silah Kartı → Geyinilən 3D Silah' },
@@ -31,7 +31,7 @@ const FORGE_ASSETS: ForgeAsset[] = [
   },
   {
     id: 'assassin',
-    glbPath: '/models/meshy_shadow_assassin.glb',
+    glbPath: './models/meshy_shadow_assassin.glb',
     artUrl: './art/shadow_assassin.jpg',
     title: { en: 'Roadside Shadow Assassin', az: 'Yol Kənarı Kölgə Sui-qəsdçisi' },
     badge: { en: 'Encounter Card → Live 3D DM Summon', az: 'Hadisə Kartı → Canlı 3D DM Summon' },
@@ -42,7 +42,7 @@ const FORGE_ASSETS: ForgeAsset[] = [
   },
   {
     id: 'lantern',
-    glbPath: '/models/meshy_sealed_lantern.glb',
+    glbPath: './models/meshy_sealed_lantern.glb',
     artUrl: './art/sealed_lantern.jpg',
     title: { en: 'Grade-1 Sealed Mist Lantern', az: 'Dərəcə-1 Möhürlənmiş Duman Fənəri' },
     badge: { en: 'Sealed Artifact Card → Interactive 3D Relic', az: 'Artefakt Kartı → İnteraktiv 3D Əşya' },

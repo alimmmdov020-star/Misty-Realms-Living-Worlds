@@ -97,8 +97,9 @@ export interface AssetModelLoaderProps {
    * - 'bottom-center': X/Z centered, minY = 0 (default for furniture, props, walls, NPCs)
    * - 'top-center': X/Z centered, maxY = 0 (for floor tiles)
    * - 'hinge-left': minX = 0, minY = 0, Z centered (for swinging doors & window leaves!)
+   * - 'origin': preserves authored (0, 0, 0) world origin untouched (for full architectural shells!)
    */
-  pivotMode?: 'bottom-center' | 'top-center' | 'hinge-left';
+  pivotMode?: 'bottom-center' | 'top-center' | 'hinge-left' | 'origin';
   position?: [number, number, number];
   rotation?: [number, number, number];
   scale?: number | [number, number, number];
@@ -207,7 +208,9 @@ export function AssetModelLoader({
     const scaledCenter = new THREE.Vector3();
     scaledBox.getCenter(scaledCenter);
 
-    if (pivotMode === 'hinge-left') {
+    if (pivotMode === 'origin') {
+      clone.position.set(0, 0, 0);
+    } else if (pivotMode === 'hinge-left') {
       clone.position.set(-scaledBox.min.x, -scaledBox.min.y, -scaledCenter.z);
     } else if (pivotMode === 'top-center') {
       clone.position.set(-scaledCenter.x, -scaledBox.max.y, -scaledCenter.z);
