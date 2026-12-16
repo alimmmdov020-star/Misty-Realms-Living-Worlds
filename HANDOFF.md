@@ -1,0 +1,51 @@
+# Misty Realms: Living Worlds — Session Handoff & Next-Step Roadmap
+
+**Last Updated:** 2026-12-16  
+**GitHub Repo:** `alimmmdov020-star/Misty-Realms-Living-Worlds` (`main`)  
+**Game Jam Target:** OpenGame Jam #1 / Meshy Z-Axis Award (Locked 60 FPS WebGL, **≥ 50% Meshy AI** active 3D models)
+
+---
+
+## 1. Completed Today (Verified: `npm run build` 0 errors · 35/35 unit tests · 0 console errors)
+
+1. **100% Untouched `Timber-Lobby.glb` Master Tavern Integrated (`public/models/timber_lobby_master.glb`, `33.84 MB`):**
+   - Original 17-mesh building (`Oak_Floor` at `Y = 0.000`, `Gallery`, `Envelope`, `Guest_Rooms` with 5 bedrooms, `Stairs`, `Porch`, `Trusses`, `Gables`, `Roof`, `Chimney`, plus 7 separate doors).
+   - **7 Interactive Hinged Doors (`src/scene/TimberLobbyBuilding.tsx`):** Clicking `Door_Entry_L`, `Door_Entry_R`, or `Door_Room_01`..`05` smoothly swings each door ~85° on its real iron hinge, revealing the warmly lit guest rooms and beds behind them. Clicking the exterior front double doors opens both and enters the interior lobby.
+2. **True `100vh` Full-Screen Game Entrance & Free Orbit Camera (`src/components/LandingOverlay.tsx`, `src/scene/CameraRig.tsx`, `src/styles.css`):**
+   - Removed the giant left sidebar; the 3D tavern fills 100% of the viewport on load (`1440×900` and `<980px` breakpoints verified).
+   - Added free mouse `OrbitControls` (drag to orbit, scroll to zoom, right-drag to pan) + bottom camera presets (`Ümumi`, `Kamin`, `Bar`, `Balkon`) + Reset (`↺`) + Hide HUD (`👁`).
+   - Clicking any gameplay table smoothly zooms in and shows a slim bottom bar; clicking **"Ətraflı Bilgi"** opens the right-side detail drawer.
+3. **Zero Procedural Clutter + Live Drag-and-Drop Furniture Editor (`src/scene/EditableTavernPropsLayer.tsx`, `src/store/useTavernLayoutStore.ts`):**
+   - Removed all temporary geometric shapes (flat floor rugs, cones, cylinders, floating green discs, beam cones).
+   - Added **"Əşyaları Düzənlə"** (Edit Furniture) mode: drag any table, chair, bar, fireplace, barrel, chest, or bed across the floor (`localStorage` persisted), rotate (`-15°/+15°/90°` or `Q/E`), change elevation (`1F / Masa / 2F` or `↑/↓`), clone, delete (`Del`), or add from the 26-item catalog (**"+ Əşya Əlavə Et"**).
+4. **Expanded Meshy Community CC0 Library (`public/models/external/`, 0 Coins Spent):**
+   - Downloaded & Blender-5.0-optimized (1K WebP PBR, 529–989 KB each) **8 new CC0 models**:
+     - Miniatures: `fig_knight_miniature.glb`, `fig_wizard_miniature.glb`, `fig_dragon_miniature.glb`
+     - Tabletop Props: `prop_jeweled_chalice.glb`, `prop_ancient_scroll.glb`, `prop_tabletop_hourglass.glb`, `prop_arcane_crystals.glb`, `prop_purple_potion_flask.glb`
+   - All attributions documented in `CREDITS.md` and `src/data/meshyAssetCatalog.ts`.
+   - **Meshy Account (`alimmmdov020`) Remaining Credits:** `408` credits.
+
+---
+
+## 2. External Local Files Prepared (Not Yet Merged Into Main App)
+
+- **4 km World Generator (Arena AI — *Misty Realms: World Forge*):**
+  - Source ZIP: `C:\Users\user\Downloads\misty-realms-world-generator.zip`
+  - Features: Deterministic `800 m – 4.0 km` seed terrain, hydraulic/thermal erosion, lakes & rivers, A* roads, 13 location categories, synchronized 2D `Fantasy Atlas`, and GLB Asset Library (`IndexedDB`).
+- **Original Meshy Master Assets Folder:**
+  - `C:\Users\user\Documents\Meshy\Projects\project_2aee2c60-126e-44b4-a4b6-b331e92ae81c\` (`Timber-Lobby.glb`, `Taverna-plan.png`, `Taverna-fasad.png`, `Taverna-preview/`).
+
+---
+
+## 3. Next Session Roadmap (Where We Continue Tomorrow)
+
+1. **Expand the 3D Asset Library:**
+   - Download & optimize additional free **CC0** Meshy Community props/miniatures + modular fantasy house pieces (**Quaternius Medieval Village MegaKit** CC0 `.glTF` / **KayKit Dungeon Remastered** CC0 `.glTF` — walls, roofs, windows, doors snapped to a 2m grid).
+   - Inspect other existing project files & unused/secondary views (`BuildingStudioView.tsx`, `WorldAtlasView.tsx`, `TableOneWorkspace.tsx`, `MeshyForgeSection.tsx`) and clean up or upgrade them.
+2. **Integrate & Upgrade the 4 km `World Forge` (`misty-realms-world-generator.zip`):**
+   - Upgrade terrain shaders (`shaders.ts`) with **PolyHaven 1K CC0 PBR triplanar textures** (grass, moss, gravel road, stratified cliff rock, snow).
+   - Upgrade `WATER_FRAG` (lakes & rivers) with dual-scrolling normal ripples, Fresnel sky reflection, depth absorption, and shoreline foam.
+   - Connect our optimized `.glb` library (including `timber_lobby_master.glb`, houses, trees, rocks, chests, carts) so generating a random 4 km seed populates a living fantasy world automatically.
+3. **Keep Rules Intact:**
+   - **No NPCs / characters** until explicitly requested.
+   - Keep **≥ 50% Meshy AI** active 3D model ratio & **60 FPS** WebGL performance.
