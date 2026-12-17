@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { HybridWorldStylePreset } from '../data/cc0KitCatalog';
+import { PropInstancePool, planChunkDecorations, populateChunkGroup } from './chunkPopulator';
 import { InfiniteWorldSampler } from './worldSampler';
 
 /**
@@ -36,6 +38,7 @@ export interface StreamedChunk {
   terrainMesh: THREE.Mesh;
   waterMesh: THREE.Mesh | null;
   info: DiscoveredChunkInfo;
+  disposeProps?: () => void;
 }
 
 export interface ChunkStreamStats {
@@ -317,10 +320,12 @@ export class InfiniteChunkManager {
   readonly rootGroup = new THREE.Group();
   readonly activeChunks = new Map<string, StreamedChunk>();
   readonly discoveredChunks = new Map<string, DiscoveredChunkInfo>();
+  readonly propPool = new PropInstancePool();
 
   private sampler: InfiniteWorldSampler;
   private terrainMat: THREE.Material;
   private waterMat: THREE.Material;
+  private stylePreset: HybridWorldStylePreset;
   private lastStats: ChunkStreamStats = {
     currentCx: 0,
     currentCz: 0,
@@ -332,12 +337,34 @@ export class InfiniteChunkManager {
   constructor(
     sampler: InfiniteWorldSampler,
     terrainMat: THREE.Material,
-    waterMat: THREE.Material
+    waterMat: THREE.Material,
+    stylePreset: HybridWorldStylePreset = 'hybrid-blend'
   ) {
     this.sampler = sampler;
     this.terrainMat = terrainMat;
     this.waterMat = waterMat;
+    this.stylePreset = stylePreset;
     this.rootGroup.name = 'InfiniteTerrainChunks';
+    this.rootGroup.add(this.propPool.root);
+  }
+
+  /** Hot-swap Hibrid / Stilize PBR / Low-Poly across active chunks without rebuilding terrain. */
+  setStylePreset(style: HybridWorldStylePreset): void {
+    if (style === this.stylePreset) return;
+    this.stylePreset = style;
+    for (const chunk of this.activeChunks.values()) {
+      this.populateChunkProps(chunk);
+    }
+  }
+
+  private populateChunkProps(chunk: StreamedChunk): void {
+    chunk.disposeProps?.();
+    chunk.disposeProps = undefined;
+    if (typeof window === 'undefined') return;
+    const plan = planChunkDecorations(this.sampler, chunk.cx, chunk.cz, this.stylePreset);
+    if (plan.placements.length > 0) {
+      chunk.disposeProps = populateChunkGroup(plan, chunk.group, { pool: this.propPool });
+    }
   }
 
   resetWorld(sampler: InfiniteWorldSampler): void {
@@ -461,6 +488,7 @@ export class InfiniteChunkManager {
       info,
     };
 
+    this.populateChunkProps(chunk);
     this.rootGroup.add(group);
     this.activeChunks.set(key, chunk);
     if (!this.discoveredChunks.has(key)) {
@@ -469,6 +497,8 @@ export class InfiniteChunkManager {
   }
 
   private disposeChunk(chunk: StreamedChunk): void {
+    chunk.disposeProps?.();
+    chunk.disposeProps = undefined;
     this.rootGroup.remove(chunk.group);
     chunk.terrainMesh.geometry.dispose();
     if (chunk.waterMesh) {
@@ -485,5 +515,6 @@ export class InfiniteChunkManager {
 
   dispose(): void {
     this.clearAllChunks();
+    this.propPool.dispose();
   }
 }

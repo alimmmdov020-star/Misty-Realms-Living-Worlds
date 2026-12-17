@@ -6,17 +6,34 @@ import * as THREE from 'three';
 import {
   ArrowLeft,
   Compass,
+  Download,
   Eye,
   EyeOff,
   Flame,
+  Hammer,
   Home,
   Layers,
   Map as MapIcon,
+  Palette,
   RefreshCw,
   Sliders,
   Sparkles as SparklesIcon,
   Sun,
+  Trash2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
+import { playSfx, useSoundSettings } from '../audio/soundEngine';
+import type { HybridWorldStylePreset } from '../data/cc0KitCatalog';
+import {
+  DM_BRUSHES,
+  buildDmPropObject,
+  createDmPlacedProp,
+  raycastHeightfield,
+  type DmBrushId,
+  type DmPlacedProp,
+} from '../world-forge/dmSandbox';
+import { exportWorldToZip } from '../world-forge/worldExporter';
 import { useLandingStore } from '../store/useLandingStore';
 import {
   generateRandomWorldSeed,
@@ -59,6 +76,12 @@ const LIGHTING_LIST: ForgeLightingId[] = [
   'crisp-noon',
   'misty-dawn',
   'moonlit-night',
+];
+
+const HYBRID_STYLE_OPTIONS: readonly { id: HybridWorldStylePreset; labelAz: string; labelEn: string }[] = [
+  { id: 'hybrid-blend', labelAz: 'Hibrid', labelEn: 'Hybrid' },
+  { id: 'stylized-pbr', labelAz: 'Stilize PBR', labelEn: 'Stylized PBR' },
+  { id: 'stylized-lowpoly', labelAz: 'Low-Poly', labelEn: 'Low-Poly' },
 ];
 
 interface LiveTelemetry {
@@ -327,15 +350,25 @@ function InfiniteWorldScene({
   seed,
   archetype,
   lighting,
+  stylePreset,
   renderRadius,
   teleportNonce,
+  brush,
+  dmProps,
+  onPlaceProp,
+  onSamplerReady,
   onTelemetry,
 }: {
   seed: string;
   archetype: ForgeArchetypeId;
   lighting: ForgeLightingId;
+  stylePreset: HybridWorldStylePreset;
   renderRadius: number;
   teleportNonce: number;
+  brush: DmBrushId | null;
+  dmProps: readonly DmPlacedProp[];
+  onPlaceProp: (hit: THREE.Vector3) => void;
+  onSamplerReady: (sampler: InfiniteWorldSampler) => void;
   onTelemetry: (t: LiveTelemetry) => void;
 }) {
   const { gl, scene, camera } = useThree();
@@ -344,9 +377,21 @@ function InfiniteWorldScene({
   const skyMeshRef = useRef<THREE.Mesh | null>(null);
   const keysRef = useRef<Set<string>>(new Set());
   const lastTelemetryAtRef = useRef(0);
+  const stylePresetRef = useRef<HybridWorldStylePreset>(stylePreset);
+  stylePresetRef.current = stylePreset;
+  const dmRoot = useMemo(() => {
+    const g = new THREE.Group();
+    g.name = 'DmSandboxPlacedProps';
+    return g;
+  }, []);
+  const dmObjectsRef = useRef(new Map<string, THREE.Object3D | null>());
 
   const theme = FORGE_LIGHTING_THEMES[lighting];
   const sampler = useMemo(() => new InfiniteWorldSampler(seed, archetype), [seed, archetype]);
+
+  useEffect(() => {
+    onSamplerReady(sampler);
+  }, [sampler, onSamplerReady]);
 
   const pbrBundle = useMemo(
     () => createPolyHavenTerrainMaterial(gl, sampler.spec.seaLevel),
@@ -357,11 +402,66 @@ function InfiniteWorldScene({
   const skyMat = useMemo(() => createWorldSkyMaterial(theme), [theme]);
 
   const chunkManager = useMemo(() => {
-    const mgr = new InfiniteChunkManager(sampler, pbrBundle.material, waterMat);
+    const mgr = new InfiniteChunkManager(sampler, pbrBundle.material, waterMat, stylePresetRef.current);
     mgr.prewarmAround(0, 0, Math.min(renderRadius, 2));
     return mgr;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sampler, pbrBundle.material, waterMat]);
+
+  // Hot-swap Hibrid / Stilize PBR / Low-Poly across active chunks without rebuilding terrain
+  useEffect(() => {
+    chunkManager.setStylePreset(stylePreset);
+  }, [chunkManager, stylePreset]);
+
+  // Mount persistent DM Sandbox prop container
+  useEffect(() => {
+    scene.add(dmRoot);
+    return () => {
+      scene.remove(dmRoot);
+    };
+  }, [scene, dmRoot]);
+
+  // Sync DM placed props into the live 3D world
+  useEffect(() => {
+    const known = dmObjectsRef.current;
+    const wanted = new Set(dmProps.map((p) => p.id));
+    for (const [id, obj] of known) {
+      if (wanted.has(id)) continue;
+      if (obj) dmRoot.remove(obj);
+      known.delete(id);
+    }
+    for (const prop of dmProps) {
+      if (known.has(prop.id)) continue;
+      known.set(prop.id, null);
+      buildDmPropObject(prop)
+        .then((obj) => {
+          if (!known.has(prop.id)) return;
+          known.set(prop.id, obj);
+          dmRoot.add(obj);
+        })
+        .catch(() => {
+          known.delete(prop.id);
+        });
+    }
+  }, [dmProps, dmRoot]);
+
+  // Shift + Left-Click places selected DM Sandbox prop directly on terrain heightfield
+  useEffect(() => {
+    if (!brush) return;
+    const el = gl.domElement;
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const onDown = (e: PointerEvent) => {
+      if (!e.shiftKey || e.button !== 0) return;
+      const r = el.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const hit = raycastHeightfield(sampler, raycaster.ray.origin, raycaster.ray.direction);
+      if (hit) onPlaceProp(hit);
+    };
+    el.addEventListener('pointerdown', onDown);
+    return () => el.removeEventListener('pointerdown', onDown);
+  }, [brush, gl, camera, sampler, onPlaceProp]);
 
   // Clean GPU disposal on unmount / world rebuild
   useEffect(() => {
@@ -593,8 +693,13 @@ function InfiniteWorldScene({
  * Draws every chunk discovered so far around the player's current chunk (cx, cz),
  * marking Spawn Tavern (0,0) in gold and roads/water clearly.
  */
-function LiveChunkMinimap({ telemetry }: { telemetry: LiveTelemetry }) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+function LiveChunkMinimap({
+  telemetry,
+  canvasRef,
+}: {
+  telemetry: LiveTelemetry;
+  canvasRef: React.MutableRefObject<HTMLCanvasElement | null>;
+}) {
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -683,10 +788,20 @@ export function WorldForgeView() {
   const [activeSeed, setActiveSeed] = useState(table3.worldSeed);
   const [archetype, setArchetype] = useState<ForgeArchetypeId>(table3.archetype);
   const [lighting, setLighting] = useState<ForgeLightingId>(table3.lightingPreset);
+  const [stylePreset, setStylePreset] = useState<HybridWorldStylePreset>('hybrid-blend');
+  const [brush, setBrush] = useState<DmBrushId | null>('house');
+  const [dmProps, setDmProps] = useState<DmPlacedProp[]>([]);
+  const [exporting, setExporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [renderRadius, setRenderRadius] = useState<number>(isSoftwareGl ? 3 : 4);
   const [showControls, setShowControls] = useState(true);
   const [hideHud, setHideHud] = useState(false);
   const [teleportNonce, setTeleportNonce] = useState(0);
+  const { muted, toggleMute } = useSoundSettings();
+
+  const minimapCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const samplerRef = useRef<InfiniteWorldSampler | null>(null);
+  const dmSerialRef = useRef(0);
 
   const [telemetry, setTelemetry] = useState<LiveTelemetry>({
     x: 0,
@@ -695,6 +810,54 @@ export function WorldForgeView() {
     stats: { currentCx: 0, currentCz: 0, activeCount: 0, discoveredCount: 0, queuedCount: 0 },
     discovered: [],
   });
+
+  const flashNotice = useCallback((msg: string) => {
+    setNotice(msg);
+    window.setTimeout(() => setNotice((cur) => (cur === msg ? null : cur)), 2600);
+  }, []);
+
+  const handleSamplerReady = useCallback((s: InfiniteWorldSampler) => {
+    samplerRef.current = s;
+  }, []);
+
+  const handlePlaceProp = useCallback(
+    (hit: THREE.Vector3) => {
+      if (!brush) return;
+      const seaLevel = samplerRef.current?.spec.seaLevel ?? 0;
+      if (hit.y < seaLevel + 0.6) {
+        flashNotice(isAz ? 'Suyun altında yerləşdirmək olmaz' : 'Cannot place underwater');
+        return;
+      }
+      dmSerialRef.current += 1;
+      const prop = createDmPlacedProp(brush, stylePreset, hit, dmSerialRef.current, Math.random() * Math.PI * 2);
+      setDmProps((prev) => [...prev, prop]);
+      playSfx('click');
+    },
+    [brush, stylePreset, flashNotice, isAz]
+  );
+
+  const handleExportZip = useCallback(async () => {
+    setExporting(true);
+    playSfx('click');
+    try {
+      const theme = FORGE_LIGHTING_THEMES[lighting];
+      const res = await exportWorldToZip({
+        seed: activeSeed,
+        archetype,
+        stylePreset,
+        lighting: { preset: lighting, fogDensity: theme.fogDensity, sunIntensity: theme.sunIntensity },
+        discoveredChunks: telemetry.discovered.map((c) => ({ cx: c.cx, cz: c.cz })),
+        dmProps,
+        minimap: minimapCanvasRef.current,
+        sampler: samplerRef.current ?? undefined,
+      });
+      flashNotice(isAz ? `${res.filename} yükləndi!` : `Downloaded ${res.filename}`);
+    } catch {
+      flashNotice(isAz ? 'ZIP ixracı alınmadı' : 'ZIP export failed');
+    } finally {
+      setExporting(false);
+    }
+  }, [activeSeed, archetype, stylePreset, lighting, telemetry.discovered, dmProps, flashNotice, isAz]);
 
   const handleApplySeed = useCallback(() => {
     const cleaned = seedInput.trim().toUpperCase() || 'MIST-VALE-42';
@@ -748,8 +911,13 @@ export function WorldForgeView() {
             seed={activeSeed}
             archetype={archetype}
             lighting={lighting}
+            stylePreset={stylePreset}
             renderRadius={renderRadius}
             teleportNonce={teleportNonce}
+            brush={brush}
+            dmProps={dmProps}
+            onPlaceProp={handlePlaceProp}
+            onSamplerReady={handleSamplerReady}
             onTelemetry={setTelemetry}
           />
         </Canvas>
@@ -801,6 +969,26 @@ export function WorldForgeView() {
           >
             <Sliders size={14} />
             <span>{isAz ? 'Dünya Ayarları' : 'World Controls'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="wf-pill-btn"
+            onClick={() => void handleExportZip()}
+            disabled={exporting}
+            title={isAz ? 'Dünyanı ZIP (JSON + Minimap + README) kimi yüklə' : 'Export World as ZIP'}
+          >
+            <Download size={14} />
+            <span>{exporting ? (isAz ? 'Hazırlanır…' : 'Exporting…') : isAz ? 'ZIP İxrac Et' : 'Export ZIP'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="wf-icon-btn"
+            onClick={toggleMute}
+            title={muted ? (isAz ? 'Səsi aç' : 'Unmute audio') : isAz ? 'Səsi bağla' : 'Mute audio'}
+          >
+            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
           </button>
 
           <button
@@ -903,6 +1091,58 @@ export function WorldForgeView() {
 
           <div className="wf-section">
             <span className="wf-label">
+              <Palette size={12} /> {isAz ? 'Dünya Üslubu (Hibrid Keçid)' : 'Hybrid World Style'}
+            </span>
+            <div className="wf-chip-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+              {HYBRID_STYLE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`settings-chip ${stylePreset === opt.id ? 'is-active' : ''}`}
+                  onClick={() => {
+                    playSfx('click');
+                    setStylePreset(opt.id);
+                  }}
+                >
+                  {isAz ? opt.labelAz : opt.labelEn}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="wf-section">
+            <span className="wf-label">
+              <Hammer size={12} />{' '}
+              {isAz ? `DM Fırça (Shift + Klik · ${dmProps.length})` : `DM Brush (Shift + Click · ${dmProps.length})`}
+            </span>
+            <div className="wf-chip-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+              {DM_BRUSHES.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  className={`settings-chip ${brush === b.id ? 'is-active' : ''}`}
+                  onClick={() => setBrush(brush === b.id ? null : b.id)}
+                  title={isAz ? b.labelAz : b.labelEn}
+                >
+                  {b.emoji} {isAz ? b.labelAz : b.labelEn}
+                </button>
+              ))}
+            </div>
+            {dmProps.length > 0 && (
+              <button
+                type="button"
+                className="settings-chip"
+                style={{ marginTop: 6, width: '100%' }}
+                onClick={() => setDmProps([])}
+              >
+                <Trash2 size={12} style={{ display: 'inline', marginRight: 5 }} />
+                {isAz ? 'DM obyektlərini təmizlə' : 'Clear DM props'}
+              </button>
+            )}
+          </div>
+
+          <div className="wf-section">
+            <span className="wf-label">
               <Layers size={12} />{' '}
               {isAz
                 ? `Çank Görünüş Məsafəsi: ${renderRadius} (~${renderRadius * 2 * CHUNK_SIZE}m)`
@@ -941,7 +1181,7 @@ export function WorldForgeView() {
               {isAz ? 'Açılan:' : 'Discovered:'} {telemetry.stats.discoveredCount}
             </span>
           </div>
-          <LiveChunkMinimap telemetry={telemetry} />
+          <LiveChunkMinimap telemetry={telemetry} canvasRef={minimapCanvasRef} />
           <div className="wf-minimap-foot">
             <span>
               X:{Math.round(telemetry.x)}m · Z:{Math.round(telemetry.z)}m · Y:{Math.round(telemetry.y)}m
@@ -950,6 +1190,28 @@ export function WorldForgeView() {
               {isAz ? 'Aktiv:' : 'Loaded:'} {telemetry.stats.activeCount}
             </span>
           </div>
+        </div>
+      )}
+
+      {notice && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: 22,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 60,
+            padding: '8px 16px',
+            borderRadius: 10,
+            background: 'rgba(18, 13, 10, 0.94)',
+            border: '1px solid rgba(245, 196, 81, 0.55)',
+            color: '#fde68a',
+            fontSize: 13,
+            fontWeight: 700,
+            pointerEvents: 'none',
+          }}
+        >
+          {notice}
         </div>
       )}
     </div>

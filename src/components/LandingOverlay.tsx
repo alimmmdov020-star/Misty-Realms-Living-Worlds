@@ -23,9 +23,12 @@ import {
   Sliders,
   Swords,
   Trash2,
+  Volume2,
+  VolumeX,
   Wand2,
   X,
 } from 'lucide-react';
+import { useSoundSettings } from '../audio/soundEngine';
 import { translations } from '../i18n/translations';
 import {
   CATALOG_FALLBACK_BADGES,
@@ -98,6 +101,7 @@ export function StickyNavbar() {
   const setShowTableDetails = useLandingStore((s) => s.setShowTableDetails);
   const setFrontDoorsOpen = useTavernLayoutStore((s) => s.setFrontDoorsOpen);
   const setEditMode = useTavernLayoutStore((s) => s.setEditMode);
+  const { muted, toggleMute } = useSoundSettings();
   const t = translations[language];
   const isAz = language === 'az';
 
@@ -152,6 +156,16 @@ export function StickyNavbar() {
           >
             <MapIcon size={14} />
             <span>{isAz ? '2D Xəritə' : '2D Atlas'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-pill-btn"
+            onClick={toggleMute}
+            title={muted ? (isAz ? 'Səsi aç' : 'Unmute audio') : isAz ? 'Səsi bağla' : 'Mute audio'}
+            aria-label={muted ? 'Unmute' : 'Mute'}
+          >
+            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
           </button>
 
           <div className="lang-switch" role="group" aria-label="Language Switcher">

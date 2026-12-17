@@ -31,6 +31,7 @@ import {
   WorldSizeMeters,
 } from '../store/useTableSettingsStore';
 import { useGameEngineStore } from '../store/useGameEngineStore';
+import { playSfx } from '../audio/soundEngine';
 
 const DIE_OPTIONS: readonly TableDieSides[] = [6, 10, 12, 20, 100];
 
@@ -97,6 +98,7 @@ export function TableSettingsDrawer({
     TABLE_II_ARENAS.find((a) => a.id === table2.arenaId) ?? TABLE_II_ARENAS[0];
 
   const handleLaunchTable1 = () => {
+    playSfx('click');
     setTablePlayStyle(table1.playStyle);
     setCustomDieSides(table1.dieSides);
     setActiveRoleView(table1.sessionRole);
@@ -104,11 +106,13 @@ export function TableSettingsDrawer({
   };
 
   const handleConfirmTable2Arena = () => {
+    playSfx('click');
     onLaunchNotice(
       isAz
-        ? `⚔️ ${selectedHero.nameAz} vs ${selectedOpponent.nameAz} · ${selectedArena.nameAz} (${selectedArena.gridLabel}) ayarları yadda saxlandı!`
-        : `⚔️ ${selectedHero.nameEn} vs ${selectedOpponent.nameEn} · ${selectedArena.nameEn} (${selectedArena.gridLabel}) saved for 3D Arena!`
+        ? `⚔️ ${selectedHero.nameAz} vs ${selectedOpponent.nameAz} · ${selectedArena.nameAz} (${selectedArena.gridLabel}) başladı!`
+        : `⚔️ ${selectedHero.nameEn} vs ${selectedOpponent.nameEn} · ${selectedArena.nameEn} (${selectedArena.gridLabel}) launched!`
     );
+    setActiveView('table2-arena');
   };
 
   return (

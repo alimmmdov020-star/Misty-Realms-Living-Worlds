@@ -83,6 +83,8 @@ export function invalidateGlbCache(url?: string): void {
   }
 }
 
+export type ClipName = 'Idle' | 'Walk' | 'Attack_Lunge' | 'Attack_Slash' | (string & {});
+
 export interface AssetModelLoaderProps {
   /** Relative URL (OpenGame compliant, e.g. './models/tavern_table_round.glb') */
   url: string;
@@ -277,7 +279,14 @@ export function AssetModelLoader({
         : payload.animations[0];
     if (clip) {
       const action = mixer.clipAction(clip);
-      action.reset().play();
+      action.reset();
+      if (typeof playAnimation === 'string' && playAnimation.startsWith('Attack')) {
+        action.setLoop(THREE.LoopOnce, 1);
+        action.clampWhenFinished = true;
+      } else {
+        action.setLoop(THREE.LoopRepeat, Infinity);
+      }
+      action.fadeIn(0.12).play();
       mixerRef.current = mixer;
       invalidate();
     }

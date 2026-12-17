@@ -7,6 +7,7 @@ export type ProgressionMode = 'level-tree' | 'sequence';
 export type AppWorkspaceView =
   | 'landing'
   | 'table1-seat'
+  | 'table2-arena'
   | 'building-studio'
   | 'world-atlas'
   | 'world-forge'
@@ -56,6 +57,7 @@ interface LandingState {
 function getInitialActiveView(): AppWorkspaceView {
   if (typeof window === 'undefined') return 'landing';
   const params = new URLSearchParams(window.location.search);
+  if (params.get('view') === 'table2-arena') return 'table2-arena';
   if (params.get('view') === 'building-studio') return 'building-studio';
   if (params.get('view') === 'world-atlas') return 'world-atlas';
   if (params.get('view') === 'world-forge') return 'world-forge';

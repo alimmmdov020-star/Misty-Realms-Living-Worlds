@@ -8,6 +8,7 @@ import {
   useTavernLayoutStore,
 } from '../store/useTavernLayoutStore';
 import { useLandingStore } from '../store/useLandingStore';
+import { playSfx } from '../audio/soundEngine';
 
 const DOOR_NAMES = new Set<TavernDoorId>([
   'Door_Entry_L',
@@ -129,6 +130,7 @@ export function TimberLobbyBuilding({
     if (!doorId) return;
 
     e.stopPropagation();
+    playSfx('door');
 
     // In World Forge open world, clicking either front double door swings BOTH entry doors open/closed together!
     if (worldMode && (doorId === 'Door_Entry_L' || doorId === 'Door_Entry_R')) {

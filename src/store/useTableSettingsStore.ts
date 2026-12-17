@@ -41,6 +41,7 @@ export interface TableTwoSettings {
   difficulty: ArenaDifficulty;
   showTacticalGrid: boolean;
 }
+export type Table2Settings = TableTwoSettings;
 
 export type WorldArchetypeId =
   | 'alpine-valley'
