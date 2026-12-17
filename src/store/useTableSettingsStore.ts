@@ -1,0 +1,451 @@
+import { create } from 'zustand';
+import type { TablePlayStyle } from './useLandingStore';
+
+/**
+ * Persistent Per-Table Settings Store (`localStorage` backed).
+ * Shared cleanly between the Tavern Lobby UI (here) and Antigravity's upcoming
+ * 3D Arena VS Fight scenes (Table II) + 4 km World Forge (Table III).
+ */
+
+export type StoryToneId = 'classic-fantasy' | 'dark-mystery' | 'tavern-comedy' | 'epic-war';
+export type TableDieSides = 6 | 10 | 12 | 20 | 100;
+
+export interface TableOneSettings {
+  playStyle: TablePlayStyle;
+  sessionRole: 'dm' | 'player';
+  dieSides: TableDieSides;
+  hpEnabled: boolean;
+  playerCount: number;
+  tone: StoryToneId;
+}
+
+export type ArenaHeroId = 'knight' | 'wizard' | 'dragon';
+export type ArenaOpponentId =
+  | 'shadow-spider'
+  | 'chained-skeleton'
+  | 'goblin-guardian'
+  | 'bronze-dragon';
+export type CompactArenaId =
+  | 'tavern-brawl'
+  | 'spider-cavern'
+  | 'dungeon-ruins'
+  | 'forest-bridge';
+export type ArenaCombatRule = 'turn-dice-cards' | 'free-dm-skirmish';
+export type ArenaDifficulty = 'story' | 'balanced' | 'deadly';
+
+export interface TableTwoSettings {
+  heroId: ArenaHeroId;
+  opponentId: ArenaOpponentId;
+  arenaId: CompactArenaId;
+  combatRule: ArenaCombatRule;
+  difficulty: ArenaDifficulty;
+  showTacticalGrid: boolean;
+}
+
+export type WorldArchetypeId =
+  | 'alpine-valley'
+  | 'coastal-peninsula'
+  | 'twin-river-basin'
+  | 'highland-archipelago';
+export type WorldSizeMeters = 800 | 1600 | 2400 | 4000;
+export type WorldLightingPreset = 'golden-hour' | 'crisp-noon' | 'misty-dawn';
+
+export interface TableThreeSettings {
+  worldSeed: string;
+  archetype: WorldArchetypeId;
+  worldSizeMeters: WorldSizeMeters;
+  settlementCount: number;
+  lightingPreset: WorldLightingPreset;
+}
+
+export interface AllTableSettings {
+  table1: TableOneSettings;
+  table2: TableTwoSettings;
+  table3: TableThreeSettings;
+}
+
+export interface ArenaFighterOption<TId extends string> {
+  id: TId;
+  nameAz: string;
+  nameEn: string;
+  roleAz: string;
+  roleEn: string;
+  glbUrl: string;
+  emoji: string;
+  accent: string;
+  hp: number;
+  atk: number;
+}
+
+export interface CompactArenaOption {
+  id: CompactArenaId;
+  nameAz: string;
+  nameEn: string;
+  descAz: string;
+  descEn: string;
+  gridLabel: string;
+  previewImg: string;
+  accent: string;
+}
+
+export const TABLE_II_HEROES: readonly ArenaFighterOption<ArenaHeroId>[] = [
+  {
+    id: 'knight',
+    nameAz: 'Polad Cəngavər',
+    nameEn: 'Iron Knight',
+    roleAz: 'Qalxan & Yaxın Zərbə',
+    roleEn: 'Shield & Melee',
+    glbUrl: './models/external/fig_knight_miniature.glb',
+    emoji: '🛡️',
+    accent: '#60a5fa',
+    hp: 34,
+    atk: 8,
+  },
+  {
+    id: 'wizard',
+    nameAz: 'Astral Sehrbaz',
+    nameEn: 'Astral Wizard',
+    roleAz: 'Alov & Uzaq Sehr',
+    roleEn: 'Arcane Ranged',
+    glbUrl: './models/external/fig_wizard_miniature.glb',
+    emoji: '🧙',
+    accent: '#a78bfa',
+    hp: 26,
+    atk: 11,
+  },
+  {
+    id: 'dragon',
+    nameAz: 'Qədim Əjdaha',
+    nameEn: 'Elder Dragon',
+    roleAz: 'Alov Nəfəsi & Boss',
+    roleEn: 'Flame Breath & Boss',
+    glbUrl: './models/external/fig_dragon_miniature.glb',
+    emoji: '🐉',
+    accent: '#f87171',
+    hp: 46,
+    atk: 13,
+  },
+];
+
+export const TABLE_II_OPPONENTS: readonly ArenaFighterOption<ArenaOpponentId>[] = [
+  {
+    id: 'shadow-spider',
+    nameAz: 'Kölgə Hörümçəyi',
+    nameEn: 'Shadow Spider Boss',
+    roleAz: 'Zəhər & Kölgə Pusqusu',
+    roleEn: 'Venom & Shadow Ambush',
+    glbUrl: './models/external/boss_shadow_spider_rigged.glb',
+    emoji: '🕷️',
+    accent: '#c084fc',
+    hp: 34,
+    atk: 10,
+  },
+  {
+    id: 'chained-skeleton',
+    nameAz: 'Zəncirli Skelet',
+    nameEn: 'Chained Skeleton',
+    roleAz: 'Ağır Zəncir Zərbəsi',
+    roleEn: 'Heavy Chain Strike',
+    glbUrl: './models/external/enemy_chained_skeleton_rigged.glb',
+    emoji: '💀',
+    accent: '#94a3b8',
+    hp: 30,
+    atk: 8,
+  },
+  {
+    id: 'goblin-guardian',
+    nameAz: 'Qoblin Mühafizəçi',
+    nameEn: 'Goblin Guardian',
+    roleAz: 'Çevik Döyüşçü',
+    roleEn: 'Agile Skirmisher',
+    glbUrl: './models/external/enemy_goblin_guardian_rigged.glb',
+    emoji: '👹',
+    accent: '#4ade80',
+    hp: 26,
+    atk: 7,
+  },
+  {
+    id: 'bronze-dragon',
+    nameAz: 'Bürünc Əjdaha Boss',
+    nameEn: 'Bronze Dragon Boss',
+    roleAz: 'Alov Nəfəsi & Boss',
+    roleEn: 'Flame Breath & Boss',
+    glbUrl: './models/external/fig_dragon_miniature.glb',
+    emoji: '🐉',
+    accent: '#fb923c',
+    hp: 46,
+    atk: 13,
+  },
+];
+
+export const TABLE_II_ARENAS: readonly CompactArenaOption[] = [
+  {
+    id: 'tavern-brawl',
+    nameAz: 'Taverna Döyüşü',
+    nameEn: 'Tavern Brawl',
+    descAz: 'Masalar və çəlləklər arasında yaxın VS döyüş',
+    descEn: 'Close-quarters skirmish among tables & barrels',
+    gridLabel: '8×8',
+    previewImg: './concept-3d/blueprints/blueprint_tavern_interior_furnished.jpg',
+    accent: '#f59e0b',
+  },
+  {
+    id: 'spider-cavern',
+    nameAz: 'Hörümçək Mağarası',
+    nameEn: 'Spider Cavern',
+    descAz: 'Qaya sipərləri və dar mağara keçidləri',
+    descEn: 'Rocky cover & dark cavern chokepoints',
+    gridLabel: '10×10',
+    previewImg: './concept-3d/props/mossy_boulder.jpg',
+    accent: '#fb923c',
+  },
+  {
+    id: 'dungeon-ruins',
+    nameAz: 'Zindan Xarabalığı',
+    nameEn: 'Dungeon Ruins',
+    descAz: 'Daş sütunlar, dəmir qəfəs və qədim tələlər',
+    descEn: 'Stone pillars, iron portcullis & ancient traps',
+    gridLabel: '10×10',
+    previewImg: './concept-3d/modular/portcullis_grate_26x32.jpg',
+    accent: '#94a3b8',
+  },
+  {
+    id: 'forest-bridge',
+    nameAz: 'Meşə Körpüsü',
+    nameEn: 'Forest Bridge',
+    descAz: 'Çay üstündə taxta körpü və şam meşəsi',
+    descEn: 'Timber river bridge flanked by evergreen pines',
+    gridLabel: '12×8',
+    previewImg: './concept-3d/modular/bridge_segment_2x2.jpg',
+    accent: '#34d399',
+  },
+];
+
+export const TABLE_III_ARCHETYPES: readonly {
+  id: WorldArchetypeId;
+  labelAz: string;
+  labelEn: string;
+  previewImg: string;
+}[] = [
+  {
+    id: 'alpine-valley',
+    labelAz: 'Alp Dərəsi',
+    labelEn: 'Alpine Valley',
+    previewImg: './concept-3d/props/pine_tree_stylized.jpg',
+  },
+  {
+    id: 'coastal-peninsula',
+    labelAz: 'Sahil Yarımadası',
+    labelEn: 'Coastal Peninsula',
+    previewImg: './concept-3d/blueprints/lobby_tavern_exterior_front.jpg',
+  },
+  {
+    id: 'twin-river-basin',
+    labelAz: 'Qoşa Çay Hövzəsi',
+    labelEn: 'Twin-River Basin',
+    previewImg: './concept-3d/modular/bridge_segment_2x2.jpg',
+  },
+  {
+    id: 'highland-archipelago',
+    labelAz: 'Dağlıq Adalar',
+    labelEn: 'Highland Isles',
+    previewImg: './concept-3d/props/mossy_boulder.jpg',
+  },
+];
+
+const SEED_PREFIXES = ['VALE', 'MIST', 'ASHEN', 'FJORD', 'IRON', 'RUNE', 'FROST', 'EMBER'];
+const SEED_NOUNS = ['PEAK', 'RIVER', 'KEEP', 'HOLLOW', 'REACH', 'CROWN', 'GLEN', 'PASS'];
+
+export function generateRandomWorldSeed(rng: () => number = Math.random): string {
+  const p = SEED_PREFIXES[Math.floor(rng() * SEED_PREFIXES.length) % SEED_PREFIXES.length];
+  const n = SEED_NOUNS[Math.floor(rng() * SEED_NOUNS.length) % SEED_NOUNS.length];
+  const num = 10 + Math.floor(rng() * 90);
+  return `${p}-${n}-${num}`;
+}
+
+export const DEFAULT_TABLE_SETTINGS: AllTableSettings = {
+  table1: {
+    playStyle: 'cards',
+    sessionRole: 'dm',
+    dieSides: 20,
+    hpEnabled: true,
+    playerCount: 4,
+    tone: 'classic-fantasy',
+  },
+  table2: {
+    heroId: 'knight',
+    opponentId: 'shadow-spider',
+    arenaId: 'tavern-brawl',
+    combatRule: 'turn-dice-cards',
+    difficulty: 'balanced',
+    showTacticalGrid: true,
+  },
+  table3: {
+    worldSeed: 'MIST-VALE-42',
+    archetype: 'alpine-valley',
+    worldSizeMeters: 2400,
+    settlementCount: 3,
+    lightingPreset: 'golden-hour',
+  },
+};
+
+const VALID_DICE = new Set<number>([6, 10, 12, 20, 100]);
+const VALID_WORLD_SIZES = new Set<number>([800, 1600, 2400, 4000]);
+
+export function sanitizeTableSettings(raw: Partial<AllTableSettings> | null | undefined): AllTableSettings {
+  const t1 = raw?.table1;
+  const t2 = raw?.table2;
+  const t3 = raw?.table3;
+
+  const dieSides =
+    t1 && VALID_DICE.has(t1.dieSides)
+      ? (t1.dieSides as TableDieSides)
+      : DEFAULT_TABLE_SETTINGS.table1.dieSides;
+
+  const playerCount = Math.min(
+    6,
+    Math.max(1, Math.round(Number(t1?.playerCount ?? DEFAULT_TABLE_SETTINGS.table1.playerCount)))
+  );
+
+  const worldSizeMeters =
+    t3 && VALID_WORLD_SIZES.has(t3.worldSizeMeters)
+      ? (t3.worldSizeMeters as WorldSizeMeters)
+      : DEFAULT_TABLE_SETTINGS.table3.worldSizeMeters;
+
+  const settlementCount = Math.min(
+    5,
+    Math.max(1, Math.round(Number(t3?.settlementCount ?? DEFAULT_TABLE_SETTINGS.table3.settlementCount)))
+  );
+
+  const cleanSeed =
+    typeof t3?.worldSeed === 'string' && t3.worldSeed.trim().length > 0
+      ? t3.worldSeed.trim().toUpperCase().slice(0, 28)
+      : DEFAULT_TABLE_SETTINGS.table3.worldSeed;
+
+  return {
+    table1: {
+      playStyle: t1?.playStyle === 'cardless-sheet' ? 'cardless-sheet' : 'cards',
+      sessionRole: t1?.sessionRole === 'player' ? 'player' : 'dm',
+      dieSides,
+      hpEnabled: typeof t1?.hpEnabled === 'boolean' ? t1.hpEnabled : DEFAULT_TABLE_SETTINGS.table1.hpEnabled,
+      playerCount,
+      tone: t1?.tone ?? DEFAULT_TABLE_SETTINGS.table1.tone,
+    },
+    table2: {
+      heroId: TABLE_II_HEROES.some((h) => h.id === t2?.heroId)
+        ? (t2!.heroId as ArenaHeroId)
+        : DEFAULT_TABLE_SETTINGS.table2.heroId,
+      opponentId: TABLE_II_OPPONENTS.some((o) => o.id === t2?.opponentId)
+        ? (t2!.opponentId as ArenaOpponentId)
+        : DEFAULT_TABLE_SETTINGS.table2.opponentId,
+      arenaId: TABLE_II_ARENAS.some((a) => a.id === t2?.arenaId)
+        ? (t2!.arenaId as CompactArenaId)
+        : DEFAULT_TABLE_SETTINGS.table2.arenaId,
+      combatRule:
+        t2?.combatRule === 'free-dm-skirmish' ? 'free-dm-skirmish' : 'turn-dice-cards',
+      difficulty:
+        t2?.difficulty === 'story' || t2?.difficulty === 'deadly' ? t2.difficulty : 'balanced',
+      showTacticalGrid:
+        typeof t2?.showTacticalGrid === 'boolean'
+          ? t2.showTacticalGrid
+          : DEFAULT_TABLE_SETTINGS.table2.showTacticalGrid,
+    },
+    table3: {
+      worldSeed: cleanSeed,
+      archetype: TABLE_III_ARCHETYPES.some((a) => a.id === t3?.archetype)
+        ? (t3!.archetype as WorldArchetypeId)
+        : DEFAULT_TABLE_SETTINGS.table3.archetype,
+      worldSizeMeters,
+      settlementCount,
+      lightingPreset:
+        t3?.lightingPreset === 'crisp-noon' || t3?.lightingPreset === 'misty-dawn'
+          ? t3.lightingPreset
+          : 'golden-hour',
+    },
+  };
+}
+
+const STORAGE_KEY = 'misty_realms_table_settings_v1';
+
+function loadSavedSettings(): AllTableSettings {
+  if (typeof window === 'undefined') return DEFAULT_TABLE_SETTINGS;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_TABLE_SETTINGS;
+    return sanitizeTableSettings(JSON.parse(raw) as Partial<AllTableSettings>);
+  } catch {
+    return DEFAULT_TABLE_SETTINGS;
+  }
+}
+
+function persistSettings(settings: AllTableSettings): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+interface TableSettingsStore extends AllTableSettings {
+  updateTable1: (patch: Partial<TableOneSettings>) => void;
+  updateTable2: (patch: Partial<TableTwoSettings>) => void;
+  updateTable3: (patch: Partial<TableThreeSettings>) => void;
+  randomizeWorldSeed: () => void;
+  resetAllTableSettings: () => void;
+}
+
+const initial = loadSavedSettings();
+
+export const useTableSettingsStore = create<TableSettingsStore>((set) => ({
+  ...initial,
+
+  updateTable1: (patch) =>
+    set((state) => {
+      const next = sanitizeTableSettings({
+        table1: { ...state.table1, ...patch },
+        table2: state.table2,
+        table3: state.table3,
+      });
+      persistSettings(next);
+      return next;
+    }),
+
+  updateTable2: (patch) =>
+    set((state) => {
+      const next = sanitizeTableSettings({
+        table1: state.table1,
+        table2: { ...state.table2, ...patch },
+        table3: state.table3,
+      });
+      persistSettings(next);
+      return next;
+    }),
+
+  updateTable3: (patch) =>
+    set((state) => {
+      const next = sanitizeTableSettings({
+        table1: state.table1,
+        table2: state.table2,
+        table3: { ...state.table3, ...patch },
+      });
+      persistSettings(next);
+      return next;
+    }),
+
+  randomizeWorldSeed: () =>
+    set((state) => {
+      const next = sanitizeTableSettings({
+        table1: state.table1,
+        table2: state.table2,
+        table3: { ...state.table3, worldSeed: generateRandomWorldSeed() },
+      });
+      persistSettings(next);
+      return next;
+    }),
+
+  resetAllTableSettings: () => {
+    persistSettings(DEFAULT_TABLE_SETTINGS);
+    set(DEFAULT_TABLE_SETTINGS);
+  },
+}));

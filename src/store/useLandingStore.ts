@@ -4,7 +4,7 @@ export type Language = 'en' | 'az';
 export type GameModeId = 'story-cards' | 'figurine-map' | 'living-world';
 export type TablePlayStyle = 'cards' | 'cardless-sheet';
 export type ProgressionMode = 'level-tree' | 'sequence';
-export type AppWorkspaceView = 'landing' | 'table1-seat' | 'building-studio' | 'world-atlas';
+export type AppWorkspaceView = 'landing' | 'table1-seat' | 'building-studio' | 'world-atlas' | 'meshy-showcase';
 export type LobbyStageView = 'interior' | 'exterior';
 export type LobbyCameraAngle = 'overview' | 'hearth' | 'bar' | 'balcony';
 
@@ -29,9 +29,6 @@ interface LandingState {
   hoveredMode: GameModeId | null;
   tablePlayStyle: TablePlayStyle;
   showConceptImages: boolean;
-  showLaunchModal: boolean;
-  launchRole: 'dm' | 'player';
-  launchMode: GameModeId;
   mechanics: ModularMechanicsState;
   setActiveView: (view: AppWorkspaceView) => void;
   setLobbyStage: (stage: LobbyStageView) => void;
@@ -45,10 +42,6 @@ interface LandingState {
   setHoveredMode: (mode: GameModeId | null) => void;
   setTablePlayStyle: (style: TablePlayStyle) => void;
   setShowConceptImages: (show: boolean) => void;
-  openLaunchModal: (mode?: GameModeId) => void;
-  closeLaunchModal: () => void;
-  setLaunchRole: (role: 'dm' | 'player') => void;
-  setLaunchMode: (mode: GameModeId) => void;
   toggleMechanic: (key: 'hpEnabled' | 'physicalStatsEnabled' | 'cardsEnabled' | 'secretDmInkVisible') => void;
   setProgression: (prog: ProgressionMode) => void;
   setCustomDieSides: (sides: number) => void;
@@ -59,6 +52,7 @@ function getInitialActiveView(): AppWorkspaceView {
   const params = new URLSearchParams(window.location.search);
   if (params.get('view') === 'building-studio') return 'building-studio';
   if (params.get('view') === 'world-atlas') return 'world-atlas';
+  if (params.get('view') === 'meshy-showcase') return 'meshy-showcase';
   return params.get('autostart') === '1' ? 'table1-seat' : 'landing';
 }
 
@@ -102,9 +96,6 @@ export const useLandingStore = create<LandingState>((set) => ({
   hoveredMode: null,
   tablePlayStyle: 'cards',
   showConceptImages: getInitialShowConceptImages(),
-  showLaunchModal: false,
-  launchRole: 'dm',
-  launchMode: 'story-cards',
   mechanics: {
     hpEnabled: true,
     physicalStatsEnabled: true,
@@ -158,14 +149,6 @@ export const useLandingStore = create<LandingState>((set) => ({
       mechanics: { ...state.mechanics, cardsEnabled: tablePlayStyle === 'cards' },
     })),
   setShowConceptImages: (showConceptImages) => set({ showConceptImages }),
-  openLaunchModal: (mode) =>
-    set((state) => ({
-      showLaunchModal: true,
-      launchMode: mode ?? state.selectedMode ?? state.launchMode,
-    })),
-  closeLaunchModal: () => set({ showLaunchModal: false }),
-  setLaunchRole: (launchRole) => set({ launchRole }),
-  setLaunchMode: (launchMode) => set({ launchMode }),
   toggleMechanic: (key) =>
     set((state) => {
       const nextVal = !state.mechanics[key];

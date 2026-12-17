@@ -47,5 +47,49 @@
    - Upgrade `WATER_FRAG` (lakes & rivers) with dual-scrolling normal ripples, Fresnel sky reflection, depth absorption, and shoreline foam.
    - Connect our optimized `.glb` library (including `timber_lobby_master.glb`, houses, trees, rocks, chests, carts) so generating a random 4 km seed populates a living fantasy world automatically.
 3. **Keep Rules Intact:**
-   - **No NPCs / characters** until explicitly requested.
-   - Keep **≥ 50% Meshy AI** active 3D model ratio & **60 FPS** WebGL performance.
+   - Keep **≥ 50% Meshy AI** active 3D model ratio (currently **97% / 35 of 36** in Showcase) & **60 FPS** WebGL performance.
+   - **NPC / Character Rule Updated (2026-12-16):** User now **WANTS** lively characters visible — playable miniatures & rigged bosses in Table II VS Arenas, plus fun tavern characters (barkeep serving drinks, singing/humming dwarf or goblin bard musicians).
+
+---
+
+## 4. Completed in AI Studio (2026-12-16 — Ready to Pull into Antigravity)
+
+> Verified cleanly: `npm run build` (`tsc -b && vite build`) **0 errors**, **15/15 unit test suites passing**, headless Chromium **0 console errors** at desktop (`1440×900`) and mobile (`390×844`). None of Antigravity's core tavern 3D scene files (`TimberLobbyBuilding.tsx`, `TavernHall.tsx`, `TavernSceneCanvas.tsx`, `EditableTavernPropsLayer.tsx`) were modified.
+
+1. **Dead Code & Navigation Cleanup (`LandingOverlay.tsx`, `App.tsx`, `styles.css`):**
+   - Deleted legacy unused files: `src/components/DmDirectorSection.tsx`, `src/components/MeshyForgeSection.tsx`, `src/components/LaunchWorldModal.tsx`.
+   - Upgraded top navbar `"Masa Seç & Oyna"` so it opens the interior / active table setup drawer instead of jumping to an empty view.
+   - Removed `backdrop-filter: blur(...)` over WebGL canvases to guarantee smooth 60 FPS rendering and zero Chromium stalls.
+2. **Visual Thumbnail Catalog (`src/data/assetThumbnails.ts`, `LandingOverlay.tsx`, `BuildingStudioView.tsx`):**
+   - Mapped verified `public/concept-3d/` renders directly into the Tavern Lobby `"+ Əşya Əlavə Et"` catalog (with `Hamısı / Mebel / Rekvizit / Fiqurlar` filter tabs) and `BuildingStudioView` modular block chips.
+3. **Persistent Per-Table Settings Store & Drawer (`src/store/useTableSettingsStore.ts`, `src/components/TableSettingsDrawer.tsx`):**
+   - `localStorage`-persisted (`misty_realms_table_settings_v1`) so Antigravity's 3D scenes can read `useTableSettingsStore.getState()` directly:
+     - **Table I (`table1`):** Role (`dm | player`), Play Style (`cards | cardless-sheet`), Die Sides (`6–100`), HP toggle, Player Count, Story Tone.
+     - **Table II (`table2`):** Hero Miniature (`knight | wizard | dragon`), Opponent (`shadow-spider | chained-skeleton | goblin-guardian | bronze-dragon`), **4 Compact VS Arenas** (`tavern-brawl`, `spider-cavern`, `dungeon-ruins`, `forest-bridge`), Combat Rule (`turn-dice-cards | free-dm-skirmish`), Difficulty, Tactical Grid toggle.
+     - **Table III (`table3`):** World Seed + Randomizer, 4 Archetypes, World Size (`800–4000m`), Settlement Count, Lighting Preset.
+4. **360° Meshy 3D Showcase & Turntable Studio (`src/components/MeshyShowcaseView.tsx`, `src/scene/MeshyShowcaseStage.tsx`, `src/data/meshyShowcaseCatalog.ts`):**
+   - New **"3D Vitrin"** button in `StickyNavbar` (also directly openable via `?view=meshy-showcase`).
+   - Showcases all **36 verified `.glb` models** (`Meshy: 97% (35/36)`) on an auto-fitting brushed-brass 360° turntable with 3 studio lighting presets (`Taverna / Muzey / Arkan`), Wireframe toggle, live skeletal animation switcher (`Idle / Walk / Attack`), `2D Konsept → Meshy 3D` comparison card, and drag-and-drop **`+ .GLB Bax`** local previewer.
+   - **🎬 Video Rejimi (`V` key / button):** Clean cinematic Auto-Tour with broadcast lower-third (`MISTY REALMS · MADE WITH MESHY AI`) built specifically to record the required **X/Twitter showcase video** for the Meshy Sponsor Track!
+5. **Removed Primitive Test Spider (`boss_cave_spider_rigged.glb`):**
+   - Removed the low-detail Blender-primitive test spider from both **3D Vitrin** and **Table II VS Arena** per user feedback. Only the sculpted Meshy **Kölgə Hörümçək Bossu (`boss_shadow_spider_rigged.glb`)** is used, and **Bürünc Əjdaha Boss** fills the 4th Table II opponent slot.
+
+---
+
+## 5. Final Decisions & OpenGame Jam Sprint Plan for Antigravity (Deadline: Dec 18, 11:59 pm PT)
+
+1. **Jam Submission & Sponsor Track Checklist (Dec 18, 2026 · 11:59 pm PT / Dec 19 · 11:59 AM Baku):**
+   - Connect X/Twitter account in OpenGame Profile → Settings → Account.
+   - Mark **Meshy** (and **ElevenLabs** once audio is added) in "Made with" + Sponsor Tracks using the provider email.
+   - Record a crisp 30–45s **X/Twitter video** using **3D Vitrin → Video Rejimi** + live Tavern & VS Arena gameplay to satisfy the Meshy Sponsor Track requirement.
+2. **Priority 1 in Antigravity — Table II Hybrid 3D Figurine & 4 Compact VS Arenas:**
+   - Build the interactive 3D VS Fight view reading `useTableSettingsStore.getState().table2`:
+     - Show selected Hero (`knight` / `wizard` / `dragon`) vs Opponent (`shadow-spider` / `chained-skeleton` / `goblin-guardian` / `bronze-dragon`) on 3–4 compact tactical arenas (`tavern-brawl`, `spider-cavern`, `dungeon-ruins`, `forest-bridge`).
+     - Support live turn-based dice/card attacks triggering rigged `Attack_Lunge` / `Attack_Slash` animations, hit flashes, HP bars, and victory loot chest!
+3. **Priority 2 in Antigravity — Tavern Soundscapes, Music & Funny Barkeep/Bard Scene:**
+   - Add 2–3 medieval tavern background songs + core SFX (hearth crackle, door creak, dice roll, combat hits, tankard clink).
+   - **Signature Comedy Feature:** Add a **Dwarf Barkeep / Goblin-Dwarf Tavern Musicians** scene — after serving drinks to players, the barkeep breaks into a funny hummed/muttered dwarf tavern song (ElevenLabs voice/audio style) while goblins/dwarves play along!
+4. **Priority 3 — Sync New `.glb` Assets to 3D Vitrin:**
+   - Whenever Antigravity adds new Meshy `.glb` characters (e.g. Dwarf Barkeep, Goblin Bard, new arena props), register them in `src/data/meshyShowcaseCatalog.ts` so they appear automatically in **3D Vitrin** and **Video Rejimi**.
+   - Keep **Table I + Table II VS Arena + Tavern Hub + 3D Vitrin** polished and bug-free first; integrate Table III `World Forge` after the core jam loop is rock-solid.
+

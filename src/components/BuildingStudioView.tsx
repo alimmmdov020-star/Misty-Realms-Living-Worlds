@@ -61,6 +61,7 @@ import {
   getAllModularTextures,
   registerCustomModularTexture,
 } from '../scene/modularTextures';
+import { resolveModularBlockThumbnail } from '../data/assetThumbnails';
 import {
   buildSmartRoomRect,
   BuildBrushMode,
@@ -1704,16 +1705,27 @@ export function BuildingStudioView() {
               <span>{isAz ? 'Modulyar Bloklar' : 'Modular Blocks'}</span>
             </div>
             <div className="studio-block-list">
-              {MODULAR_BLOCK_CATALOG.map((blk) => (
-                <button
-                  key={blk.type}
-                  type="button"
-                  className={`studio-chip ${activeBlockType === blk.type ? 'is-active' : ''}`}
-                  onClick={() => setActiveBlockType(blk.type)}
-                >
-                  {blk.shortLabel[language]}
-                </button>
-              ))}
+              {MODULAR_BLOCK_CATALOG.map((blk) => {
+                const thumb = resolveModularBlockThumbnail(blk.type);
+                return (
+                  <button
+                    key={blk.type}
+                    type="button"
+                    className={`studio-chip studio-chip-visual ${activeBlockType === blk.type ? 'is-active' : ''}`}
+                    onClick={() => setActiveBlockType(blk.type)}
+                  >
+                    {thumb && (
+                      <img
+                        src={thumb}
+                        alt={blk.shortLabel[language]}
+                        className="studio-block-thumb"
+                        loading="lazy"
+                      />
+                    )}
+                    <span>{blk.shortLabel[language]}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}

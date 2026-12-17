@@ -3,7 +3,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
-  BookOpen,
+  Box,
   Camera,
   Check,
   Copy,
@@ -12,9 +12,7 @@ import {
   EyeOff,
   Flame,
   Globe,
-  Hammer,
   Home,
-  Image as ImageIcon,
   Map as MapIcon,
   Move,
   Play,
@@ -22,14 +20,17 @@ import {
   RotateCcw,
   RotateCw,
   ScrollText,
-  Sparkles,
+  Sliders,
   Swords,
   Trash2,
   Wand2,
   X,
 } from 'lucide-react';
-import { useConceptVaultStore } from '../store/useConceptVaultStore';
 import { translations } from '../i18n/translations';
+import {
+  CATALOG_FALLBACK_BADGES,
+  resolveAssetThumbnail,
+} from '../data/assetThumbnails';
 import {
   GameModeId,
   LobbyCameraAngle,
@@ -37,9 +38,13 @@ import {
 } from '../store/useLandingStore';
 import {
   ADDABLE_TAVERN_CATALOG,
+  AddableCatalogEntry,
   useTavernLayoutStore,
 } from '../store/useTavernLayoutStore';
+import { useTableSettingsStore } from '../store/useTableSettingsStore';
+import { useGameEngineStore } from '../store/useGameEngineStore';
 import { TavernSceneCanvas } from '../scene/TavernSceneCanvas';
+import { TableSettingsDrawer } from './TableSettingsDrawer';
 
 const MODE_ORDER: GameModeId[] = ['story-cards', 'figurine-map', 'living-world'];
 
@@ -50,6 +55,27 @@ const CAMERA_ANGLES: { id: LobbyCameraAngle; az: string; en: string }[] = [
   { id: 'balcony', az: 'Balkon', en: 'Balcony' },
 ];
 
+type CatalogFilterTab = 'all' | 'furniture' | 'props' | 'miniatures';
+
+function classifyCatalogEntry(entry: AddableCatalogEntry): Exclude<CatalogFilterTab, 'all'> {
+  if (entry.key.startsWith('fig-')) return 'miniatures';
+  if (
+    [
+      'round-table',
+      'long-table',
+      'chair',
+      'dm-throne',
+      'bar-counter',
+      'fireplace',
+      'bed',
+      'backbar-shelf',
+    ].includes(entry.key)
+  ) {
+    return 'furniture';
+  }
+  return 'props';
+}
+
 function ModeIcon({ id, size = 16 }: { id: GameModeId; size?: number }) {
   if (id === 'story-cards') return <ScrollText size={size} />;
   if (id === 'figurine-map') return <Swords size={size} />;
@@ -59,11 +85,34 @@ function ModeIcon({ id, size = 16 }: { id: GameModeId; size?: number }) {
 export function StickyNavbar() {
   const language = useLandingStore((s) => s.language);
   const setLanguage = useLandingStore((s) => s.setLanguage);
-  const setShowConceptImages = useLandingStore((s) => s.setShowConceptImages);
   const setActiveView = useLandingStore((s) => s.setActiveView);
-  const conceptCount = useConceptVaultStore((s) => s.items.length);
+  const lobbyStage = useLandingStore((s) => s.lobbyStage);
+  const setLobbyStage = useLandingStore((s) => s.setLobbyStage);
+  const selectedMode = useLandingStore((s) => s.selectedMode);
+  const selectMode = useLandingStore((s) => s.selectMode);
+  const setShowTableDetails = useLandingStore((s) => s.setShowTableDetails);
+  const setFrontDoorsOpen = useTavernLayoutStore((s) => s.setFrontDoorsOpen);
+  const setEditMode = useTavernLayoutStore((s) => s.setEditMode);
   const t = translations[language];
   const isAz = language === 'az';
+
+  const handleSmartEnterGame = () => {
+    setEditMode(false);
+    if (lobbyStage === 'exterior') {
+      setFrontDoorsOpen(true);
+      window.setTimeout(() => {
+        setLobbyStage('interior');
+      }, 220);
+      return;
+    }
+
+    // Inside the lobby: guide player directly to the active table's settings (never jump blindly to an empty screen!)
+    const targetMode: GameModeId = selectedMode ?? 'story-cards';
+    if (selectedMode !== targetMode) {
+      selectMode(targetMode);
+    }
+    setShowTableDetails(true);
+  };
 
   return (
     <header className="sticky-navbar">
@@ -84,21 +133,11 @@ export function StickyNavbar() {
         <div className="topbar-controls">
           <button
             type="button"
-            className="nav-pill-btn nav-pill-images"
-            onClick={() => setShowConceptImages(true)}
+            className="nav-pill-btn nav-pill-showcase"
+            onClick={() => setActiveView('meshy-showcase')}
           >
-            <ImageIcon size={14} />
-            <span>{t.nav.imagesBtn}</span>
-            <span className="nav-pill-count">{conceptCount}</span>
-          </button>
-
-          <button
-            type="button"
-            className="nav-pill-btn nav-pill-builder"
-            onClick={() => setActiveView('building-studio')}
-          >
-            <Hammer size={14} />
-            <span>{isAz ? 'Ev Qurucu' : 'House Builder'}</span>
+            <Box size={14} />
+            <span>{isAz ? '3D Vitrin' : '3D Showcase'}</span>
           </button>
 
           <button
@@ -107,7 +146,7 @@ export function StickyNavbar() {
             onClick={() => setActiveView('world-atlas')}
           >
             <MapIcon size={14} />
-            <span>{isAz ? '2D Xəritə' : '2D World Atlas'}</span>
+            <span>{isAz ? '2D Xəritə' : '2D Atlas'}</span>
           </button>
 
           <div className="lang-switch" role="group" aria-label="Language Switcher">
@@ -131,10 +170,18 @@ export function StickyNavbar() {
           <button
             type="button"
             className="enter-world-cta"
-            onClick={() => setActiveView('table1-seat')}
+            onClick={handleSmartEnterGame}
           >
             <Play size={14} />
-            <span>{isAz ? 'Oyuna Gir' : 'Enter Game'}</span>
+            <span>
+              {lobbyStage === 'exterior'
+                ? isAz
+                  ? 'İçəri Gir'
+                  : 'Enter Tavern'
+                : isAz
+                  ? 'Masa Seç & Oyna'
+                  : 'Play & Setup'}
+            </span>
           </button>
         </div>
       </div>
@@ -156,10 +203,12 @@ export function HeroTavernSection() {
   const showTableDetails = useLandingStore((s) => s.showTableDetails);
   const setShowTableDetails = useLandingStore((s) => s.setShowTableDetails);
   const setHoveredMode = useLandingStore((s) => s.setHoveredMode);
-  const tablePlayStyle = useLandingStore((s) => s.tablePlayStyle);
   const setTablePlayStyle = useLandingStore((s) => s.setTablePlayStyle);
+  const setCustomDieSides = useLandingStore((s) => s.setCustomDieSides);
   const setActiveView = useLandingStore((s) => s.setActiveView);
-  const openLaunchModal = useLandingStore((s) => s.openLaunchModal);
+
+  const table1 = useTableSettingsStore((s) => s.table1);
+  const setActiveRoleView = useGameEngineStore((s) => s.setActiveRoleView);
 
   const editMode = useTavernLayoutStore((s) => s.editMode);
   const setEditMode = useTavernLayoutStore((s) => s.setEditMode);
@@ -176,12 +225,24 @@ export function HeroTavernSection() {
   const setFrontDoorsOpen = useTavernLayoutStore((s) => s.setFrontDoorsOpen);
 
   const [doorTransitioning, setDoorTransitioning] = useState(false);
+  const [catalogFilter, setCatalogFilter] = useState<CatalogFilterTab>('all');
+  const [lobbyToast, setLobbyToast] = useState<string | null>(null);
 
   const t = translations[language];
   const isAz = language === 'az';
   const isExterior = lobbyStage === 'exterior';
   const activeModeInfo = selectedMode ? t.modes[selectedMode] : null;
   const selectedItem = selectedItemId ? items.find((it) => it.id === selectedItemId) ?? null : null;
+
+  const filteredCatalog = ADDABLE_TAVERN_CATALOG.filter(
+    (entry) => catalogFilter === 'all' || classifyCatalogEntry(entry) === catalogFilter
+  );
+
+  useEffect(() => {
+    if (!lobbyToast) return;
+    const timer = window.setTimeout(() => setLobbyToast(null), 3600);
+    return () => window.clearTimeout(timer);
+  }, [lobbyToast]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -221,11 +282,13 @@ export function HeroTavernSection() {
 
   const handlePrimaryModeLaunch = (modeId: GameModeId) => {
     if (modeId === 'story-cards') {
+      setTablePlayStyle(table1.playStyle);
+      setCustomDieSides(table1.dieSides);
+      setActiveRoleView(table1.sessionRole);
       setActiveView('table1-seat');
-    } else if (modeId === 'living-world') {
-      openLaunchModal('living-world');
     } else {
-      openLaunchModal('figurine-map');
+      // Tables II & III open their dedicated visual settings & launcher drawer cleanly
+      setShowTableDetails(true);
     }
   };
 
@@ -315,137 +378,108 @@ export function HeroTavernSection() {
           </div>
         </div>
 
-        {/* Floating Add-Furniture Catalog Popover (when "+ Əşya Əlavə Et" is clicked in Edit Mode) */}
+        {/* Visual Thumbnail Add-Furniture Catalog Popover */}
         {!hideLobbyHud && editMode && showAddCatalog && (
-          <div className="tavern-add-catalog-popover">
+          <div className="tavern-add-catalog-popover" data-testid="visual-prop-catalog">
             <div className="add-catalog-header">
-              <strong>{isAz ? 'Kitabxanadan Əşya Əlavə Et' : 'Add Prop from Library'}</strong>
-              <button
-                type="button"
-                className="drawer-close-btn"
-                onClick={() => setShowAddCatalog(false)}
-              >
-                <X size={15} />
-              </button>
-            </div>
-            <div className="add-catalog-grid">
-              {ADDABLE_TAVERN_CATALOG.map((entry) => (
-                <button
-                  key={entry.key}
-                  type="button"
-                  className="add-catalog-item-btn"
-                  onClick={() => addItemFromCatalog(entry)}
-                >
-                  <Plus size={12} />
-                  <span>{isAz ? entry.labelAz : entry.labelEn}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Right-Side Expandable Detailed Info Drawer (ONLY opens when clicking "Ətraflı Bilgi") */}
-        {!hideLobbyHud && !editMode && !isExterior && selectedMode && activeModeInfo && showTableDetails && (
-          <aside className={`table-detail-drawer mode-${selectedMode}`}>
-            <div className="drawer-header">
-              <div className="drawer-badge-wrap">
-                <span className="drawer-roman-badge">
-                  <ModeIcon id={selectedMode} size={15} />
-                  <span>{activeModeInfo.roman}</span>
-                </span>
-                <div>
-                  <div className="drawer-table-kicker">{activeModeInfo.tableLabel}</div>
-                  <h2 className="drawer-title">{activeModeInfo.title}</h2>
+              <div className="add-catalog-title-row">
+                <strong>{isAz ? 'Vizual Əşya & Fiqur Kataloqu' : 'Visual Prop & Miniature Library'}</strong>
+                <div className="catalog-filter-tabs">
+                  {(
+                    [
+                      { id: 'all', az: 'Hamısı', en: 'All' },
+                      { id: 'furniture', az: 'Mebel', en: 'Furniture' },
+                      { id: 'props', az: 'Rekvizit', en: 'Props' },
+                      { id: 'miniatures', az: 'Fiqurlar', en: 'Miniatures' },
+                    ] as { id: CatalogFilterTab; az: string; en: string }[]
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      className={`catalog-filter-pill ${catalogFilter === tab.id ? 'is-active' : ''}`}
+                      onClick={() => setCatalogFilter(tab.id)}
+                    >
+                      {isAz ? tab.az : tab.en}
+                    </button>
+                  ))}
                 </div>
               </div>
               <button
                 type="button"
                 className="drawer-close-btn"
-                onClick={() => setShowTableDetails(false)}
+                onClick={() => setShowAddCatalog(false)}
                 aria-label={isAz ? 'Bağla' : 'Close'}
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             </div>
 
-            <p className="drawer-subtitle">{activeModeInfo.subtitle}</p>
-            <p className="drawer-description">{activeModeInfo.description}</p>
-
-            {selectedMode === 'story-cards' && (
-              <div className="inline-table-submode">
-                <button
-                  type="button"
-                  className={`submode-chip ${tablePlayStyle === 'cards' ? 'is-active' : ''}`}
-                  onClick={() => setTablePlayStyle('cards')}
-                >
-                  {isAz ? '✦ Masada Büyülü Kartlar' : '✦ Enchanted Cards'}
-                </button>
-                <button
-                  type="button"
-                  className={`submode-chip ${tablePlayStyle === 'cardless-sheet' ? 'is-active' : ''}`}
-                  onClick={() => setTablePlayStyle('cardless-sheet')}
-                >
-                  {isAz ? '📜 Kartsız Hekayə Səhifəsi' : '📜 Cardless Folio'}
-                </button>
-              </div>
-            )}
-
-            <div className="dm-highlight-box">
-              <Sparkles size={14} className="dm-highlight-icon" />
-              <span>{activeModeInfo.dmHighlight}</span>
+            <div className="add-catalog-visual-grid">
+              {filteredCatalog.map((entry) => {
+                const thumbUrl = resolveAssetThumbnail(entry.key, entry.url);
+                const badge = CATALOG_FALLBACK_BADGES[entry.key];
+                return (
+                  <button
+                    key={entry.key}
+                    type="button"
+                    className="add-catalog-visual-card"
+                    onClick={() => {
+                      addItemFromCatalog(entry);
+                      setLobbyToast(
+                        isAz
+                          ? `+ ${entry.labelAz} tavernaya əlavə edildi`
+                          : `+ Added ${entry.labelEn} to tavern`
+                      );
+                    }}
+                  >
+                    <div className="catalog-card-thumb">
+                      {thumbUrl ? (
+                        <img
+                          src={thumbUrl}
+                          alt={isAz ? entry.labelAz : entry.labelEn}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div
+                          className="catalog-card-fallback"
+                          style={{
+                            borderColor: badge?.accent ?? '#f59e0b',
+                          }}
+                        >
+                          <span className="catalog-fallback-emoji">{badge?.emoji ?? '✨'}</span>
+                          <span className="catalog-fallback-tag">
+                            {isAz ? badge?.tagAz ?? '3D' : badge?.tagEn ?? '3D'}
+                          </span>
+                        </div>
+                      )}
+                      <span className="catalog-card-plus">
+                        <Plus size={12} />
+                      </span>
+                    </div>
+                    <span className="catalog-card-label">
+                      {isAz ? entry.labelAz : entry.labelEn}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
+          </div>
+        )}
 
-            <div className="live-action-indicator">
-              <span className="pulse-dot" />
-              <span>{activeModeInfo.liveTableAction}</span>
-            </div>
+        {/* Right-Side Dedicated Per-Table Settings Drawer */}
+        {!hideLobbyHud && !editMode && !isExterior && selectedMode && showTableDetails && (
+          <TableSettingsDrawer
+            selectedMode={selectedMode}
+            onClose={() => setShowTableDetails(false)}
+            onLaunchNotice={(msg) => setLobbyToast(msg)}
+          />
+        )}
 
-            <div className="mode-tags" style={{ marginTop: 10 }}>
-              {activeModeInfo.tags.map((tag) => (
-                <span key={tag} className="mode-tag">
-                  {tag}
-                </span>
-              ))}
-            </div>
-
-            <div className="drawer-footer-actions">
-              <button
-                type="button"
-                className="action-btn-gold"
-                style={{ flex: 1, justifyContent: 'center' }}
-                onClick={() => handlePrimaryModeLaunch(selectedMode)}
-              >
-                <Play size={14} />
-                <span>
-                  {selectedMode === 'story-cards'
-                    ? isAz
-                      ? '1-ci Stolda Otur'
-                      : 'Sit at Table 01'
-                    : isAz
-                      ? 'Kampaniya Başlat'
-                      : 'Launch Mode'}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="lobby-secondary-btn"
-                onClick={() =>
-                  setActiveView(selectedMode === 'living-world' ? 'world-atlas' : 'building-studio')
-                }
-              >
-                {selectedMode === 'living-world' ? <MapIcon size={14} /> : <Hammer size={14} />}
-                <span>
-                  {selectedMode === 'living-world'
-                    ? isAz
-                      ? '2D Xəritə'
-                      : '2D Atlas'
-                    : isAz
-                      ? 'Ev Qurucu'
-                      : 'Builder'}
-                </span>
-              </button>
-            </div>
-          </aside>
+        {/* Transient Confirmation Toast */}
+        {lobbyToast && !hideLobbyHud && (
+          <div className="lobby-toast-pill" role="status">
+            {lobbyToast}
+          </div>
         )}
 
         {/* Bottom Dock */}
@@ -625,15 +659,15 @@ export function HeroTavernSection() {
                     className={`detail-trigger-btn ${showTableDetails ? 'is-open' : ''}`}
                     onClick={() => setShowTableDetails(!showTableDetails)}
                   >
-                    <BookOpen size={14} />
+                    <Sliders size={14} />
                     <span>
                       {showTableDetails
                         ? isAz
-                          ? 'Bilgini Gizlət'
-                          : 'Hide Details'
+                          ? 'Ayarları Gizlət'
+                          : 'Hide Settings'
                         : isAz
-                          ? 'Ətraflı Bilgi'
-                          : 'Detailed Info'}
+                          ? 'Masa Ayarları'
+                          : 'Table Settings'}
                     </span>
                   </button>
 
@@ -648,9 +682,13 @@ export function HeroTavernSection() {
                         ? isAz
                           ? 'Stolda Otur'
                           : 'Sit & Play'
-                        : isAz
-                          ? 'Başla'
-                          : 'Play'}
+                        : selectedMode === 'figurine-map'
+                          ? isAz
+                            ? 'VS Arena Seç'
+                            : 'VS Arena Setup'
+                          : isAz
+                            ? 'Dünya Ayarları'
+                            : 'World Setup'}
                     </span>
                   </button>
                 </div>
@@ -684,7 +722,10 @@ export function HeroTavernSection() {
                         key={id}
                         type="button"
                         className="lobby-table-btn"
-                        onClick={() => selectMode(id)}
+                        onClick={() => {
+                          selectMode(id);
+                          setShowTableDetails(true);
+                        }}
                         onMouseEnter={() => setHoveredMode(id)}
                         onMouseLeave={() => setHoveredMode(null)}
                       >
@@ -696,8 +737,8 @@ export function HeroTavernSection() {
                               : 'Story'
                             : id === 'figurine-map'
                               ? isAz
-                                ? '3D Masa'
-                                : '3D Table'
+                                ? 'Fiqur & VS'
+                                : 'Figurine VS'
                               : isAz
                                 ? 'Canlı Dünya'
                                 : '3D World'}

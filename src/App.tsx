@@ -1,10 +1,10 @@
 import { HeroTavernSection, StickyNavbar } from './components/LandingOverlay';
 import { CardsAndSheetSection } from './components/CardsAndSheetSection';
 import { ConceptGalleryModal } from './components/ConceptGalleryModal';
-import { LaunchWorldModal } from './components/LaunchWorldModal';
 import { TableOneWorkspace } from './components/TableOneWorkspace';
 import { BuildingStudioView } from './components/BuildingStudioView';
 import { WorldAtlasView } from './components/WorldAtlasView';
+import { MeshyShowcaseView } from './components/MeshyShowcaseView';
 import { useLandingStore } from './store/useLandingStore';
 
 export function App() {
@@ -22,6 +22,10 @@ export function App() {
     return <WorldAtlasView />;
   }
 
+  if (activeView === 'meshy-showcase') {
+    return <MeshyShowcaseView />;
+  }
+
   return (
     <div id="top" className="page-shell page-shell-clean">
       <StickyNavbar />
@@ -35,7 +39,6 @@ export function App() {
       </main>
 
       <ConceptGalleryModal />
-      <LaunchWorldModal />
     </div>
   );
 }
