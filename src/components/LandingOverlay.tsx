@@ -58,7 +58,9 @@ const CAMERA_ANGLES: { id: LobbyCameraAngle; az: string; en: string }[] = [
 type CatalogFilterTab = 'all' | 'furniture' | 'props' | 'miniatures';
 
 function classifyCatalogEntry(entry: AddableCatalogEntry): Exclude<CatalogFilterTab, 'all'> {
-  if (entry.key.startsWith('fig-')) return 'miniatures';
+  if (entry.key.startsWith('fig-') || entry.key.startsWith('boss-') || entry.key.startsWith('enemy-')) {
+    return 'miniatures';
+  }
   if (
     [
       'round-table',
@@ -69,6 +71,9 @@ function classifyCatalogEntry(entry: AddableCatalogEntry): Exclude<CatalogFilter
       'fireplace',
       'bed',
       'backbar-shelf',
+      'bar-stool',
+      'alchemist-bench',
+      'herbal-stand',
     ].includes(entry.key)
   ) {
     return 'furniture';
@@ -223,6 +228,8 @@ export function HeroTavernSection() {
   const addItemFromCatalog = useTavernLayoutStore((s) => s.addItemFromCatalog);
   const resetDefaultLayout = useTavernLayoutStore((s) => s.resetDefaultLayout);
   const setFrontDoorsOpen = useTavernLayoutStore((s) => s.setFrontDoorsOpen);
+  const focusSingleTable = useTavernLayoutStore((s) => s.focusSingleTable);
+  const setFocusSingleTable = useTavernLayoutStore((s) => s.setFocusSingleTable);
 
   const [doorTransitioning, setDoorTransitioning] = useState(false);
   const [catalogFilter, setCatalogFilter] = useState<CatalogFilterTab>('all');
@@ -654,6 +661,29 @@ export function HeroTavernSection() {
                 </div>
 
                 <div className="table-focus-actions">
+                  {selectedMode !== 'story-cards' && (
+                    <button
+                      type="button"
+                      className={`detail-trigger-btn ${focusSingleTable ? 'is-open' : ''}`}
+                      onClick={() => setFocusSingleTable(!focusSingleTable)}
+                      title={
+                        isAz
+                          ? 'Seçilmiş moda görə zalda yalnız 1 əsas stolu və DM taxtını saxla'
+                          : 'Focus only the selected mode table & DM throne inside the hall'
+                      }
+                    >
+                      <span>
+                        {focusSingleTable
+                          ? isAz
+                            ? '1 Fokuslu Stol'
+                            : '1 Focused Table'
+                          : isAz
+                            ? '3 Stol Vitrin'
+                            : 'All 3 Tables'}
+                      </span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     className={`detail-trigger-btn ${showTableDetails ? 'is-open' : ''}`}

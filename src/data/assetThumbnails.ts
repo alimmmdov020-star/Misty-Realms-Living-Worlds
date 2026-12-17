@@ -106,6 +106,16 @@ export const CATALOG_FALLBACK_BADGES: Record<string, VisualFallbackBadge> = {
   'fig-knight': { emoji: '♞', accent: '#60a5fa', tagAz: 'Fiqur', tagEn: 'Hero' },
   'fig-wizard': { emoji: '🧙', accent: '#a78bfa', tagAz: 'Fiqur', tagEn: 'Hero' },
   'fig-dragon': { emoji: '🐉', accent: '#f87171', tagAz: 'Fiqur', tagEn: 'Boss' },
+  'boss-spider': { emoji: '🕷️', accent: '#c084fc', tagAz: 'Rig Boss', tagEn: 'Rig Boss' },
+  'enemy-goblin': { emoji: '👹', accent: '#4ade80', tagAz: 'Rig Düşmən', tagEn: 'Rig Mob' },
+  'enemy-skeleton': { emoji: '💀', accent: '#94a3b8', tagAz: 'Rig Düşmən', tagEn: 'Rig Mob' },
+  'herbal-stand': { emoji: '🌿', accent: '#34d399', tagAz: 'Bazar', tagEn: 'Market' },
+  'bar-stool': { emoji: '🪑', accent: '#d97706', tagAz: 'Bar Stulu', tagEn: 'Stool' },
+  cauldron: { emoji: '🍲', accent: '#64748b', tagAz: 'Qazan', tagEn: 'Hearth' },
+  'alchemist-bench': { emoji: '⚗️', accent: '#a855f7', tagAz: 'Əlkimya', tagEn: 'Alchemy' },
+  anvil: { emoji: '⚒️', accent: '#94a3b8', tagAz: 'Dəmirçi', tagEn: 'Forge' },
+  'crimson-elixir': { emoji: '🧪', accent: '#ef4444', tagAz: 'İksir', tagEn: 'Elixir' },
+  'ornate-potion': { emoji: '🏺', accent: '#38bdf8', tagAz: 'İksir', tagEn: 'Potion' },
 };
 
 /**

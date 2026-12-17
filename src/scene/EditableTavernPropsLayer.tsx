@@ -64,11 +64,14 @@ function ChandelierCandleLight() {
 function DraggablePropItem({
   item,
   onBeginDrag,
+  readOnly = false,
 }: {
   item: TavernPlacedItem;
   onBeginDrag: (item: TavernPlacedItem, e: ThreeEvent<PointerEvent>) => void;
+  readOnly?: boolean;
 }) {
-  const editMode = useTavernLayoutStore((s) => s.editMode);
+  const storeEditMode = useTavernLayoutStore((s) => s.editMode);
+  const editMode = readOnly ? false : storeEditMode;
   const selectedItemId = useTavernLayoutStore((s) => s.selectedItemId);
   const hoveredItemId = useTavernLayoutStore((s) => s.hoveredItemId);
   const setHoveredItem = useTavernLayoutStore((s) => s.setHoveredItem);
@@ -78,13 +81,18 @@ function DraggablePropItem({
   const selectMode = useLandingStore((s) => s.selectMode);
   const setHoveredMode = useLandingStore((s) => s.setHoveredMode);
 
+  const effectiveTableMode = item.tableMode ?? item.parentTableMode;
+
   const isEditSelected = editMode && selectedItemId === item.id;
   const isEditHovered = editMode && hoveredItemId === item.id;
-  const isPlayHovered = !editMode && item.tableMode && hoveredMode === item.tableMode;
-  const isPlaySelected = !editMode && item.tableMode && selectedMode === item.tableMode;
+  const isPlayHovered = !editMode && Boolean(item.tableMode) && hoveredMode === item.tableMode;
+  const isPlaySelected = !editMode && Boolean(item.tableMode) && selectedMode === item.tableMode;
 
   const isFireplace = item.url.includes('tavern_fireplace.glb');
   const isChandelier = item.url.includes('tavern_iron_chandelier.glb');
+  const isCandlestick = item.url.includes('tavern_candlestick.glb');
+  const isWallLantern = item.url.includes('tavern_wall_lantern.glb');
+  const isArcaneCrystal = item.url.includes('prop_arcane_crystals.glb');
 
   const ringRadius = item.tableMode ? 1.15 : Math.max(0.35, Math.min(1.25, item.targetHeightMeters * 0.42));
 
@@ -99,24 +107,26 @@ function DraggablePropItem({
         onBeginDrag(item, e);
       }}
       onClick={(e) => {
+        if (readOnly) return;
         if (editMode) {
           e.stopPropagation();
           return;
         }
         if (e.delta > 6) return;
-        if (item.tableMode) {
+        if (effectiveTableMode) {
           e.stopPropagation();
-          selectMode(item.tableMode);
+          selectMode(effectiveTableMode);
         }
       }}
       onPointerOver={(e) => {
+        if (readOnly) return;
         if (editMode) {
           e.stopPropagation();
           setHoveredItem(item.id);
           document.body.style.cursor = 'grab';
-        } else if (item.tableMode) {
+        } else if (effectiveTableMode) {
           e.stopPropagation();
-          setHoveredMode(item.tableMode);
+          setHoveredMode(effectiveTableMode);
           document.body.style.cursor = 'pointer';
         }
       }}
@@ -124,7 +134,7 @@ function DraggablePropItem({
         if (editMode) {
           setHoveredItem(null);
           document.body.style.cursor = 'auto';
-        } else if (item.tableMode) {
+        } else if (effectiveTableMode) {
           setHoveredMode(null);
           document.body.style.cursor = 'auto';
         }
@@ -133,21 +143,69 @@ function DraggablePropItem({
       <AssetModelLoader
         url={item.url}
         targetHeightMeters={item.targetHeightMeters}
-        castShadow={!isChandelier}
-        receiveShadow={!isChandelier}
+        playAnimation={item.playAnimation ?? false}
+        castShadow={!isChandelier && !isWallLantern}
+        receiveShadow={!isChandelier && !isWallLantern}
       />
 
       {isFireplace && <FireplaceLightAndEmbers />}
       {isChandelier && <ChandelierCandleLight />}
+
+      {/* Lightweight particle glow accents on real Meshy light & arcane props (0 extra WebGL point lights!) */}
+      {isCandlestick && (
+        <Sparkles
+          position={[0, item.targetHeightMeters * 1.04, 0]}
+          scale={[0.14, 0.16, 0.14]}
+          count={5}
+          speed={0.55}
+          size={1.45}
+          color="#ffca6a"
+          opacity={0.85}
+        />
+      )}
+
+      {isWallLantern && (
+        <Sparkles
+          position={[0, item.targetHeightMeters * 0.56, 0.12]}
+          scale={[0.2, 0.24, 0.2]}
+          count={5}
+          speed={0.35}
+          size={1.9}
+          color="#ffd074"
+          opacity={0.82}
+        />
+      )}
+
+      {isArcaneCrystal && (
+        <Sparkles
+          position={[0, item.targetHeightMeters * 0.95, 0]}
+          scale={[0.36, 0.42, 0.36]}
+          count={10}
+          speed={0.45}
+          size={1.75}
+          color="#7dd3fc"
+          opacity={0.82}
+        />
+      )}
 
       {/* Crisp Golden Selection / Hover Ring (Zero invasive geometry — only shown on active interaction) */}
       {(isEditSelected || isEditHovered || isPlayHovered || isPlaySelected) && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]}>
           <ringGeometry args={[ringRadius * 0.88, ringRadius, 36]} />
           <meshBasicMaterial
-            color={isEditSelected ? '#fbbf24' : isPlaySelected || isPlayHovered ? '#fcd34d' : '#fde68a'}
+            color={
+              isEditSelected
+                ? '#fbbf24'
+                : item.tableMode === 'living-world'
+                  ? '#38bdf8'
+                  : item.tableMode === 'figurine-map'
+                    ? '#fb923c'
+                    : isPlaySelected || isPlayHovered
+                      ? '#fcd34d'
+                      : '#fde68a'
+            }
             transparent
-            opacity={isEditSelected ? 0.88 : 0.45}
+            opacity={isEditSelected ? 0.88 : 0.48}
             depthWrite={false}
           />
         </mesh>
@@ -156,9 +214,12 @@ function DraggablePropItem({
   );
 }
 
-export function EditableTavernPropsLayer() {
+export function EditableTavernPropsLayer({ readOnly = false }: { readOnly?: boolean }) {
   const items = useTavernLayoutStore((s) => s.items);
-  const editMode = useTavernLayoutStore((s) => s.editMode);
+  const storeEditMode = useTavernLayoutStore((s) => s.editMode);
+  const editMode = readOnly ? false : storeEditMode;
+  const focusSingleTable = useTavernLayoutStore((s) => s.focusSingleTable);
+  const selectedMode = useLandingStore((s) => s.selectedMode);
   const selectedItemId = useTavernLayoutStore((s) => s.selectedItemId);
   const selectItem = useTavernLayoutStore((s) => s.selectItem);
   const setIsDraggingItem = useTavernLayoutStore((s) => s.setIsDraggingItem);
@@ -263,10 +324,24 @@ export function EditableTavernPropsLayer() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [editMode, selectedItemId, rotateItem, deleteItem, selectItem]);
 
+  // Mode-focused table rule:
+  // - Mode 1 ('story-cards'): surrounding tavern tables stay visible around the hall.
+  // - Mode 2 & Mode 3 when single-table focus is active: hide non-selected gameplay tables so 1 hero table + DM throne take center stage!
+  const visibleItems = useMemo(() => {
+    if (readOnly || editMode || !focusSingleTable || !selectedMode || selectedMode === 'story-cards') {
+      return items;
+    }
+    return items.filter((it) => {
+      const grp = it.tableMode ?? it.parentTableMode ?? it.tableGroup;
+      if (!grp) return true;
+      return grp === selectedMode;
+    });
+  }, [items, readOnly, editMode, focusSingleTable, selectedMode]);
+
   return (
     <group name="EditableTavernFurnitureLayer">
-      {items.map((item) => (
-        <DraggablePropItem key={item.id} item={item} onBeginDrag={handleBeginDrag} />
+      {visibleItems.map((item) => (
+        <DraggablePropItem key={item.id} item={item} onBeginDrag={handleBeginDrag} readOnly={readOnly} />
       ))}
     </group>
   );

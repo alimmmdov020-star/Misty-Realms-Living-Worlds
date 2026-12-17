@@ -1,8 +1,10 @@
 import { ChangeEvent, DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Award,
   ChevronLeft,
   ChevronRight,
+  Crown,
   Film,
   Flame,
   Grid3x3,
@@ -19,10 +21,12 @@ import {
   SHOWCASE_MODELS,
   ShowcaseCategory,
   ShowcaseModelItem,
+  ShowcaseSourceFilter,
   computeMeshyRatioStats,
   filterShowcaseModels,
   getFeaturedReelModels,
   getShowcaseCategoryCounts,
+  isOwnMeshyModel,
   stepShowcaseIndex,
 } from '../data/meshyShowcaseCatalog';
 import {
@@ -73,11 +77,13 @@ export function MeshyShowcaseView() {
   const language = useLandingStore((s) => s.language);
   const setLanguage = useLandingStore((s) => s.setLanguage);
   const setActiveView = useLandingStore((s) => s.setActiveView);
+  const selectMode = useLandingStore((s) => s.selectMode);
+  const setShowTableDetails = useLandingStore((s) => s.setShowTableDetails);
   const isAz = language === 'az';
 
   const [category, setCategory] = useState<ShowcaseCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [onlyMeshy, setOnlyMeshy] = useState(false);
+  const [sourceFilter, setSourceFilter] = useState<ShowcaseSourceFilter>('all');
   const [selectedId, setSelectedId] = useState<string>(SHOWCASE_MODELS[0].id);
 
   const [autoSpin, setAutoSpin] = useState(true);
@@ -117,8 +123,8 @@ export function MeshyShowcaseView() {
   );
 
   const filteredModels = useMemo(
-    () => filterShowcaseModels(allModels, category, searchQuery, onlyMeshy),
-    [allModels, category, searchQuery, onlyMeshy]
+    () => filterShowcaseModels(allModels, category, searchQuery, false, sourceFilter),
+    [allModels, category, searchQuery, sourceFilter]
   );
 
   const videoTourList = useMemo(() => {
@@ -275,7 +281,7 @@ export function MeshyShowcaseView() {
 
       setLocalUploads((prev) => [newEntry, ...prev]);
       setCategory('all');
-      setOnlyMeshy(false);
+      setSourceFilter('all');
       setSearchQuery('');
       setSelectedId(id);
       setToastMsg(
@@ -399,7 +405,11 @@ export function MeshyShowcaseView() {
               <button
                 type="button"
                 className="showcase-back-btn"
-                onClick={() => setActiveView('landing')}
+                onClick={() => {
+                  selectMode(null);
+                  setShowTableDetails(false);
+                  setActiveView('landing');
+                }}
               >
                 <ArrowLeft size={15} />
                 <span>{isAz ? 'Lobbiyə Qayıt' : 'Back to Tavern'}</span>
@@ -410,7 +420,8 @@ export function MeshyShowcaseView() {
                 <div>
                   <strong>{isAz ? '3D Vitrin · Meshy Studio' : '3D Showcase · Meshy Studio'}</strong>
                   <span className="showcase-ratio-sub">
-                    Meshy: {ratioStats.meshyPercent}% ({ratioStats.meshyCount}/{ratioStats.total})
+                    Meshy: {ratioStats.meshyPercent}% ({ratioStats.meshyCount}/{ratioStats.total}) · ★{' '}
+                    {ratioStats.ownMeshyCount} {isAz ? 'Öz İstehsalımız' : 'Own Originals'}
                   </span>
                 </div>
               </div>
@@ -507,6 +518,32 @@ export function MeshyShowcaseView() {
             <p className="showcase-model-subtitle">
               {isAz ? activeModel.subtitle.az : activeModel.subtitle.en}
             </p>
+
+            {/* Special Attribution / Signature Note for Our Own Meshy Creations vs Community CC0 */}
+            {isOwnMeshyModel(activeModel) ? (
+              <div className="showcase-own-note" data-testid="showcase-own-signature">
+                <Crown size={13} className="showcase-own-note-icon" />
+                <div>
+                  <strong>
+                    {isAz ? 'Misty Realms Orijinal · Öz İstehsalımız' : 'Misty Realms Original · Forged By Us'}
+                  </strong>
+                  <span>
+                    {isAz
+                      ? 'Özəl konsept dizaynımızdan Meshy AI ilə hazırlanıb.'
+                      : 'Custom-forged exclusively for Misty Realms via Meshy AI.'}
+                  </span>
+                </div>
+              </div>
+            ) : activeModel.source === 'meshy_community' ? (
+              <div className="showcase-community-note">
+                <Award size={12} />
+                <span>
+                  {isAz
+                    ? 'Meshy AI İcma Kitabxanası · Pulsuz CC0 / CC-BY lisenziyalı model'
+                    : 'Meshy AI Community Library · Free CC0 / CC-BY licensed asset'}
+                </span>
+              </div>
+            ) : null}
 
             {modelLoading && (
               <div className="showcase-loading-note">
@@ -648,14 +685,49 @@ export function MeshyShowcaseView() {
               </div>
 
               <div className="showcase-toolbar-right">
-                <button
-                  type="button"
-                  className={`showcase-chip-btn ${onlyMeshy ? 'is-active' : ''}`}
-                  onClick={() => setOnlyMeshy((v) => !v)}
-                >
-                  <Sparkles size={12} />
-                  <span>{isAz ? 'Yalnız Meshy' : 'Meshy Only'}</span>
-                </button>
+                <div className="showcase-source-filters" role="group" aria-label="Asset Source Filter">
+                  <button
+                    type="button"
+                    className={`showcase-chip-btn is-own-filter ${sourceFilter === 'meshy_own' ? 'is-active' : ''}`}
+                    onClick={() =>
+                      setSourceFilter((cur) => (cur === 'meshy_own' ? 'all' : 'meshy_own'))
+                    }
+                    data-testid="filter-own-originals"
+                  >
+                    <Crown size={12} />
+                    <span>
+                      {isAz
+                        ? `Öz Hazırladıqlarımız (${ratioStats.ownMeshyCount})`
+                        : `Our Originals (${ratioStats.ownMeshyCount})`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`showcase-chip-btn ${sourceFilter === 'meshy_community' ? 'is-active' : ''}`}
+                    onClick={() =>
+                      setSourceFilter((cur) => (cur === 'meshy_community' ? 'all' : 'meshy_community'))
+                    }
+                  >
+                    <Award size={12} />
+                    <span>
+                      {isAz
+                        ? `Meshy İcma (${ratioStats.communityMeshyCount})`
+                        : `Community (${ratioStats.communityMeshyCount})`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`showcase-chip-btn ${sourceFilter === 'meshy' ? 'is-active' : ''}`}
+                    onClick={() =>
+                      setSourceFilter((cur) => (cur === 'meshy' ? 'all' : 'meshy'))
+                    }
+                  >
+                    <Sparkles size={12} />
+                    <span>{isAz ? 'Bütün Meshy' : 'All Meshy'}</span>
+                  </button>
+                </div>
 
                 <span className="showcase-kbd-hint">
                   {isAz ? '← → Keç · Space Fırlat · V Video' : '← → Step · Space Spin · V Video'}
@@ -676,7 +748,9 @@ export function MeshyShowcaseView() {
                       key={item.id}
                       ref={isActive ? activeThumbRef : null}
                       type="button"
-                      className={`showcase-thumb-card ${isActive ? 'is-active' : ''}`}
+                      className={`showcase-thumb-card ${isActive ? 'is-active' : ''} ${
+                        isOwnMeshyModel(item) ? 'is-own-creation' : ''
+                      }`}
                       onClick={() => setSelectedId(item.id)}
                     >
                       <div className="showcase-thumb-visual">
@@ -695,6 +769,11 @@ export function MeshyShowcaseView() {
                           </div>
                         )}
 
+                        {isOwnMeshyModel(item) && (
+                          <span className="showcase-own-badge">
+                            ★ {isAz ? 'ÖZ' : 'OWN'}
+                          </span>
+                        )}
                         {item.rigged && <span className="showcase-rig-badge">RIG</span>}
                       </div>
                       <span className="showcase-thumb-name">
@@ -763,6 +842,11 @@ export function MeshyShowcaseView() {
               <div className="broadcast-eyebrow">
                 <Flame size={13} />
                 <span>MISTY REALMS · MADE WITH MESHY AI</span>
+                {isOwnMeshyModel(activeModel) && (
+                  <span className="broadcast-own-pill">
+                    ★ {isAz ? 'ÖZ İSTEHSALIMIZ' : 'ORIGINAL'}
+                  </span>
+                )}
                 <span className="broadcast-pill-count">{formattedCounter}</span>
               </div>
               <h2 className="broadcast-title">

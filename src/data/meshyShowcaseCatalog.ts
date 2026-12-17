@@ -819,18 +819,448 @@ export const SHOWCASE_MODELS: ShowcaseModelItem[] = [
       en: 'Meshy CC0 · World',
     },
   },
+  // =========================================================================
+  // NEW MESHY CC0 VILLAGE SHOPS, QUALITY POTIONS & INTERIOR FURNITURE
+  // =========================================================================
+  {
+    id: 'bldg-old-forge',
+    glbUrl: './models/external/bldg_old_forge.glb',
+    category: 'buildings',
+    source: 'meshy_community',
+    targetHeightMeters: 2.35,
+    cameraDistance: 5.1,
+    featuredInReel: true,
+    name: {
+      az: 'Köhnə Dəmirçi Emalatxanası',
+      en: 'Old Blacksmith Forge',
+    },
+    subtitle: {
+      az: 'Başlanğıc kənd meydanı üçün stilizə dəmirçi binası',
+      en: 'Stylized medieval blacksmith forge building for Chunk (0,0) village',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Bina',
+      en: 'Meshy CC0 · Building',
+    },
+  },
+  {
+    id: 'bldg-merchant-cottage',
+    glbUrl: './models/external/bldg_merchant_cottage.glb',
+    category: 'buildings',
+    source: 'meshy_community',
+    targetHeightMeters: 2.35,
+    cameraDistance: 5.0,
+    featuredInReel: true,
+    name: {
+      az: 'Tacir & Zərgər Dükanı',
+      en: 'Cozy Merchant & Jeweler Cottage',
+    },
+    subtitle: {
+      az: 'Orta əsr bazar kənd evi — ticarət və zərgər nöqtəsi',
+      en: 'Cozy medieval market cottage for village trade and jeweler NPCs',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Bina',
+      en: 'Meshy CC0 · Building',
+    },
+  },
+  {
+    id: 'bldg-hearthstone-inn',
+    glbUrl: './models/external/bldg_hearthstone_inn.glb',
+    category: 'buildings',
+    source: 'meshy_community',
+    targetHeightMeters: 2.35,
+    cameraDistance: 5.1,
+    name: {
+      az: 'Ocaqbaşı Kənd Evi',
+      en: 'Hearthstone Village House',
+    },
+    subtitle: {
+      az: 'Daş və taxta fasadlı orta əsr yaşayış/qonaq evi',
+      en: 'Half-timber medieval village house & traveler inn',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Bina',
+      en: 'Meshy CC0 · Building',
+    },
+  },
+  {
+    id: 'tavern-alchemist-shelf',
+    glbUrl: './models/external/tavern_alchemist_shelf.glb',
+    category: 'furniture',
+    source: 'meshy_community',
+    targetHeightMeters: 2.25,
+    cameraDistance: 4.4,
+    featuredInReel: true,
+    name: {
+      az: 'Əlkimya & Taverna İçki Rəfi',
+      en: "Alchemist's Backbar Bottle Shelf",
+    },
+    subtitle: {
+      az: 'Barmen arxa divarı üçün real şüşə iksirlər və taxta şkaf',
+      en: 'Hand-crafted timber apothecary & bottle shelf replacing neon props',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · İnteryer',
+      en: 'Meshy CC0 · Interior',
+    },
+  },
+  {
+    id: 'prop-alchemist-workbench',
+    glbUrl: './models/external/prop_alchemist_workbench.glb',
+    category: 'furniture',
+    source: 'meshy_community',
+    targetHeightMeters: 1.95,
+    cameraDistance: 4.3,
+    name: {
+      az: 'Əlkimyaçı İş Masası',
+      en: "Alchemist's Workshop Bench",
+    },
+    subtitle: {
+      az: 'İksir hazırlama və ev içi dekorasiya üçün tam dəzgah',
+      en: 'Detailed alchemy workbench & potion craft station for interiors',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · İnteryer',
+      en: 'Meshy CC0 · Interior',
+    },
+  },
+  {
+    id: 'prop-wooden-bar-stool',
+    glbUrl: './models/external/prop_wooden_bar_stool.glb',
+    category: 'furniture',
+    source: 'meshy_community',
+    targetHeightMeters: 1.65,
+    cameraDistance: 3.7,
+    name: {
+      az: 'Taxta Bar Stulu',
+      en: 'Saddle-Seat Wooden Bar Stool',
+    },
+    subtitle: {
+      az: 'Taverna L-Bar önü üçün oyma taxta stul',
+      en: 'Carved wooden bar stool lined in front of the tavern bar counter',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Mebel',
+      en: 'Meshy CC0 · Furniture',
+    },
+  },
+  {
+    id: 'prop-crimson-elixir',
+    glbUrl: './models/external/prop_crimson_elixir.glb',
+    category: 'props',
+    source: 'meshy_community',
+    targetHeightMeters: 1.55,
+    cameraDistance: 3.6,
+    featuredInReel: true,
+    name: {
+      az: 'Qırmızı Sağlamlıq İksiri',
+      en: 'Corked Crimson Elixir Flask',
+    },
+    subtitle: {
+      az: 'Tıxaclı yaqut şüşəli yüksək detallı HP iksiri',
+      en: 'High-detail corked ruby glass health elixir flask for bar & tables',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · İksir',
+      en: 'Meshy CC0 · Elixir',
+    },
+  },
+  {
+    id: 'prop-potion-bottle-ornate',
+    glbUrl: './models/external/prop_potion_bottle_ornate.glb',
+    category: 'props',
+    source: 'meshy_community',
+    targetHeightMeters: 1.55,
+    cameraDistance: 3.6,
+    name: {
+      az: 'Bəzəkli İksir Şüşəsi',
+      en: 'Ornate Potion Bottle',
+    },
+    subtitle: {
+      az: 'Taverna barı və sehrbaz rəfləri üçün bəzəkli şüşə',
+      en: 'Ornamental fantasy potion bottle for bar counters and shelves',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · İksir',
+      en: 'Meshy CC0 · Potion',
+    },
+  },
+  {
+    id: 'prop-blacksmith-anvil',
+    glbUrl: './models/external/prop_blacksmith_anvil.glb',
+    category: 'props',
+    source: 'meshy_community',
+    targetHeightMeters: 1.55,
+    cameraDistance: 3.8,
+    name: {
+      az: 'Dəmirçi Örsü',
+      en: "Blacksmith's Heavy Anvil",
+    },
+    subtitle: {
+      az: 'Dəmirçi emalatxanası və silah döymə stansiyası üçün örs',
+      en: 'Heavy forged iron anvil mounted on an oak stump outside the Forge',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Dəmirçi',
+      en: 'Meshy CC0 · Forge',
+    },
+  },
+  {
+    id: 'prop-iron-cauldron',
+    glbUrl: './models/external/prop_iron_cauldron.glb',
+    category: 'props',
+    source: 'meshy_community',
+    targetHeightMeters: 1.5,
+    cameraDistance: 3.7,
+    name: {
+      az: 'Qədim Dəmir Qazan',
+      en: 'Ancient Iron Cauldron',
+    },
+    subtitle: {
+      az: 'Taverna kamini və dəmirçi həyəti üçün çuqun qazan',
+      en: 'Cast-iron hearth & brewing cauldron for tavern fireplace & forge',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Kamin',
+      en: 'Meshy CC0 · Hearth',
+    },
+  },
+  // =========================================================================
+  // NEW MESHY MODE 2 BATTLE ARENAS, MOUNTS & OWN SPECTRAL CARRIAGE
+  // =========================================================================
+  {
+    id: 'carriage-spectral-pumpkin',
+    glbUrl: './models/external/carriage_spectral_pumpkin_rigged.glb',
+    category: 'props',
+    source: 'meshy_own',
+    targetHeightMeters: 2.15,
+    cameraDistance: 5.0,
+    featuredInReel: true,
+    name: {
+      az: 'Kabus Balqabaq Faytonu',
+      en: 'Spectral Pumpkin Carriage',
+    },
+    subtitle: {
+      az: 'Misty Realms üçün özəl hazırlanmış fentezi karvan arabası',
+      en: 'Original custom-forged dark-fantasy carriage for Mode 3 Living World',
+    },
+    pipelineTag: {
+      az: 'Meshy · Özəl',
+      en: 'Meshy · Own',
+    },
+  },
+  {
+    id: 'arena-gladiator-stone',
+    glbUrl: './models/external/arena_gladiator_stone.glb',
+    category: 'buildings',
+    source: 'meshy_community',
+    targetHeightMeters: 2.2,
+    cameraDistance: 5.4,
+    featuredInReel: true,
+    name: {
+      az: 'Qladiator Daş Arenası',
+      en: 'Sunlit Gladiator Arena',
+    },
+    subtitle: {
+      az: 'Masa II növbəli taktiki VS döyüş arenası',
+      en: 'Table II turn-based tactical stone gladiator battle arena',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Arena',
+      en: 'Meshy CC0 · Arena',
+    },
+  },
+  {
+    id: 'arena-molten-throne',
+    glbUrl: './models/external/arena_molten_throne.glb',
+    category: 'buildings',
+    source: 'meshy_community',
+    targetHeightMeters: 2.2,
+    cameraDistance: 5.4,
+    featuredInReel: true,
+    name: {
+      az: 'Lava Taxtı Arenası',
+      en: 'Molten Throne Lava Arena',
+    },
+    subtitle: {
+      az: 'Vulkanik lava və obsidian sütunlu boss arenası',
+      en: 'Dark volcanic lava pit boss battle arena for Table II',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Arena',
+      en: 'Meshy CC0 · Arena',
+    },
+  },
+  {
+    id: 'arena-crystal-sanctuary',
+    glbUrl: './models/external/arena_crystal_sanctuary.glb',
+    category: 'buildings',
+    source: 'meshy_community',
+    targetHeightMeters: 2.2,
+    cameraDistance: 5.4,
+    name: {
+      az: 'Kristal Məbəd Arenası',
+      en: 'Crystal Grove Sanctuary Arena',
+    },
+    subtitle: {
+      az: 'Qədim daş xarabalıq və parlayan kristal döyüş meydanı',
+      en: 'Ancient crystal ruins tactical sanctuary arena for Table II',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Arena',
+      en: 'Meshy CC0 · Arena',
+    },
+  },
+  {
+    id: 'arena-inferno-colosseum',
+    glbUrl: './models/external/arena_inferno_colosseum.glb',
+    category: 'buildings',
+    source: 'meshy_community',
+    targetHeightMeters: 2.2,
+    cameraDistance: 5.5,
+    name: {
+      az: 'Cəhənnəm Kolizeyi',
+      en: 'Inferno Colosseum Stadium',
+    },
+    subtitle: {
+      az: 'Epik final boss döyüşləri üçün nəhəng kolizey arenası',
+      en: 'Grand dark-fantasy colosseum arena for epic boss showdowns',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Arena',
+      en: 'Meshy CC0 · Arena',
+    },
+  },
+  {
+    id: 'horse-ironclad-steed',
+    glbUrl: './models/external/horse_ironclad_steed_rigged.glb',
+    category: 'props',
+    source: 'meshy_community',
+    targetHeightMeters: 1.95,
+    cameraDistance: 4.3,
+    featuredInReel: true,
+    name: {
+      az: 'Zirehli Döyüş Atı',
+      en: 'Ironclad Warhorse Steed',
+    },
+    subtitle: {
+      az: 'Mod 3 açıq dünya minik və karvan sistemi üçün yəhərli at',
+      en: 'Saddled armored steed for Mode 3 open-world mounts & caravans',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Minik',
+      en: 'Meshy CC0 · Mount',
+    },
+  },
+  {
+    id: 'horse-appaloosa',
+    glbUrl: './models/external/horse_appaloosa_rigged.glb',
+    category: 'props',
+    source: 'meshy_community',
+    targetHeightMeters: 1.95,
+    cameraDistance: 4.3,
+    name: {
+      az: 'Kəhər Appaloosa Atı',
+      en: 'Chestnut Appaloosa Horse',
+    },
+    subtitle: {
+      az: 'Kənd axırları və səyyah marşrutları üçün stilizə at',
+      en: 'Stylized spotted chestnut horse for villages & travel roads',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Minik',
+      en: 'Meshy CC0 · Mount',
+    },
+  },
+  {
+    id: 'horse-midnight-stallion',
+    glbUrl: './models/external/horse_midnight_stallion.glb',
+    category: 'props',
+    source: 'meshy_community',
+    targetHeightMeters: 1.95,
+    cameraDistance: 4.3,
+    name: {
+      az: 'Gecə Qara Aygırı',
+      en: 'Midnight Majesty Stallion',
+    },
+    subtitle: {
+      az: 'Qara cəngavər və qaranlıq karvan üçün əzəmətli ayğır',
+      en: 'Dark stallion mount for twilight riders and fantasy stables',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Minik',
+      en: 'Meshy CC0 · Mount',
+    },
+  },
+  {
+    id: 'horse-brown-standing',
+    glbUrl: './models/external/horse_brown_standing.glb',
+    category: 'props',
+    source: 'meshy_community',
+    targetHeightMeters: 1.95,
+    cameraDistance: 4.3,
+    name: {
+      az: 'Qəhvəyi Səyyah Atı',
+      en: 'Standing Brown Horse',
+    },
+    subtitle: {
+      az: 'Taverna həyəti və rigləməyə hazır təmiz duruşlu at',
+      en: 'Clean standing brown horse ready for tavern stables & rigging',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Minik',
+      en: 'Meshy CC0 · Mount',
+    },
+  },
+  {
+    id: 'horse-bay-standing',
+    glbUrl: './models/external/horse_bay_standing.glb',
+    category: 'props',
+    source: 'meshy_community',
+    targetHeightMeters: 1.95,
+    cameraDistance: 4.3,
+    name: {
+      az: 'Qonur Duruşlu At',
+      en: 'Standing Bay Horse',
+    },
+    subtitle: {
+      az: 'Kənd meydanı və yük arabaları üçün klassik qonur at',
+      en: 'Classic bay horse for medieval village stables and wagons',
+    },
+    pipelineTag: {
+      az: 'Meshy CC0 · Minik',
+      en: 'Meshy CC0 · Mount',
+    },
+  },
 ];
+
+export type ShowcaseSourceFilter = 'all' | 'meshy' | 'meshy_own' | 'meshy_community';
+
+export function isOwnMeshyModel(item: ShowcaseModelItem): boolean {
+  return item.source === 'meshy_own';
+}
 
 export function filterShowcaseModels(
   models: ShowcaseModelItem[],
   category: ShowcaseCategory,
   searchQuery = '',
-  onlyMeshy = false
+  onlyMeshy = false,
+  sourceFilter: ShowcaseSourceFilter = 'all'
 ): ShowcaseModelItem[] {
   const q = searchQuery.trim().toLowerCase();
   return models.filter((item) => {
     if (category !== 'all' && item.category !== category) return false;
     if (onlyMeshy && item.source !== 'meshy_own' && item.source !== 'meshy_community') {
+      return false;
+    }
+    if (sourceFilter === 'meshy' && item.source !== 'meshy_own' && item.source !== 'meshy_community') {
+      return false;
+    }
+    if (sourceFilter === 'meshy_own' && item.source !== 'meshy_own') {
+      return false;
+    }
+    if (sourceFilter === 'meshy_community' && item.source !== 'meshy_community') {
       return false;
     }
     if (!q) return true;

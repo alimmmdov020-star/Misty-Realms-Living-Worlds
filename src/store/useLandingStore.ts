@@ -4,7 +4,13 @@ export type Language = 'en' | 'az';
 export type GameModeId = 'story-cards' | 'figurine-map' | 'living-world';
 export type TablePlayStyle = 'cards' | 'cardless-sheet';
 export type ProgressionMode = 'level-tree' | 'sequence';
-export type AppWorkspaceView = 'landing' | 'table1-seat' | 'building-studio' | 'world-atlas' | 'meshy-showcase';
+export type AppWorkspaceView =
+  | 'landing'
+  | 'table1-seat'
+  | 'building-studio'
+  | 'world-atlas'
+  | 'world-forge'
+  | 'meshy-showcase';
 export type LobbyStageView = 'interior' | 'exterior';
 export type LobbyCameraAngle = 'overview' | 'hearth' | 'bar' | 'balcony';
 
@@ -52,6 +58,7 @@ function getInitialActiveView(): AppWorkspaceView {
   const params = new URLSearchParams(window.location.search);
   if (params.get('view') === 'building-studio') return 'building-studio';
   if (params.get('view') === 'world-atlas') return 'world-atlas';
+  if (params.get('view') === 'world-forge') return 'world-forge';
   if (params.get('view') === 'meshy-showcase') return 'meshy-showcase';
   return params.get('autostart') === '1' ? 'table1-seat' : 'landing';
 }

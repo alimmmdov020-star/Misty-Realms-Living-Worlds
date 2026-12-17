@@ -552,19 +552,29 @@ export function TableSettingsDrawer({
             </div>
           </div>
 
-          <div className="drawer-footer-actions">
+          <div className="drawer-footer-actions" style={{ flexWrap: 'wrap' }}>
             <button
               type="button"
               className="action-btn-gold"
-              style={{ flex: 1, justifyContent: 'center' }}
-              onClick={() => setActiveView('world-atlas')}
+              style={{ flex: '1 1 100%', justifyContent: 'center' }}
+              onClick={() => setActiveView('world-forge')}
             >
-              <MapIcon size={14} />
-              <span>{isAz ? '2D Xəritəni Aç' : 'Open 2D Atlas'}</span>
+              <Play size={14} />
+              <span>{isAz ? '3D Canlı Dünyanı Aç (World Forge)' : 'Enter 3D Living World (World Forge)'}</span>
             </button>
             <button
               type="button"
               className="lobby-secondary-btn"
+              style={{ flex: 1, justifyContent: 'center' }}
+              onClick={() => setActiveView('world-atlas')}
+            >
+              <MapIcon size={14} />
+              <span>{isAz ? '2D Xəritə' : '2D Atlas'}</span>
+            </button>
+            <button
+              type="button"
+              className="lobby-secondary-btn"
+              style={{ flex: 1, justifyContent: 'center' }}
               onClick={() => setActiveView('building-studio')}
             >
               <Hammer size={14} />

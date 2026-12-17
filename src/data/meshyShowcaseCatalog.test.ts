@@ -77,6 +77,14 @@ test('category counts and filters work deterministically', () => {
 
   const onlyMeshy = filterShowcaseModels(SHOWCASE_MODELS, 'all', '', true);
   assert.ok(onlyMeshy.every((m) => m.source === 'meshy_own' || m.source === 'meshy_community'));
+
+  const onlyOwn = filterShowcaseModels(SHOWCASE_MODELS, 'all', '', false, 'meshy_own');
+  assert.ok(onlyOwn.length >= 15);
+  assert.ok(onlyOwn.every((m) => m.source === 'meshy_own'));
+
+  const onlyCommunity = filterShowcaseModels(SHOWCASE_MODELS, 'all', '', false, 'meshy_community');
+  assert.ok(onlyCommunity.length >= 15);
+  assert.ok(onlyCommunity.every((m) => m.source === 'meshy_community'));
 });
 
 test('stepShowcaseIndex wraps cleanly in both directions and reel contains hero models', () => {

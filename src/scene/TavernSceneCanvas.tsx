@@ -79,6 +79,14 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
   const isExterior = lobbyStage === 'exterior';
 
+  // Ensure R3F ResizeObserver measures cleanly after switching back from another full-screen WebGL view (e.g. 3D Vitrin)
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      window.dispatchEvent(new Event('resize'));
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, []);
+
   const hoveredTableItem = useMemo(
     () => (hoveredMode ? items.find((it) => it.tableMode === hoveredMode) ?? null : null),
     [hoveredMode, items]

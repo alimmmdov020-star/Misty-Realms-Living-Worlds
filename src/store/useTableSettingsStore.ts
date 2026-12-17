@@ -85,6 +85,8 @@ export interface CompactArenaOption {
   descEn: string;
   gridLabel: string;
   previewImg: string;
+  glbUrl: string;
+  arenaSpanMeters: number;
   accent: string;
 }
 
@@ -181,42 +183,50 @@ export const TABLE_II_OPPONENTS: readonly ArenaFighterOption<ArenaOpponentId>[] 
 export const TABLE_II_ARENAS: readonly CompactArenaOption[] = [
   {
     id: 'tavern-brawl',
-    nameAz: 'Taverna Döyüşü',
-    nameEn: 'Tavern Brawl',
-    descAz: 'Masalar və çəlləklər arasında yaxın VS döyüş',
-    descEn: 'Close-quarters skirmish among tables & barrels',
+    nameAz: 'Qladiator Daş Arenası',
+    nameEn: 'Sunlit Gladiator Arena',
+    descAz: 'Növbəli taktiki VS döyüş üçün günəşli daş arena',
+    descEn: 'Sunlit stone gladiator pit built for turn-based tactical VS duels',
     gridLabel: '8×8',
     previewImg: './concept-3d/blueprints/blueprint_tavern_interior_furnished.jpg',
+    glbUrl: './models/external/arena_gladiator_stone.glb',
+    arenaSpanMeters: 18,
     accent: '#f59e0b',
   },
   {
     id: 'spider-cavern',
-    nameAz: 'Hörümçək Mağarası',
-    nameEn: 'Spider Cavern',
-    descAz: 'Qaya sipərləri və dar mağara keçidləri',
-    descEn: 'Rocky cover & dark cavern chokepoints',
+    nameAz: 'Lava Taxtı Arenası',
+    nameEn: 'Molten Throne Arena',
+    descAz: 'Vulkanik qaya və qırmızı lava çuxuru boss arenası',
+    descEn: 'Volcanic obsidian & molten lava boss battle pit',
     gridLabel: '10×10',
     previewImg: './concept-3d/props/mossy_boulder.jpg',
+    glbUrl: './models/external/arena_molten_throne.glb',
+    arenaSpanMeters: 20,
     accent: '#fb923c',
   },
   {
     id: 'dungeon-ruins',
-    nameAz: 'Zindan Xarabalığı',
-    nameEn: 'Dungeon Ruins',
-    descAz: 'Daş sütunlar, dəmir qəfəs və qədim tələlər',
-    descEn: 'Stone pillars, iron portcullis & ancient traps',
+    nameAz: 'Cəhənnəm Kolizeyi',
+    nameEn: 'Inferno Colosseum',
+    descAz: 'Nəhəng daş sütunlu epik boss kolizeyi',
+    descEn: 'Monumental ruined colosseum stadium for deadly boss encounters',
     gridLabel: '10×10',
     previewImg: './concept-3d/modular/portcullis_grate_26x32.jpg',
-    accent: '#94a3b8',
+    glbUrl: './models/external/arena_inferno_colosseum.glb',
+    arenaSpanMeters: 22,
+    accent: '#ef4444',
   },
   {
     id: 'forest-bridge',
-    nameAz: 'Meşə Körpüsü',
-    nameEn: 'Forest Bridge',
-    descAz: 'Çay üstündə taxta körpü və şam meşəsi',
-    descEn: 'Timber river bridge flanked by evergreen pines',
+    nameAz: 'Kristal Məbəd Arenası',
+    nameEn: 'Crystal Grove Sanctuary',
+    descAz: 'Qədim kristal xarabalığı və sehrli döyüş meydanı',
+    descEn: 'Ancient runic crystal sanctuary ruins for arcane duels',
     gridLabel: '12×8',
     previewImg: './concept-3d/modular/bridge_segment_2x2.jpg',
+    glbUrl: './models/external/arena_crystal_sanctuary.glb',
+    arenaSpanMeters: 20,
     accent: '#34d399',
   },
 ];

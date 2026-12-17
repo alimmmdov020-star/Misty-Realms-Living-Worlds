@@ -4,6 +4,7 @@ import { ConceptGalleryModal } from './components/ConceptGalleryModal';
 import { TableOneWorkspace } from './components/TableOneWorkspace';
 import { BuildingStudioView } from './components/BuildingStudioView';
 import { WorldAtlasView } from './components/WorldAtlasView';
+import { WorldForgeView } from './components/WorldForgeView';
 import { MeshyShowcaseView } from './components/MeshyShowcaseView';
 import { useLandingStore } from './store/useLandingStore';
 
@@ -20,6 +21,10 @@ export function App() {
 
   if (activeView === 'world-atlas') {
     return <WorldAtlasView />;
+  }
+
+  if (activeView === 'world-forge') {
+    return <WorldForgeView />;
   }
 
   if (activeView === 'meshy-showcase') {

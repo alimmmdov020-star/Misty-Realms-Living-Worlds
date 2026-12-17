@@ -59,7 +59,14 @@ function loadMasterTimberLobby(): Promise<THREE.Group> {
  * Renders `timber_lobby_master.glb` at exact (0,0,0) with ALL 7 doors (`Door_Entry_L/R` & `Door_Room_01..05`)
  * smoothly swinging open/closed on their real wrought-iron hinge axes when clicked!
  */
-export function TimberLobbyBuilding({ onEnterFromExterior }: { onEnterFromExterior?: () => void }) {
+export function TimberLobbyBuilding({
+  onEnterFromExterior,
+  worldMode = false,
+}: {
+  onEnterFromExterior?: () => void;
+  /** When true (inside World Forge open world), clicking doors swings them open in-place without switching scenes */
+  worldMode?: boolean;
+}) {
   const [sceneClone, setSceneClone] = useState<THREE.Group | null>(null);
   const doorNodesRef = useRef<Partial<Record<TavernDoorId, THREE.Object3D>>>({});
   const baseYawRef = useRef<Partial<Record<TavernDoorId, number>>>({});
@@ -123,8 +130,15 @@ export function TimberLobbyBuilding({ onEnterFromExterior }: { onEnterFromExteri
 
     e.stopPropagation();
 
-    // If clicking the front double doors from outside, swing BOTH front doors open and enter!
-    if (lobbyStage === 'exterior' && (doorId === 'Door_Entry_L' || doorId === 'Door_Entry_R')) {
+    // In World Forge open world, clicking either front double door swings BOTH entry doors open/closed together!
+    if (worldMode && (doorId === 'Door_Entry_L' || doorId === 'Door_Entry_R')) {
+      const nextOpen = !(openDoors.Door_Entry_L && openDoors.Door_Entry_R);
+      setFrontDoorsOpen(nextOpen);
+      return;
+    }
+
+    // If clicking the front double doors from outside in Lobby Exterior view, swing BOTH front doors open and enter!
+    if (!worldMode && lobbyStage === 'exterior' && (doorId === 'Door_Entry_L' || doorId === 'Door_Entry_R')) {
       setFrontDoorsOpen(true);
       if (onEnterFromExterior) {
         window.setTimeout(() => {
@@ -161,7 +175,7 @@ export function TimberLobbyBuilding({ onEnterFromExterior }: { onEnterFromExteri
       )}
 
       {/* Warm Cozy Interior Guest Room Lights behind Door_Room_01..05 so opened rooms glow warmly */}
-      {lobbyStage === 'interior' && (
+      {(lobbyStage === 'interior' || worldMode) && (
         <>
           <pointLight position={[-5.2, 2.1, -7.6]} color="#ffc478" intensity={4.5} distance={7.5} decay={1.8} />
           <pointLight position={[5.2, 2.1, -7.6]} color="#ffc478" intensity={4.5} distance={7.5} decay={1.8} />

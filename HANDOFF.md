@@ -93,3 +93,35 @@
    - Whenever Antigravity adds new Meshy `.glb` characters (e.g. Dwarf Barkeep, Goblin Bard, new arena props), register them in `src/data/meshyShowcaseCatalog.ts` so they appear automatically in **3D Vitrin** and **Video Rejimi**.
    - Keep **Table I + Table II VS Arena + Tavern Hub + 3D Vitrin** polished and bug-free first; integrate Table III `World Forge` after the core jam loop is rock-solid.
 
+---
+
+## 6. Completed in Antigravity (2026-12-17 — Pushed to `main` for Google AI Studio & Arena AI)
+
+> Verified cleanly: `npm run build` (`tsc -b && vite build`) **0 errors**, **48/48 unit tests passing across 9 test suites**, live browser verification **0 console/WebGL errors**.
+
+1. **Mode 3 — Infinite Minecraft-Style Chunk World Forge (`src/world-forge/`, `src/components/WorldForgeView.tsx`):**
+   - `rng.ts`, `noise.ts`, `worldSampler.ts`: Case-insensitive deterministic seed (`MIST-VALE-42`) + infinite continuous world-space terrain across 5 archetypes (`alpine-valley`, `coastal-peninsula`, `twin-river-basin`, `highland-archipelago`, `fortress-plateau`), continuous rivers & roads, and guaranteed flat meadow terrace at Chunk `(0, 0)`.
+   - `InfiniteChunkManager.ts`: `128m × 128m` zero-seam chunks (analytical continuous normals + LOD0 `48×48` near / LOD1 `24×24` skirted far), budgeted 2 chunks/frame streaming, automatic distant disposal, and live expanding Chunk Minimap radar (`WASD + Shift` flight verified expanding `61 → 94` chunks seamlessly!).
+   - `terrainShaders.ts`: Real **PolyHaven 1K CC0 PBR** terrain shader (`public/textures/terrain/` — 15 maps: `grass`, `forest_floor`, `road`, triplanar `cliff_rock`, `snow`) + animated Fresnel/shoreline-foam water shader + 4 lighting themes (`Qürub`, `Gündüz`, `Dumanlı Səhər`, `Aylı Gecə`).
+   - **Chunk `(0, 0)` Village Square:** Full **33.84 MB `timber_lobby_master.glb`** with 7 openable hinged doors + live furnished interior (`worldMode`), flanked by 3 new Meshy CC0 village shops (`bldg_old_forge.glb`, `bldg_merchant_cottage.glb`, `bldg_hearthstone_inn.glb`), Blacksmith Anvil, Iron Cauldron, 2 Meshy Horses, and own **`carriage_spectral_pumpkin_rigged.glb`**!
+2. **Upgraded Grand Lobby Tavern Interior & 3D Vitrin (`useTavernLayoutStore.ts`, `MeshyShowcaseView.tsx`):**
+   - Removed cheap neon backbar shelf and replaced it with Blender-optimized Meshy CC0 **Alchemist Bottle Shelf** (`tavern_alchemist_shelf.glb`), **Crimson Elixir**, **Ornate Potion Bottle**, **3 Wooden Bar Stools**, **Hearth Iron Cauldron**, and **Alchemist Corner Bench**.
+   - Added Mode 2/3 single-table focus toggle (`1 Fokuslu Stol` ↔ `3 Stol Vitrin`) while keeping Mode 1 surrounding tavern tables intact.
+   - Upgraded **3D Vitrin** to **55/56 = 98% Meshy AI** (`★ 19 Öz İstehsalımız`) with golden **`★ ÖZ`** filmstrip badges, Original signature banner, `Öz Hazırladıqlarımız` filter, and Video Mode (`V`) broadcast pill.
+3. **Complete Character, NPC, Weapon, Arena & World Kit Library On Disk (ALL Verified & Ready for Google AI Studio!):**
+   - **`src/data/characterRigCatalog.ts`:**
+     - **5 Rigged Playable Heroes** (`public/models/kits/kaykit-adventurers/{Knight,Mage,Rogue,Rogue_Hooded,Barbarian}.glb` — **76 built-in clips each** incl. `Idle`, `Walking_A`, `Running_A`, `Sit_Chair_Idle`, `Lie_Idle`, `Throw`, `Spellcast_Shoot`, `1H/2H Attack`, `Block`, `Hit_A`, `Death_A`, `Cheer` + hand socket bones `handslot.r`, `handslot.l`, `head`, `chest`!).
+     - **8 Rigged NPCs & Bosses:** 4 KayKit Skeletons (`95` clips each) + 4 Meshy Rigged Bosses/Enemies (`boss_shadow_spider_rigged`, `boss_orc_warlord_rigged`, `enemy_goblin_guardian_rigged`, `enemy_chained_skeleton_rigged`).
+     - **19+ Modular Detachable Weapons, Shields, Staves, Spellbooks & Mugs** (`kaykit-adventurers/` & `kaykit-skeletons/`).
+     - **5 Meshy Horses + 1 Own Spectral Pumpkin Carriage (`★ ÖZ`)**.
+   - **4 Real Meshy 3D Battle Arenas** wired in `TABLE_II_ARENAS` (`useTableSettingsStore.ts`): `arena_gladiator_stone.glb`, `arena_molten_throne.glb`, `arena_inferno_colosseum.glb`, `arena_crystal_sanctuary.glb`.
+   - **1,145 CC0 Modular Environment Models** under `public/models/kits/` (`kaykit-dungeon`, `kaykit-medieval`, `kenney-town`, `kenney-nature`, `quaternius-village`, `kaykit-adventurers`, `kaykit-skeletons`) + `jszip` installed!
+   - **Ready-to-Paste Master Prompts:** `docs/ARENA_AI_CLAUDE_PROMPTS.md` (Mode 2 Table II VS Arena, Mode 3 Chunk Populator + DM Sandbox + ZIP Export, and Web Audio SFX Engine).
+
+### Next Steps for Google AI Studio (Zero Asset Hunting Needed!)
+1. **Wire Table II 3D VS Arena (`TableTwoArenaView.tsx` + `arenaCombatEngine.ts`):** Use Prompt #1 in `docs/ARENA_AI_CLAUDE_PROMPTS.md` (the 4 Meshy Arena GLBs + 5 rigged KayKit Heroes + 4 rigged Meshy Bosses are already on disk!).
+2. **Wire Mode 3 Chunk Populator (`chunkPopulator.ts` + `worldExporter.ts`):** Use Prompt #2 in `docs/ARENA_AI_CLAUDE_PROMPTS.md` to spawn Kenney forests, villages, roaming horses, DM Shift+Click placement, and ZIP export.
+3. **Wire Character Socket Equipment & Tavern NPCs:** Attach `MODULAR_WEAPONS_AND_GEAR` to `handslot.r` / `handslot.l` on `RIGGED_HEROES` (`Sit_Chair_Idle` at tables, `Cheer` / `Interact` behind bar!).
+4. **Add Web Audio SFX (`src/audio/soundEngine.ts`):** Use Prompt #3 in `docs/ARENA_AI_CLAUDE_PROMPTS.md`.
+5. **Final OpenGame Deploy & Meshy Sponsor Track X/Twitter Video** via **3D Vitrin → Video Rejimi (`V`)**.
+

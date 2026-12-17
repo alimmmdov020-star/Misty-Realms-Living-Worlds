@@ -57,3 +57,40 @@ All external PBR surface maps baked into `tavern_lobby_interior_shell.glb` and w
 | `prop_jeweled_chalice.glb` | Jeweled Bronze Vine Chalice | `brave_thistle598` | CC0 | https://www.meshy.ai/posts/jeweled-bronze-vine-chalice-01a20e9f-de4e-7237-a977-cf13e9ba921d | Decimated to 10K tris + 1K WebP PBR (Table 01 & House Builder) |
 | `prop_tabletop_hourglass.glb` | Textured hourglass | `rridgely08` | CC0 | https://www.meshy.ai/posts/textured-hourglass-01a212cc-775f-75d0-9852-b34c897b1eb8 | Decimated to 10K tris + 1K WebP PBR (Table 02 Turn Timer & House Builder) |
 | `prop_ancient_scroll.glb` | Ornate Ancient Parchment Scroll | `coral_larch896` | CC0 | https://www.meshy.ai/posts/ornate-ancient-parchment-scroll-01a1f0a0-2b43-7120-b3e3-b4559395d519 | Decimated to 9K tris + 1K WebP PBR (Table 01 & House Builder) |
+| `prop_crimson_elixir.glb` | Corked Crimson Elixir Flask | `Eda Hobbs` | CC0 | https://www.meshy.ai/tr/posts/corked-crimson-elixir-flask-01a24c43-c5a9-7657-adbd-90fe4adf7a2a | Blender 5.0 decimated 1.95M → 19.6K faces + 1K WebP PBR (`0.83 MB`) |
+| `prop_potion_bottle_ornate.glb` | Potion Bottle | `wildcatdtt` | CC0 | https://www.meshy.ai/tr/posts/potion-bottle-01a09b6b-7f84-731f-9312-d6e8dfbc122e | Blender 5.0 decimated 1.94M → 19.4K faces + 1K WebP PBR (`0.93 MB`) |
+| `tavern_alchemist_shelf.glb` | The Alchemist's Workshop Shelf | `CoralThistle` | CC0 | https://www.meshy.ai/posts/the-alchemist-s-workshop-shelf-01a249bd-99e3-72cb-a82d-acc8966432ad | Blender 5.0 decimated 1.96M → 24K faces + 1K WebP PBR (`1.18 MB`, replaces neon bar shelf) |
+| `prop_alchemist_workbench.glb` | The Alchemist's Workshop | `cborandogan` | CC0 | https://www.meshy.ai/posts/01a0f7d3-e55a-77eb-987a-af560c7b26e9 | Blender 5.0 decimated 68K → 20K faces + 1K WebP PBR (`1.28 MB`) |
+| `bldg_old_forge.glb` | low poli old forge | `baraeloelo` | CC0 | https://www.meshy.ai/posts/low-poli-old-forge-01a25076-9265-75a8-ba4e-0871dc4a8ff3 | Blender 5.0 decimated 40K → 28K faces + 1K WebP PBR (`1.27 MB`, Chunk 0,0 Blacksmith) |
+| `bldg_merchant_cottage.glb` | Merchant Hut | `25gojo47` | CC0 | https://www.meshy.ai/posts/merchant-hut-01a09cc8-c77c-7687-a404-05b0c4f7ca94 | Blender 5.0 14K faces + 1K WebP PBR (`0.95 MB`, Chunk 0,0 Merchant/Jeweler Shop) |
+| `bldg_hearthstone_inn.glb` | Inn | `joonbumpark864` | CC0 | https://www.meshy.ai/posts/inn-01a20b79-fd21-70c8-b4f1-69af5a2c8e71 | Blender 5.0 decimated 39K → 30K faces + 1K WebP PBR (`1.62 MB`, Chunk 0,0 Village House) |
+| `prop_blacksmith_anvil.glb` | Blacksmith's Anvil | `Lak1z` | CC0 | https://www.meshy.ai/posts/019db169-ce77-7b81-ae92-7672de808ac5 | Blender 5.0 decimated 131K → 12K faces + 1K WebP PBR (`0.72 MB`) |
+| `prop_wooden_bar_stool.glb` | Stool | `mfrost0094` | CC0 | https://www.meshy.ai/posts/stool-01a210d9-ddf4-7140-8f4c-84a73c05decc | Blender 5.0 decimated 29.8K → 10K faces + 1K WebP PBR (`0.59 MB`, Tavern Bar Stools) |
+| `prop_iron_cauldron.glb` | Cauldron | `Senki` | CC0 | https://www.meshy.ai/posts/cauldron-01a115f6-9c26-71ab-a5f8-ac47103b1a73 | Blender 5.0 1.3K faces + 1K WebP PBR (`0.17 MB`, Tavern Hearth & Forge) |
+| `carriage_spectral_pumpkin_rigged.glb` | Spectral Pumpkin Carriage | `alimmmdov020` (Own Workspace) | Own Private | https://www.meshy.ai/workspace | Blender 5.0 decimated 169K → 40K faces + 1K WebP PBR (`3.14 MB`, Mode 3 Caravan) |
+| `arena_gladiator_stone.glb` | Gladiator Arena for Turn Based Strategy Game | `alexrklug` | CC0 | https://www.meshy.ai/posts/gladiator-arena-for-turn-based-strategy-game-01a26ff6-d0be-7471-8bd7-629818323317 | Blender 5.0 1K WebP PBR (Table II Arena #1) |
+| `arena_molten_throne.glb` | lav arena | `atayilmazoguz` | CC0 | https://www.meshy.ai/posts/lav-arena-01a0636e-0157-705b-9eac-5f5cb0e9bd80 | Blender 5.0 decimated 3.1M → 42K faces + 1K WebP PBR (Table II Arena #2) |
+| `arena_inferno_colosseum.glb` | Inferno Colosseum Stadium | `MellowGlade669` | CC0 | https://www.meshy.ai/posts/inferno-colosseum-stadium-01a23a09-00f8-77f7-a67a-06772c3a0ff1 | Blender 5.0 decimated 3.85M → 42K faces + 1K WebP PBR (Table II Arena #3) |
+| `arena_crystal_sanctuary.glb` | Lobby RPG texturizado | `jornixapp` | CC0 | https://www.meshy.ai/posts/lobby-rpg-texturizado-01a0928b-e37e-71c3-861e-e95ad31d7334 | Blender 5.0 decimated 3.05M → 42K faces + 1K WebP PBR (Table II Arena #4) |
+| `horse_ironclad_steed_rigged.glb` | horse (Ironclad Steed) | `yuhaowang123321` | CC0 | https://www.meshy.ai/posts/horse-01a19248-b7b3-7036-8c53-775795c47706 | Blender 5.0 27K faces + 1K WebP PBR (`2.03 MB`, Mode 3 Mount) |
+| `horse_appaloosa_rigged.glb` | horse (Chestnut Appaloosa) | `hsynbl2015` | CC0 | https://www.meshy.ai/posts/horse-01a24ad0-159b-7080-88ad-7d5b735bc54e | Blender 5.0 decimated 104K → 32K faces + 1K WebP PBR (Mode 3 Mount) |
+| `horse_midnight_stallion.glb` | Midnight Majesty Stallion | `Hugo Cross` | CC0 | https://www.meshy.ai/posts/midnight-majesty-stallion-01a221d3-5c15-72b8-a411-23e5d97a344c | Blender 5.0 decimated 3.55M → 16K faces + 1K WebP PBR (Mode 3 Mount) |
+| `horse_brown_standing.glb` | Brown Horse 3D | `arifanilozdil` | CC0 | https://www.meshy.ai/posts/019f4748-f423-723e-8fef-db174c72575a | Blender 5.0 decimated 574K → 16K faces + 1K WebP PBR (Mode 3 Stable) |
+| `horse_bay_standing.glb` | Standing Bay Horse | `SonicGlade` | CC0 | https://www.meshy.ai/posts/standing-bay-horse-01a2599c-f8a8-74da-87c5-d63a2d285bba | Blender 5.0 decimated 1.94M → 16K faces + 1K WebP PBR (Mode 3 Stable) |
+
+---
+
+## 4. Mode 2 & Mode 3 Hybrid World CC0 Kits (`public/models/kits/` & `public/textures/terrain/`)
+
+All modular environment, village, dungeon, nature, and terrain packs below are **CC0 1.0 Universal (Public Domain)** and kept cleanly separated from the Meshy AI 3D Showcase (`src/data/meshyShowcaseCatalog.ts` remains **97% Meshy AI** for the Meshy Sponsor Track):
+
+| Local Folder | Pack Name | Creator | License | Contents | Role in Misty Realms |
+|---|---|---|---|---|---|
+| `public/textures/terrain/` | PolyHaven 1K Terrain PBR (`aerial_grass_rock`, `brown_mud_leaves_01`, `gravel_road`, `rock_face_03`, `snow_02`) | Poly Haven | CC0 1.0 | 15 1K JPG PBR maps (Diffuse, Normal GL, Roughness) | Mode 3 `World Forge` 4 km triplanar terrain shaders |
+| `public/models/kits/quaternius-village/` | Medieval Village MegaKit (Standard) | Quaternius | CC0 1.0 | 176 modular `.gltf` pieces + textures (`57.6 MB`) | Mode 3 Stylized PBR/Mid-Poly village & DM house building |
+| `public/models/kits/kaykit-dungeon/` | KayKit Dungeon Remastered 1.0 | Kay Lousberg | CC0 1.0 | 203 stylized `.glb` dungeon walls, floors, pillars, traps (`8.63 MB`) | Mode 2 Compact VS Arenas & Mode 3 Underground Dungeons |
+| `public/models/kits/kaykit-medieval/` | KayKit Medieval Hexagon Pack 1.0 | Kay Lousberg | CC0 1.0 | 221 stylized `.gltf` castles, towers, villages, bridges (`12.13 MB`) | Mode 3 Low-Poly Hybrid World & Strategic Dioramas |
+| `public/models/kits/kenney-town/` | Fantasy Town Kit 2.0 | Kenney | CC0 1.0 | 167 lightweight `.glb` fantasy buildings, roofs, market props (`2.39 MB`) | Mode 3 Fast-Build 60 FPS villages & DM Hybrid |
+| `public/models/kits/kenney-nature/` | Nature Kit | Kenney | CC0 1.0 | 329 lightweight `.glb` trees, rocks, cliffs, bridges, camps (`2.89 MB`) | Mode 3 4 km `InstancedMesh` forests, riversides & biomes |
+| `public/models/kits/kaykit-adventurers/` | KayKit Character Pack: Adventurers 1.0 | Kay Lousberg | CC0 1.0 | 5 rigged heroes (`Knight`, `Mage`, `Rogue`, `Rogue_Hooded`, `Barbarian` · 76 anims each) + 27 modular weapons/shields/gear (`17.76 MB`) | Playable 3D RPG Heroes, Tavern NPCs & Hand-Socket Equipment |
+| `public/models/kits/kaykit-skeletons/` | KayKit Character Pack: Skeletons 1.0 | Kay Lousberg | CC0 1.0 | 4 rigged skeletons (`Warrior`, `Mage`, `Rogue`, `Minion` · 95 anims each) + 13 weapons/shields (`18.69 MB`) | Mode 2 Dungeon Enemies & Mode 3 Undead Encounters |
