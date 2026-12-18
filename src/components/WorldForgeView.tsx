@@ -22,6 +22,8 @@ import {
 import { InfiniteWorldSampler } from '../world-forge/worldSampler';
 import { useLandingStore } from '../store/useLandingStore';
 import { syncDmBlueprintToTabletopMap } from '../scene/tabletop/dmToTabletopBridge';
+import { detectSoftwareWebGL } from '../scene/glPerf';
+import { SoftwareGlFramePacer } from '../scene/SoftwareGlFramePacer';
 
 type FocusProbe = MutableRefObject<(() => { x: number; z: number }) | null>;
 
@@ -29,7 +31,7 @@ function toDmArchetype(raw: string): DmArchetypeId {
   if ((DM_ARCHETYPES as readonly string[]).includes(raw)) return raw as DmArchetypeId;
   if (raw === 'highland-archipelago') return 'misty-highlands';
   if (raw === 'fortress-plateau') return 'ashen-wastes';
-  if (raw === 'alpine-valley') return 'frost-peaks';
+  if (raw === 'alpine-valley') return 'emerald-valley';
   return 'emerald-valley';
 }
 
@@ -51,7 +53,7 @@ function CameraFocusProbe({ probeRef, heightFn }: { probeRef: FocusProbe; height
 }
 
 /** Directional sun whose shadow frustum follows what the DM is looking at. */
-function ShadowSun({ heightFn }: { heightFn: HeightFn }): ReactElement {
+function ShadowSun({ heightFn, soft }: { heightFn: HeightFn; soft: boolean }): ReactElement {
   const light = useRef<THREE.DirectionalLight>(null);
   const camera = useThree((s) => s.camera);
   const target = useMemo(() => new THREE.Object3D(), []);
@@ -64,7 +66,7 @@ function ShadowSun({ heightFn }: { heightFn: HeightFn }): ReactElement {
     const fx = hit ? hit.x : camera.position.x;
     const fz = hit ? hit.z : camera.position.z;
     target.position.set(fx, hit ? hit.y : 0, fz);
-    l.position.set(fx + 70, (hit ? hit.y : 0) + 100, fz + 45);
+    l.position.set(fx + 76, (hit ? hit.y : 0) + 92, fz + 48);
     target.updateMatrixWorld();
   });
   return (
@@ -73,10 +75,10 @@ function ShadowSun({ heightFn }: { heightFn: HeightFn }): ReactElement {
       <directionalLight
         ref={light}
         target={target}
-        color="#fff1d6"
-        intensity={2.4}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
+        color="#ffebbf"
+        intensity={2.65}
+        castShadow={!soft}
+        shadow-mapSize={soft ? [1024, 1024] : [2048, 2048]}
         shadow-camera-left={-80}
         shadow-camera-right={80}
         shadow-camera-top={80}
@@ -92,10 +94,27 @@ function ShadowSun({ heightFn }: { heightFn: HeightFn }): ReactElement {
 
 export function WorldForgeView(): ReactElement | null {
   const [ready, setReady] = useState(false);
+  const [hudHidden, setHudHidden] = useState(false);
   const blueprint = useDmBuilderStore((s) => s.builder.blueprint);
   const language = useLandingStore((s) => s.language);
   const setActiveView = useLandingStore((s) => s.setActiveView);
   const probeRef: FocusProbe = useRef(null);
+  const soft = useMemo(() => detectSoftwareWebGL(), []);
+
+  const generateSeedWorld = useCallback(
+    (seed: string, arch: DmArchetypeId, preset: VillagePresetId = 'village'): void => {
+      const st = useDmBuilderStore.getState();
+      st.resetBuilder(seed, arch);
+      const nextSampler = new InfiniteWorldSampler(seed, arch);
+      const base: HeightFn = (x, z) => nextSampler.sampleHeight(x, z);
+      const spot = findBuildableSpot(base, nextSampler.getWaterLevel(), 0, 0, 28, []);
+      useDmBuilderStore.getState().dispatch({
+        type: 'STAMP_VILLAGE',
+        stamp: generateVillageStamp(seed, spot.x, spot.z, base, preset),
+      });
+    },
+    [],
+  );
 
   // Boot: seed the builder from table settings if empty, and auto-stamp a starter hamlet at spawn.
   useEffect(() => {
@@ -104,17 +123,27 @@ export function WorldForgeView(): ReactElement | null {
       const table3 = useTableSettingsStore.getState().table3;
       const seed = table3.worldSeed || 'MIST-VALE-42';
       const arch = toDmArchetype(table3.archetype);
-      st.resetBuilder(seed, arch);
-      const sampler = new InfiniteWorldSampler(seed, arch);
-      const base: HeightFn = (x, z) => sampler.sampleHeight(x, z);
-      const spot = findBuildableSpot(base, sampler.getWaterLevel(), 0, 0, 28, []);
-      useDmBuilderStore.getState().dispatch({
-        type: 'STAMP_VILLAGE',
-        stamp: generateVillageStamp(seed, spot.x, spot.z, base, 'village'),
-      });
+      generateSeedWorld(seed, arch, 'village');
     }
     setReady(true);
-  }, []);
+  }, [generateSeedWorld]);
+
+  // Press H to toggle clean screenshot HUD mode
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;
+      }
+      if (e.code === 'KeyH') {
+        setHudHidden((v) => !v);
+      } else if (e.key === 'Escape' && hudHidden) {
+        setHudHidden(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [hudHidden]);
 
   // Automatically sync every DM World Builder change to the Mode 1 Tabletop Living Map!
   useEffect(() => {
@@ -171,57 +200,128 @@ export function WorldForgeView(): ReactElement | null {
   if (!ready) return null;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: '#9fb7c9' }}>
-      <Canvas shadows dpr={[1, 2]} camera={{ position: [46, 38, 62], fov: 50, near: 0.5, far: 3000 }}>
-        <color attach="background" args={['#9fb7c9']} />
-        <fog attach="fog" args={['#9fb7c9', 160, 760]} />
-        <hemisphereLight args={['#cfe4ff', '#5a4a38', 0.9]} />
-        <ShadowSun heightFn={baseHeightFn} />
+    <div style={{ position: 'fixed', inset: 0, background: '#a9c7d9' }}>
+      <Canvas
+        frameloop={soft ? 'demand' : 'always'}
+        shadows={!soft}
+        dpr={soft ? 0.7 : [1, 1.75]}
+        gl={{
+          antialias: !soft,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.08,
+        }}
+        camera={{ position: [34, 46, 44], fov: 50, near: 0.5, far: 3000 }}
+      >
+        <SoftwareGlFramePacer enabled={soft} idleGapMs={240} />
+        <color attach="background" args={['#a9c7d9']} />
+        <fog attach="fog" args={['#a9c7d9', 170, 820]} />
+        <hemisphereLight args={['#c9e4ff', '#4a402c', 0.95]} />
+        <ShadowSun heightFn={baseHeightFn} soft={soft} />
         <CameraFocusProbe probeRef={probeRef} heightFn={flatHeight} />
 
         <FlattenAwareTerrain sampler={sampler} pads={blueprint.flattenPads} archetype={blueprint.archetype} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, waterLevel, 0]}>
           <planeGeometry args={[4000, 4000]} />
-          <meshStandardMaterial color="#3f7fa6" transparent opacity={0.72} roughness={0.15} metalness={0.1} />
+          <meshStandardMaterial color="#387ea8" transparent opacity={0.74} roughness={0.14} metalness={0.12} />
         </mesh>
 
         <DmPlacementLayer baseHeightFn={baseHeightFn} waterLevel={waterLevel} />
 
         <OrbitControls
           makeDefault
-          enableDamping
+          enableDamping={!soft}
           dampingFactor={0.12}
           maxPolarAngle={Math.PI * 0.485}
           minDistance={6}
           maxDistance={420}
-          target={[0, 4, 0]}
+          target={[0, 6, 0]}
         />
       </Canvas>
-      <DmWorldBuilderHud onStampVillage={onStampVillage} onStampBossLair={onStampBossLair} exitView="landing" />
-      <button
-        type="button"
-        onClick={() => {
-          syncDmBlueprintToTabletopMap(blueprint);
-          setActiveView('table1-seat');
-        }}
-        style={{
-          position: 'fixed',
-          top: 14,
-          right: 14,
-          zIndex: 45,
-          padding: '9px 14px',
-          borderRadius: 10,
-          border: '1px solid rgba(212, 168, 75, 0.5)',
-          background: 'rgba(20, 16, 12, 0.94)',
-          color: '#f5d68a',
-          fontWeight: 600,
-          fontSize: 13,
-          cursor: 'pointer',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
-        }}
-      >
-        {language === 'az' ? '🗺️ Masaüstü Xəritədə Aç (Mod 1)' : '🗺️ Open on Table Map (Mode 1)'}
-      </button>
+
+      {!hudHidden && (
+        <>
+          <DmWorldBuilderHud
+            onStampVillage={onStampVillage}
+            onStampBossLair={onStampBossLair}
+            onGenerateSeedWorld={generateSeedWorld}
+            exitView="landing"
+          />
+
+          <div
+            data-testid="world-forge-demo-badge"
+            style={{
+              position: 'fixed',
+              top: 14,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 44,
+              padding: '7px 14px',
+              borderRadius: 999,
+              border: '1px solid rgba(245, 203, 110, 0.5)',
+              background: 'rgba(18, 13, 24, 0.92)',
+              color: '#f5d68a',
+              fontSize: 11.5,
+              fontWeight: 700,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              pointerEvents: 'none',
+              whiteSpace: 'nowrap',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.42)',
+            }}
+          >
+            {language === 'az' ? 'DEMO · TAM AÇIQ DÜNYA TEZLİKLƏ' : 'DEMO · FULL OPEN WORLD COMING SOON'}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              syncDmBlueprintToTabletopMap(blueprint);
+              setActiveView('table1-seat');
+            }}
+            style={{
+              position: 'fixed',
+              top: 14,
+              right: 14,
+              zIndex: 45,
+              padding: '9px 14px',
+              borderRadius: 10,
+              border: '1px solid rgba(212, 168, 75, 0.5)',
+              background: 'rgba(20, 16, 12, 0.94)',
+              color: '#f5d68a',
+              fontWeight: 600,
+              fontSize: 13,
+              cursor: 'pointer',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+            }}
+          >
+            {language === 'az' ? '🗺️ Masaüstü Xəritədə Aç (Mod 1)' : '🗺️ Open on Table Map (Mode 1)'}
+          </button>
+        </>
+      )}
+
+      {hudHidden && (
+        <button
+          type="button"
+          onClick={() => setHudHidden(false)}
+          style={{
+            position: 'fixed',
+            top: 14,
+            right: 14,
+            zIndex: 45,
+            padding: '8px 13px',
+            borderRadius: 10,
+            border: '1px solid rgba(212, 168, 75, 0.5)',
+            background: 'rgba(20, 16, 12, 0.92)',
+            color: '#f5d68a',
+            fontWeight: 600,
+            fontSize: 12.5,
+            cursor: 'pointer',
+          }}
+        >
+          {language === 'az' ? 'HUD Göstər (H)' : 'Show HUD (H)'}
+        </button>
+      )}
     </div>
   );
 }

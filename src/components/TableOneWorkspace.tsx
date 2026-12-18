@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Backpack,
@@ -18,6 +18,8 @@ import {
   Lock,
   Map as MapIcon,
   Minus,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   RefreshCw,
   Search,
@@ -51,8 +53,8 @@ import {
 } from '../engine/types';
 import { CampaignIntroCurtain, CampaignSetupWizardModal } from './CampaignSetupWizardModal';
 import { InGameEnchantedCardHand } from './InGameEnchantedCardHand';
-import { TabletopScryHud } from '../scene/tabletop/TabletopScryHud';
-import { MultiplayerVoiceBar } from './MultiplayerVoiceBar';
+import { TabletopImageMapBoard } from './TabletopImageMapBoard';
+import { useTableMapBoardStore } from '../store/useTableMapBoardStore';
 
 const HAT_OPTIONS: { id: HatStyle; en: string; az: string }[] = [
   { id: 'none', en: 'No Hat', az: 'Papaqsız' },
@@ -142,6 +144,13 @@ export function TableOneWorkspace() {
   } = useGameEngineStore();
 
   const [secretRollToggle, setSecretRollToggle] = useState(false);
+  const [hideTableHud, setHideTableHud] = useState(false);
+
+  const isBoardOpen = useTableMapBoardStore((s) => s.isBoardOpen);
+  const toggleBoardOpen = useTableMapBoardStore((s) => s.toggleBoardOpen);
+  const setBoardOpen = useTableMapBoardStore((s) => s.setBoardOpen);
+  const isMapTuckedAside = useTableMapBoardStore((s) => s.isMapTuckedAside);
+  const setMapTuckedAside = useTableMapBoardStore((s) => s.setMapTuckedAside);
 
   // Dice Forge local inputs
   const [showDiceForgeForm, setShowDiceForgeForm] = useState(false);
@@ -219,12 +228,109 @@ export function TableOneWorkspace() {
     return true;
   });
 
+  const quickRollBySides = (sides: number) => {
+    const match = customDice.find((d) => d.sides === sides) ?? customDice[0];
+    if (!match) return;
+    setSeatTilt('table-map');
+    rollDie(match.id, {
+      isSecret: activeRoleView === 'dm' && secretRollToggle,
+      lang: language,
+    });
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target;
+      const isTyping =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement;
+      if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        setHideTableHud((v) => !v);
+      } else if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        toggleBoardOpen();
+      } else if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        const nextTuck = !isMapTuckedAside;
+        setMapTuckedAside(nextTuck);
+        if (nextTuck) setSeatTilt('table-map');
+      } else if (e.key === 'r' || e.key === 'R' || e.key === ' ') {
+        if (isBoardOpen) return;
+        e.preventDefault();
+        quickRollBySides(20);
+      } else if (e.key === '1') {
+        setSeatTilt('companions');
+      } else if (e.key === '2') {
+        setSeatTilt('balanced');
+      } else if (e.key === '3') {
+        setSeatTilt('table-map');
+      } else if (e.key === 'Escape') {
+        if (isBoardOpen) {
+          setBoardOpen(false);
+        } else if (activeDockTab) {
+          closeDockPopover();
+        } else if (hideTableHud) {
+          setHideTableHud(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    isBoardOpen,
+    isMapTuckedAside,
+    activeDockTab,
+    hideTableHud,
+    toggleBoardOpen,
+    setBoardOpen,
+    setMapTuckedAside,
+    setSeatTilt,
+    closeDockPopover,
+    customDice,
+    activeRoleView,
+    secretRollToggle,
+    language,
+  ]);
+
   return (
     <div className="table1-workspace-root">
       {/* FULL-SCREEN 3D SEATED TABLE 01 STAGE */}
       <div className="table1-3d-viewport">
-        <SeatedTableOneScene />
+        <SeatedTableOneScene hideTableHud={hideTableHud} />
       </div>
+
+      {hideTableHud && (
+        <button
+          type="button"
+          data-testid="table1-restore-hud-btn"
+          onClick={() => setHideTableHud(false)}
+          title={isAz ? 'HUD-u Göstər (H)' : 'Show HUD (H)'}
+          style={{
+            position: 'fixed',
+            top: 14,
+            right: 14,
+            zIndex: 45,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '7px 11px',
+            borderRadius: 10,
+            border: '1px solid rgba(212, 168, 75, 0.45)',
+            background: 'rgba(18, 13, 10, 0.92)',
+            color: '#f5d68a',
+            fontSize: 12,
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          <Eye size={14} />
+          <span>HUD (H)</span>
+        </button>
+      )}
 
       {/* FLOATING ACHIEVEMENT & REACTION TOASTS */}
       {toasts.length > 0 && (
@@ -248,11 +354,17 @@ export function TableOneWorkspace() {
       )}
 
       {/* ULTRA-SLIM TOP SANCTUARY BAR */}
+      {!hideTableHud && (
       <header className="ws-topbar">
         <div className="ws-top-left">
-          <button type="button" className="ws-back-btn" onClick={() => setActiveView('landing')}>
+          <button
+            type="button"
+            className="ws-back-btn"
+            data-testid="table1-back-lobby"
+            onClick={() => setActiveView('landing')}
+          >
             <ArrowLeft size={14} />
-            <span>{isAz ? 'Vitrin' : 'Showcase'}</span>
+            <span>{isAz ? 'Lobbi' : 'Lobby'}</span>
           </button>
 
           {/* Active Campaign Pill + 4-Step Setup Wizard Trigger */}
@@ -323,13 +435,26 @@ export function TableOneWorkspace() {
               AZ
             </button>
           </div>
+
+          <button
+            type="button"
+            className="ws-back-btn"
+            data-testid="table1-hud-toggle"
+            onClick={() => setHideTableHud(true)}
+            title={isAz ? 'HUD-u Gizlət (H)' : 'Hide HUD (H)'}
+            aria-label={isAz ? 'HUD-u Gizlət' : 'Hide HUD'}
+          >
+            <EyeOff size={13} />
+          </button>
         </div>
       </header>
+      )}
 
       {/* BOTTOM-LEFT PLAYABLE ENCHANTED CARD HAND & FLOATING 3D INSPECTOR */}
-      <InGameEnchantedCardHand />
+      {!hideTableHud && <InGameEnchantedCardHand />}
 
       {/* BOTTOM-CENTER MINIMAL FLOATING ASTRA CAROUSEL DOCK */}
+      {!hideTableHud && (
       <nav className="astra-floating-dock" aria-label="In-Game Controls">
         {/* Seated Camera POV Selector integrated cleanly on left of dock */}
         <div className="astra-cam-cluster">
@@ -354,6 +479,75 @@ export function TableOneWorkspace() {
 
         <div className="astra-dock-divider" />
 
+        {/* Quick 2D Map + Tuck Aside + Instant 3D Dice Controls */}
+        <div className="astra-tools-ribbon">
+          <button
+            type="button"
+            className={`astra-dock-btn ${isBoardOpen ? 'is-active' : ''}`}
+            data-testid="table1-open-map-board"
+            onClick={toggleBoardOpen}
+            title={isAz ? '2D Şəkil Xəritəni Aç / İşarələ (M)' : 'Open 2D Image Map & Pins (M)'}
+          >
+            <MapIcon size={15} />
+            <span>{isAz ? '2D Xəritə' : '2D Map'}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`astra-dock-btn ${isMapTuckedAside ? 'is-active' : ''}`}
+            data-testid="table1-tuck-map-btn"
+            onClick={() => {
+              const next = !isMapTuckedAside;
+              setMapTuckedAside(next);
+              if (next) setSeatTilt('table-map');
+            }}
+            title={
+              isMapTuckedAside
+                ? isAz
+                  ? 'Xəritəni yenidən masanın ortasına qoy (T)'
+                  : 'Place map back on table center (T)'
+                : isAz
+                  ? 'Xəritəni qırağa çək, stola zər at (T)'
+                  : 'Tuck map aside to roll dice on oak table (T)'
+            }
+          >
+            {isMapTuckedAside ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+            <span>
+              {isMapTuckedAside
+                ? isAz
+                  ? 'Masaya Qoy'
+                  : 'Show Map'
+                : isAz
+                  ? 'Qırağa Çək'
+                  : 'Tuck Map'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="astra-dock-btn"
+            data-testid="table1-quick-d20"
+            onClick={() => quickRollBySides(20)}
+            title={isAz ? 'Stola dərhal 3D D20 at (Space / R)' : 'Quick roll 3D D20 (Space / R)'}
+          >
+            <Dices size={15} />
+            <span>D20</span>
+          </button>
+
+          <button
+            type="button"
+            className="astra-dock-btn"
+            data-testid="table1-quick-d6"
+            onClick={() => quickRollBySides(6)}
+            title={isAz ? 'Stola dərhal 3D D6 at' : 'Quick roll 3D D6'}
+          >
+            <Dices size={14} />
+            <span>D6</span>
+          </button>
+        </div>
+
+        <div className="astra-dock-divider" />
+
         {/* Main Tool Ribbon */}
         <div className="astra-tools-ribbon">
           {DOCK_TABS.filter((t) => !t.hidden).map((tab) => {
@@ -372,9 +566,10 @@ export function TableOneWorkspace() {
           })}
         </div>
       </nav>
+      )}
 
       {/* COMPACT FLOATING GLASS POPOVER DRAWER (Does NOT cover companions or table center!) */}
-      {activeDockTab && (
+      {!hideTableHud && activeDockTab && (
         <aside className="astra-popover-panel">
           <div className="popover-topbar">
             <strong>
@@ -975,6 +1170,20 @@ export function TableOneWorkspace() {
             {/* 5. MAP ON TABLE 01 & MODULAR DM RULES */}
             {activeDockTab === 'map-rules' && (
               <div className="dock-section-stack">
+                <div className="forge-inline-inputs">
+                  <button
+                    type="button"
+                    className="action-btn-gold full-width"
+                    onClick={() => {
+                      setBoardOpen(true);
+                      closeDockPopover();
+                    }}
+                  >
+                    <MapIcon size={13} />
+                    <span>{isAz ? '2D Xəritə & İşarələmə Lövhəsini Aç' : 'Open 2D Map & Pin Board'}</span>
+                  </button>
+                </div>
+
                 <div className="map-presets-list">
                   {customMaps.map((m) => (
                     <button
@@ -983,6 +1192,7 @@ export function TableOneWorkspace() {
                       className={`map-preset-btn ${activeMap.id === m.id ? 'is-active' : ''}`}
                       onClick={() => {
                         placeMapOnTable(m, language);
+                        setMapTuckedAside(false);
                         setSeatTilt('table-map');
                       }}
                     >
@@ -995,7 +1205,7 @@ export function TableOneWorkspace() {
                 <div className="forge-inline-inputs">
                   <label className="mini-upload-btn">
                     <ImagePlus size={12} />
-                    <span>{isAz ? 'Xəritə Yüklə' : 'Upload Map'}</span>
+                    <span>{isAz ? 'Şəkil Xəritə Yüklə' : 'Upload Map'}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -1003,8 +1213,15 @@ export function TableOneWorkspace() {
                       onChange={(e) => {
                         const f = e.target.files?.[0];
                         if (f) {
-                          uploadCustomMapImage(f.name.replace(/\.[^.]+$/, ''), URL.createObjectURL(f), language);
-                          setSeatTilt('table-map');
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            const url = typeof reader.result === 'string' ? reader.result : URL.createObjectURL(f);
+                            uploadCustomMapImage(f.name.replace(/\.[^.]+$/, ''), url, language);
+                            setMapTuckedAside(false);
+                            setBoardOpen(true);
+                            setSeatTilt('table-map');
+                          };
+                          reader.readAsDataURL(f);
                         }
                       }}
                     />
@@ -1217,9 +1434,8 @@ export function TableOneWorkspace() {
         </aside>
       )}
 
-      {/* 3D CAMPAIGN SETUP WIZARD & INTRO CURTAIN */}
-      <MultiplayerVoiceBar />
-      <TabletopScryHud currentPlayerId={activeCharacterId} />
+      {/* 2D DM IMAGE MAP & ANNOTATION BOARD + CAMPAIGN WIZARD */}
+      <TabletopImageMapBoard />
       <CampaignSetupWizardModal />
       <CampaignIntroCurtain />
     </div>

@@ -543,11 +543,9 @@ const HUD_CSS = /* css */ `
 .eshh-root button, .eshh-root input { font-family: inherit; }
 .eshh-rail, .eshh-drawer {
   pointer-events: auto;
-  background: linear-gradient(180deg, rgba(26,19,38,0.82), var(--glass));
+  background: linear-gradient(180deg, rgba(26,19,38,0.95), rgba(16,12,24,0.96));
   border: 1px solid var(--line);
   border-radius: 14px;
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,236,190,0.08);
 }
 .eshh-rail { padding: 8px 10px 7px; display: flex; flex-direction: column; gap: 7px; }

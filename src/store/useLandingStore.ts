@@ -74,6 +74,31 @@ function saveTimeOfDay(mode: TavernTimeOfDay): void {
   }
 }
 
+const LANG_STORAGE_KEY = 'misty_realms_lang_v1';
+
+function loadSavedLanguage(): Language {
+  if (typeof window === 'undefined') return 'en';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('lang');
+    if (q === 'az' || q === 'en') return q;
+    const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+    if (saved === 'az' || saved === 'en') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'en';
+}
+
+function saveLanguage(lang: Language): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 interface LandingState {
   activeView: AppWorkspaceView;
   lobbyStage: LobbyStageView;
@@ -181,7 +206,7 @@ export const useLandingStore = create<LandingState>((set) => ({
   activeInfoMode: null,
   tourStep: null,
   hasSeenTour: loadHasSeenTour(),
-  language: 'az',
+  language: loadSavedLanguage(),
   selectedMode: initialSelected,
   hoveredMode: null,
   tablePlayStyle: 'cards',
@@ -351,7 +376,10 @@ export const useLandingStore = create<LandingState>((set) => ({
         cameraResetNonce: state.cameraResetNonce + 1,
       };
     }),
-  setLanguage: (language) => set({ language }),
+  setLanguage: (language) => {
+    saveLanguage(language);
+    set({ language });
+  },
   selectMode: (selectedMode) =>
     set((state) => ({
       selectedMode,

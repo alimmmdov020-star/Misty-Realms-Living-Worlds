@@ -5,6 +5,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { GameModeId, LobbyCameraAngle, useLandingStore } from '../store/useLandingStore';
 import { useTavernLayoutStore } from '../store/useTavernLayoutStore';
+import { detectSoftwareWebGL } from './glPerf';
 
 interface CameraPreset {
   position: [number, number, number];
@@ -27,17 +28,17 @@ const STATIC_PRESETS: Record<'exterior' | LobbyCameraAngle, CameraPreset> = {
     maxPolarAngle: Math.PI * 0.485,
   },
   overview: {
-    position: [-0.25, 3.95, 6.38],
-    lookAt: [-0.25, 0.82, 0.10],
-    fov: 60,
+    position: [-0.15, 4.35, 8.65],
+    lookAt: [-0.15, 1.05, 1.25],
+    fov: 58,
     minDistance: 1.4,
-    maxDistance: 16.5,
+    maxDistance: 17.5,
     minPolarAngle: 0.24,
     maxPolarAngle: Math.PI * 0.68,
   },
   hearth: {
     position: [0.65, 2.25, 5.15],
-    lookAt: [-6.85, 1.35, 1.85],
+    lookAt: [-6.65, 1.35, 2.05],
     fov: 50,
     minDistance: 1.4,
     maxDistance: 15.0,
@@ -45,8 +46,8 @@ const STATIC_PRESETS: Record<'exterior' | LobbyCameraAngle, CameraPreset> = {
     maxPolarAngle: Math.PI * 0.66,
   },
   bar: {
-    position: [-0.75, 2.25, 0.45],
-    lookAt: [-0.75, 1.55, -6.35],
+    position: [0.0, 2.25, 1.2],
+    lookAt: [0.0, 1.55, -4.85],
     fov: 50,
     minDistance: 1.4,
     maxDistance: 15.0,
@@ -54,8 +55,8 @@ const STATIC_PRESETS: Record<'exterior' | LobbyCameraAngle, CameraPreset> = {
     maxPolarAngle: Math.PI * 0.66,
   },
   balcony: {
-    position: [4.65, 4.65, 5.25],
-    lookAt: [-1.45, 1.45, 0.35],
+    position: [4.65, 4.85, 6.2],
+    lookAt: [-1.2, 1.45, 1.2],
     fov: 53,
     minDistance: 1.5,
     maxDistance: 16.0,
@@ -65,11 +66,11 @@ const STATIC_PRESETS: Record<'exterior' | LobbyCameraAngle, CameraPreset> = {
 };
 
 const CUTAWAY_OVERVIEW_PRESET: CameraPreset = {
-  position: [-0.25, 9.8, 8.6],
-  lookAt: [-0.25, 0.65, 0.45],
+  position: [-0.15, 10.6, 10.8],
+  lookAt: [-0.15, 0.75, 2.1],
   fov: 46,
   minDistance: 2.2,
-  maxDistance: 21.0,
+  maxDistance: 22.0,
   minPolarAngle: 0.12,
   maxPolarAngle: Math.PI * 0.48,
 };
@@ -85,6 +86,7 @@ export function CameraRig() {
   const items = useTavernLayoutStore((s) => s.items);
 
   const { camera } = useThree();
+  const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const isTransitioning = useRef(true);
@@ -213,13 +215,13 @@ export function CameraRig() {
           camera.position.z = THREE.MathUtils.clamp(camera.position.z, -12.0, 14.5);
         } else {
           camera.position.x = THREE.MathUtils.clamp(camera.position.x, -7.25, 7.25);
-          camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.82, 6.35);
-          camera.position.z = THREE.MathUtils.clamp(camera.position.z, -6.55, 6.65);
+          camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.82, 6.45);
+          camera.position.z = THREE.MathUtils.clamp(camera.position.z, -9.4, 9.4);
         }
 
         controls.target.x = THREE.MathUtils.clamp(controls.target.x, -7.0, 7.0);
         controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.35, 5.2);
-        controls.target.z = THREE.MathUtils.clamp(controls.target.z, -6.8, 6.5);
+        controls.target.z = THREE.MathUtils.clamp(controls.target.z, -8.8, 8.8);
       } else {
         camera.position.y = Math.max(1.2, camera.position.y);
       }
@@ -231,7 +233,7 @@ export function CameraRig() {
       ref={controlsRef}
       makeDefault
       enabled={!isDraggingItem}
-      enableDamping
+      enableDamping={!isSoftwareGl}
       dampingFactor={0.075}
       rotateSpeed={0.65}
       zoomSpeed={0.85}

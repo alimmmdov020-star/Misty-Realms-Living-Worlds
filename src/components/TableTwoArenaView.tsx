@@ -33,11 +33,15 @@ import {
   Undo2,
   Volume2,
   VolumeX,
+  Wand2,
   Zap,
 } from 'lucide-react';
 import { playSfx, useSoundSettings } from '../audio/soundEngine';
 import { AssetModelLoader, type ClipName } from '../scene/AssetModelLoader';
 import { detectSoftwareWebGL } from '../scene/glPerf';
+import { SoftwareGlFramePacer } from '../scene/SoftwareGlFramePacer';
+import { DmSkillBuilderModal } from './DmSkillBuilderModal';
+import { useCustomArenaSkillsStore } from '../store/useCustomArenaSkillsStore';
 import { useLandingStore, type Language } from '../store/useLandingStore';
 import {
   TABLE_II_ARENAS,
@@ -65,14 +69,16 @@ import {
   dmInstantVictory,
   drinkCrimsonElixir,
   executeBossTurn,
+  getAllHeroSkills,
   getBasicAttackRange,
   getBossProfile,
-  getHeroSkills,
   getReachableTiles,
   heroDefend,
   isDmMode,
   moveHero,
+  removeCustomSkill,
   rewindTurn,
+  upsertCustomSkill,
   type ActionCheck,
   type BossClip,
   type CombatEvent,
@@ -473,6 +479,11 @@ function FighterActor(p: FighterActorProps) {
         </group>
       </group>
 
+      {/* Soft contact shadow disc grounding the fighter */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GRID_Y + 0.012, 0]}>
+        <circleGeometry args={[tile * 0.42, 24]} />
+        <meshBasicMaterial color="#0b080d" transparent opacity={0.44} depthWrite={false} />
+      </mesh>
       {/* Ground ring */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GRID_Y + 0.02, 0]}>
         <ringGeometry args={[tile * 0.36, tile * 0.44, 40]} />
@@ -713,6 +724,11 @@ function BattleScene(p: BattleSceneProps) {
         shadow-camera-far={60}
         shadow-bias={-0.0005}
       />
+      <directionalLight
+        color="#93c5fd"
+        intensity={0.55}
+        position={[-look.sun.pos[0], look.sun.pos[1] * 0.65, -look.sun.pos[2]]}
+      />
       {look.points.map((pl, i) => (
         <pointLight key={i} color={pl.color} intensity={pl.intensity} position={pl.pos} distance={pl.distance} decay={2} />
       ))}
@@ -791,7 +807,7 @@ function BattleScene(p: BattleSceneProps) {
         maxDistance={span * 1.15}
         minPolarAngle={0.25}
         maxPolarAngle={1.38}
-        enableDamping
+        enableDamping={!p.soft}
         dampingFactor={0.08}
       />
     </>
@@ -816,6 +832,10 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
   const lang: Language = language;
   const tr: Tr = useCallback((az: string, en: string) => (lang === 'az' ? az : en), [lang]);
 
+  const savedCustomSkills = useCustomArenaSkillsStore((s) => s.skills);
+  const saveCustomSkillToStore = useCustomArenaSkillsStore((s) => s.upsertSkill);
+  const deleteCustomSkillFromStore = useCustomArenaSkillsStore((s) => s.deleteSkill);
+
   const [combat, setCombat] = useState<CombatState>(() =>
     createCombat({
       hero: heroDef,
@@ -824,6 +844,7 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
       gridLabel: arena.gridLabel,
       difficulty: settings.difficulty,
       combatRule: settings.combatRule,
+      customSkills: useCustomArenaSkillsStore.getState().skills,
     }),
   );
   const combatRef = useRef(combat);
@@ -840,6 +861,8 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
   const [bossClip, setBossClip] = useState<BossClip>(null);
   const [shownHp, setShownHp] = useState({ hero: combat.hero.hp, boss: combat.boss.hp });
   const [logOpen, setLogOpen] = useState(false);
+  const [skillBuilderOpen, setSkillBuilderOpen] = useState(false);
+  const [hudHidden, setHudHidden] = useState(false);
   const [pending, setPending] = useState({ heroId: heroDef.id, opponentId: bossDef.id, arenaId: arena.id });
   const logRef = useRef<HTMLDivElement>(null);
   const soft = useMemo(() => detectSoftwareWebGL(), []);
@@ -1002,7 +1025,7 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
     [act],
   );
 
-  const skills = getHeroSkills(combat.hero.id);
+  const skills = getAllHeroSkills(combat);
   const bossProfile = getBossProfile(combat.boss.id);
   const elixir = combat.inventory.find((i) => i.id === ELIXIR_ID);
   const basicCheck = canBasicAttack(combat);
@@ -1010,6 +1033,80 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
   const rewindOk = !busy && canRewind(combat);
   const ended = combat.phase === 'victory' || combat.phase === 'defeat';
   const lootVisible = combat.lootSpawned && !busy;
+
+  // PC keyboard controls: WASD/Arrows move 1 tile, Space basic attack, 1-9 skills, F defend, E elixir, H hide HUD
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (skillBuilderOpen) setSkillBuilderOpen(false);
+        else if (hudHidden) setHudHidden(false);
+        return;
+      }
+      if (skillBuilderOpen) return;
+      if (e.code === 'KeyH') {
+        setHudHidden((v) => !v);
+        return;
+      }
+      const c = combatRef.current;
+      if (busyRef.current || c.phase !== 'hero') return;
+
+      const moveDeltas: Record<string, [number, number]> = {
+        KeyW: [0, -1],
+        ArrowUp: [0, -1],
+        KeyS: [0, 1],
+        ArrowDown: [0, 1],
+        KeyA: [-1, 0],
+        ArrowLeft: [-1, 0],
+        KeyD: [1, 0],
+        ArrowRight: [1, 0],
+      };
+      const delta = moveDeltas[e.code];
+      if (delta) {
+        e.preventDefault();
+        const nextPos: GridPos = [c.hero.pos[0] + delta[0], c.hero.pos[1] + delta[1]];
+        act((s) => moveHero(s, nextPos));
+        return;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        act((s) => basicAttack(s, Math.random));
+        return;
+      }
+      if (e.code === 'KeyF') {
+        act(heroDefend);
+        return;
+      }
+      if (e.code === 'KeyE') {
+        act(drinkCrimsonElixir);
+        return;
+      }
+      const digitMatch = /^Digit([1-9])$/.exec(e.code);
+      if (digitMatch) {
+        const idx = Number(digitMatch[1]) - 1;
+        const heroSkills = getAllHeroSkills(c);
+        const chosen = heroSkills[idx];
+        if (chosen && chosen.kind !== 'PASSIVE_TRAIT') {
+          act((s) => castSkill(s, chosen.id, Math.random));
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [act, skillBuilderOpen, hudHidden]);
+
+  const handleSaveCustomSkill = useCallback((card: SkillCard) => {
+    saveCustomSkillToStore(card);
+    setCombat((prev) => upsertCustomSkill(prev, card));
+  }, [saveCustomSkillToStore]);
+
+  const handleDeleteCustomSkill = useCallback((id: string) => {
+    deleteCustomSkillFromStore(id);
+    setCombat((prev) => removeCustomSkill(prev, id));
+  }, [deleteCustomSkillFromStore]);
 
   const reasonTitle = (c: ActionCheck): string | undefined => {
     if (c.ok || !c.reason) return undefined;
@@ -1055,9 +1152,15 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
       {/* ───────── 3D battlefield ───────── */}
       <div className="t2a-canvas">
         <Canvas
+          frameloop={soft ? 'demand' : 'always'}
           shadows={!soft}
-          dpr={soft ? 1 : [1, 1.75]}
-          gl={{ antialias: !soft, powerPreference: 'high-performance' }}
+          dpr={soft ? 0.7 : [1, 1.75]}
+          gl={{
+            antialias: !soft,
+            powerPreference: 'high-performance',
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.08,
+          }}
           camera={{
             position: [0, arena.arenaSpanMeters * 0.62, arena.arenaSpanMeters * 0.72],
             fov: 40,
@@ -1065,6 +1168,7 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
             far: 220,
           }}
         >
+          <SoftwareGlFramePacer enabled={soft} idleGapMs={240} />
           <BattleScene
             state={combat}
             arena={arena}
@@ -1087,8 +1191,13 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
       </div>
 
       {/* ───────── Top bar ───────── */}
+      {!hudHidden && (
       <header className="t2a-top">
-        <button className="t2a-btn t2a-btn-ghost" onClick={() => setActiveView('landing')}>
+        <button
+          className="t2a-btn t2a-btn-ghost"
+          data-testid="arena-back-lobby-btn"
+          onClick={() => setActiveView('landing')}
+        >
           <ArrowLeft size={16} />
           <span>{tr('Lobbiyə Qayıt', 'Back to Lobby')}</span>
         </button>
@@ -1142,12 +1251,23 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
           >
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
+          <button
+            type="button"
+            className="t2a-btn t2a-btn-sm t2a-btn-gold"
+            data-testid="dm-skill-builder-btn"
+            onClick={() => setSkillBuilderOpen(true)}
+            title={tr('DM Xüsusi Bacarıq Yarat', 'Create DM Custom Skill')}
+          >
+            <Wand2 size={14} />
+            <span>{tr('Bacarıq Yarat', 'Skill Builder')}</span>
+          </button>
           <div className="t2a-lang" role="group" aria-label="Language">
             <button className={lang === 'en' ? 't2a-on' : ''} onClick={() => setLanguage('en')}>EN</button>
             <button className={lang === 'az' ? 't2a-on' : ''} onClick={() => setLanguage('az')}>AZ</button>
           </div>
         </div>
       </header>
+      )}
 
       {/* ───────── Centre banners & dice ───────── */}
       {banner && (
@@ -1213,8 +1333,9 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
       )}
 
       {/* ───────── Bottom: log + dock ───────── */}
+      {!hudHidden && (
       <div className="t2a-bottom">
-        <div className={`t2a-log ${logOpen ? 't2a-log-open' : ''}`}>
+        <div className={`t2a-log ${logOpen ? 't2a-log-open' : ''}`} data-testid="arena-combat-log">
           <button className="t2a-log-head" onClick={() => setLogOpen((o) => !o)} aria-expanded={logOpen}>
             <ScrollText size={14} />
             <span className="t2a-log-title">{tr('Döyüş jurnalı', 'Combat log')}</span>
@@ -1243,8 +1364,8 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
               {combat.phase === 'hero'
                 ? settings.showTacticalGrid
                   ? tr(
-                      `Qalan addım: ${combat.heroMovesLeft} — parlayan xanaya klik et. Hücum üçün Boss xanasına klik et.`,
-                      `Moves left: ${combat.heroMovesLeft} — click a glowing tile. Click the Boss tile to attack.`,
+                      `Qalan addım: ${combat.heroMovesLeft} — WASD və ya parlayan xanaya klik et. Space: Hücum · 1-9: Bacarıq · F: Müdafiə.`,
+                      `Moves left: ${combat.heroMovesLeft} — WASD or click a glowing tile. Space: Attack · 1-9: Skills · F: Defend.`,
                     )
                   : tr('Şəbəkə gizlidir — hərəkət üçün yuxarıdakı ⌗ düyməsini yandır.', 'Grid hidden — toggle the ⌗ button above to move.')
                 : tr('Gözləyin…', 'Please wait…')}
@@ -1276,6 +1397,7 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
                 return (
                   <button
                     key={c.id}
+                    data-testid={`arena-skill-card-${c.id}`}
                     className={`t2a-card t2a-card-${c.kind.toLowerCase().replace('_', '-')} ${passive ? 't2a-card-passive' : ''}`}
                     disabled={passive ? false : disabled}
                     aria-disabled={passive}
@@ -1287,7 +1409,7 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
                   >
                     <span className="t2a-card-top">
                       <span className="t2a-card-emoji">{c.emoji}</span>
-                      <span className="t2a-card-kind">{kindLabel(c.kind)}</span>
+                      <span className="t2a-card-kind">{c.custom ? 'DM' : kindLabel(c.kind)}</span>
                     </span>
                     <b>{lang === 'az' ? c.nameAz : c.nameEn}</b>
                     <small>{lang === 'az' ? c.descAz : c.descEn}</small>
@@ -1350,6 +1472,42 @@ function ArenaBattle({ heroDef, bossDef, arena, settings, onRematch }: ArenaBatt
           )}
         </div>
       </div>
+      )}
+
+      {hudHidden && (
+        <button
+          type="button"
+          onClick={() => setHudHidden(false)}
+          style={{
+            position: 'fixed',
+            top: 14,
+            right: 14,
+            zIndex: 55,
+            padding: '8px 13px',
+            borderRadius: 10,
+            border: '1px solid rgba(224, 180, 87, 0.5)',
+            background: 'rgba(18, 13, 22, 0.92)',
+            color: '#f5d68a',
+            fontWeight: 600,
+            fontSize: 12.5,
+            cursor: 'pointer',
+          }}
+        >
+          {tr('HUD Göstər (H)', 'Show HUD (H)')}
+        </button>
+      )}
+
+      {skillBuilderOpen && (
+        <DmSkillBuilderModal
+          lang={lang}
+          heroId={combat.hero.id}
+          heroAtk={combat.hero.atk}
+          existingSkills={savedCustomSkills}
+          onSave={handleSaveCustomSkill}
+          onDelete={handleDeleteCustomSkill}
+          onClose={() => setSkillBuilderOpen(false)}
+        />
+      )}
     </div>
   );
 }

@@ -29,6 +29,7 @@ import {
   HISTORY_LIMIT,
   serializeBlueprint,
   type BossLairBoss,
+  type DmArchetypeId,
   type DmItemKind,
   type RotationStepDeg,
   type SnapStep,
@@ -41,6 +42,8 @@ export interface DmWorldBuilderHudProps {
   /** Stamp a village at the camera focus (the view owns the height function & camera). */
   onStampVillage: (preset: VillagePresetId) => void;
   onStampBossLair: (boss: BossLairBoss) => void;
+  /** Regenerate terrain and auto-stamp a starter settlement when seed or biome changes. */
+  onGenerateSeedWorld?: (seed: string, archetype: DmArchetypeId) => void;
   /** View id passed to `useLandingStore.setActiveView` by the back button. */
   exitView?: AppWorkspaceView;
 }
@@ -220,10 +223,10 @@ const PRESETS: VillagePresetId[] = ['hamlet', 'village', 'town'];
 const CSS = `
 .dmh-root{position:fixed;top:14px;left:14px;z-index:40;width:324px;max-width:calc(100vw - 28px);max-height:calc(100vh - 28px);display:flex;flex-direction:column;
   font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:13px;color:#eadfc8;
-  background:linear-gradient(160deg,rgba(24,17,32,.88),rgba(12,10,18,.9));border:1px solid rgba(224,180,87,.28);border-radius:14px;
-  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 14px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);}
+  background:linear-gradient(160deg,rgba(24,17,32,.95),rgba(12,10,18,.96));border:1px solid rgba(224,180,87,.28);border-radius:14px;
+  box-shadow:0 14px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);}
 .dmh-fab{position:fixed;top:14px;left:14px;z-index:40;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer;color:#e0b457;
-  background:rgba(20,14,28,.88);border:1px solid rgba(224,180,87,.35);backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.5);}
+  background:rgba(20,14,28,.94);border:1px solid rgba(224,180,87,.35);box-shadow:0 8px 24px rgba(0,0,0,.5);}
 .dmh-fab:hover{background:rgba(40,28,52,.95)}
 .dmh-head{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 12px;border-bottom:1px solid rgba(224,180,87,.14)}
 .dmh-title{flex:1;font-family:Georgia,'Times New Roman',serif;font-size:15px;font-weight:700;letter-spacing:.02em;color:#f0cf86;display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -260,7 +263,7 @@ textarea.dmh-input{resize:vertical;min-height:70px;font-family:ui-monospace,Menl
 .dmh-chip{font-size:11px;color:#a99d86;display:flex;align-items:center;gap:6px}
 .dmh-note{font-size:11px;color:#8d8169;line-height:1.4}
 .dmh-card{border:1px solid rgba(125,255,212,.28);background:rgba(125,255,212,.05);border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
-.dmh-pill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;backdrop-filter:blur(10px);pointer-events:none;border:1px solid;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+.dmh-pill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;pointer-events:none;border:1px solid;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
 .dmh-pill.valid{background:rgba(20,60,40,.8);border-color:rgba(68,255,136,.55);color:#aaffca}
 .dmh-pill.bad{background:rgba(70,18,24,.82);border-color:rgba(255,68,85,.6);color:#ffb7bf}
 .dmh-pill.info{background:rgba(20,14,28,.85);border-color:rgba(224,180,87,.4);color:#f0cf86}
@@ -371,7 +374,12 @@ function Inspector({ id, t, lang }: { id: string; t: Dict; lang: 'az' | 'en' }):
 
 /* ───────────────────────────── HUD ───────────────────────────── */
 
-export function DmWorldBuilderHud({ onStampVillage, onStampBossLair, exitView = 'landing' }: DmWorldBuilderHudProps): ReactElement {
+export function DmWorldBuilderHud({
+  onStampVillage,
+  onStampBossLair,
+  onGenerateSeedWorld,
+  exitView = 'landing',
+}: DmWorldBuilderHudProps): ReactElement {
   const language = useLandingStore((s) => s.language);
   const setLanguage = useLandingStore((s) => s.setLanguage);
   const setActiveView = useLandingStore((s) => s.setActiveView);
@@ -389,6 +397,9 @@ export function DmWorldBuilderHud({ onStampVillage, onStampBossLair, exitView = 
   const setEncounterDraft = useDmBuilderStore((s) => s.setEncounterDraft);
 
   const bp = builder.blueprint;
+  const currentArchetype: DmArchetypeId = (DM_ARCHETYPES as readonly string[]).includes(bp.archetype)
+    ? (bp.archetype as DmArchetypeId)
+    : 'emerald-valley';
   const [collapsed, setCollapsed] = useState(false);
   const [tab, setTab] = useState<TabId>('world');
   const [seedDraft, setSeedDraft] = useState<string | null>(null);
@@ -406,15 +417,22 @@ export function DmWorldBuilderHud({ onStampVillage, onStampBossLair, exitView = 
 
   /* world */
   const seedValue = seedDraft ?? bp.seed;
+  const regenerate = (nextSeed: string, nextArch: DmArchetypeId): void => {
+    if (onGenerateSeedWorld) {
+      onGenerateSeedWorld(nextSeed, nextArch);
+    } else {
+      dispatch({ type: 'SET_WORLD', seed: nextSeed, archetype: nextArch });
+    }
+  };
   const applySeed = (): void => {
     const next = seedValue.trim();
     setSeedDraft(null);
-    if (next) dispatch({ type: 'SET_WORLD', seed: next, archetype: bp.archetype });
+    if (next) regenerate(next, currentArchetype);
   };
   const randomize = (): void => {
     const next = generateRandomWorldSeed();
     setSeedDraft(null);
-    dispatch({ type: 'SET_WORLD', seed: next, archetype: bp.archetype });
+    regenerate(next, currentArchetype);
   };
 
   /* tools */
@@ -569,7 +587,7 @@ export function DmWorldBuilderHud({ onStampVillage, onStampBossLair, exitView = 
                       key={a}
                       type="button"
                       className={`dmh-btn${bp.archetype === a ? ' active' : ''}`}
-                      onClick={() => dispatch({ type: 'SET_WORLD', seed: bp.seed, archetype: a })}
+                      onClick={() => regenerate(bp.seed, a)}
                     >
                       {t.archetypes[a]}
                     </button>

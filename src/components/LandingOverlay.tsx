@@ -3,12 +3,10 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
-  Box,
   Camera,
   Check,
   ChevronLeft,
   ChevronRight,
-  Compass,
   Copy,
   DoorOpen,
   Eye,
@@ -18,9 +16,7 @@ import {
   Globe,
   Home,
   Info,
-  Layers,
   Moon,
-  Move,
   Play,
   Plus,
   RotateCcw,
@@ -102,7 +98,6 @@ function ModeIcon({ id, size = 16 }: { id: GameModeId; size?: number }) {
 export function StickyNavbar() {
   const language = useLandingStore((s) => s.language);
   const setLanguage = useLandingStore((s) => s.setLanguage);
-  const setActiveView = useLandingStore((s) => s.setActiveView);
   const lobbyStage = useLandingStore((s) => s.lobbyStage);
   const setLobbyStage = useLandingStore((s) => s.setLobbyStage);
   const tavernTimeOfDay = useLandingStore((s) => s.tavernTimeOfDay);
@@ -115,7 +110,6 @@ export function StickyNavbar() {
   const hasSeenTour = useLandingStore((s) => s.hasSeenTour);
   const tourStep = useLandingStore((s) => s.tourStep);
   const startModeTour = useLandingStore((s) => s.startModeTour);
-  const setShowRoadmapModal = useLandingStore((s) => s.setShowRoadmapModal);
   const setWalkMode = useLandingStore((s) => s.setWalkMode);
   const setFrontDoorsOpen = useTavernLayoutStore((s) => s.setFrontDoorsOpen);
   const setEditMode = useTavernLayoutStore((s) => s.setEditMode);
@@ -161,35 +155,12 @@ export function StickyNavbar() {
           <div className="brand-emblem">
             <Flame size={18} />
           </div>
-          <div>
-            <div className="brand-title-row">
-              <span className="brand-title">{t.brandTitle}</span>
-              <span className="brand-divider">·</span>
-              <span className="brand-subtitle">{t.brandSubtitle}</span>
-            </div>
+          <div className="brand-title-row">
+            <span className="brand-title">{t.brandTitle}</span>
           </div>
         </div>
 
         <div className="topbar-controls">
-          <button
-            type="button"
-            className="nav-pill-btn nav-pill-showcase"
-            onClick={() => setActiveView('meshy-showcase')}
-          >
-            <Box size={14} />
-            <span>{isAz ? '3D Vitrin' : '3D Showcase'}</span>
-          </button>
-
-          <button
-            type="button"
-            className="nav-pill-btn nav-pill-roadmap"
-            onClick={() => setShowRoadmapModal(true)}
-            data-testid="open-roadmap-btn"
-          >
-            <Compass size={14} />
-            <span>{isAz ? 'Yol Xəritəsi' : 'Roadmap'}</span>
-          </button>
-
           <button
             type="button"
             className="nav-pill-btn"
@@ -293,7 +264,7 @@ export function HeroTavernSection() {
   const setTablePlayStyle = useLandingStore((s) => s.setTablePlayStyle);
   const setCustomDieSides = useLandingStore((s) => s.setCustomDieSides);
   const setActiveView = useLandingStore((s) => s.setActiveView);
-  const lobbyCutaway = useLandingStore((s) => s.lobbyCutaway);
+  const setShowRoadmapModal = useLandingStore((s) => s.setShowRoadmapModal);
   const toggleLobbyCutaway = useLandingStore((s) => s.toggleLobbyCutaway);
   const walkMode = useLandingStore((s) => s.walkMode);
   const setWalkMode = useLandingStore((s) => s.setWalkMode);
@@ -373,10 +344,40 @@ export function HeroTavernSection() {
         target instanceof HTMLTextAreaElement ||
         target instanceof HTMLSelectElement;
 
-      if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'h' || e.key === 'H')) {
-        e.preventDefault();
-        setHideLobbyHud(!hideLobbyHud);
-        return;
+      if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.shiftKey && e.code === 'KeyE') {
+          e.preventDefault();
+          const next = !editMode;
+          if (next) {
+            setWalkMode(false);
+            selectMode(null);
+            setShowTableDetails(false);
+            setShowPlayPicker(false);
+          }
+          setEditMode(next);
+          return;
+        }
+        if (e.shiftKey && e.code === 'KeyV') {
+          e.preventDefault();
+          setActiveView('meshy-showcase');
+          return;
+        }
+        if (e.shiftKey && e.code === 'KeyR') {
+          e.preventDefault();
+          setShowRoadmapModal(true);
+          return;
+        }
+        if (e.shiftKey && e.code === 'KeyC') {
+          e.preventDefault();
+          if (walkMode) setWalkMode(false);
+          toggleLobbyCutaway();
+          return;
+        }
+        if (!e.shiftKey && (e.key === 'h' || e.key === 'H')) {
+          e.preventDefault();
+          setHideLobbyHud(!hideLobbyHud);
+          return;
+        }
       }
 
       if (e.key !== 'Escape') return;
@@ -419,6 +420,9 @@ export function HeroTavernSection() {
     setActiveInfoMode,
     tourStep,
     finishModeTour,
+    setActiveView,
+    setShowRoadmapModal,
+    toggleLobbyCutaway,
   ]);
 
   const triggerDoorTransition = (targetStage: 'interior' | 'exterior') => {
@@ -528,49 +532,17 @@ export function HeroTavernSection() {
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  className={`lobby-edit-toggle-btn ${lobbyCutaway && !walkMode ? 'is-active' : ''}`}
-                  onClick={() => {
-                    if (walkMode) setWalkMode(false);
-                    toggleLobbyCutaway();
-                  }}
-                  data-testid="lobby-cutaway-toggle"
-                  title={
-                    isAz
-                      ? '2-ci mərtəbəni gizlət / göstər (yuxarıdan 3 masaya baxış)'
-                      : 'Hide / show 2nd floor cutaway for top-down table overview'
-                  }
-                >
-                  <Layers size={13} />
-                  <span>
-                    {lobbyCutaway
-                      ? isAz
-                        ? '2F Gizli'
-                        : '2F Cutaway'
-                      : isAz
-                        ? 'Tam Bina'
-                        : 'Full Roof'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`lobby-edit-toggle-btn ${editMode ? 'is-active' : ''}`}
-                  onClick={toggleEditLayout}
-                  title={isAz ? 'Əşyaların yerini mausla tutub dəyiş' : 'Drag & arrange furniture'}
-                >
-                  {editMode ? <Check size={13} /> : <Move size={13} />}
-                  <span>
-                    {editMode
-                      ? isAz
-                        ? 'Düzəlişi Bitir'
-                        : 'Done Editing'
-                      : isAz
-                        ? 'Əşyaları Düzənlə'
-                        : 'Edit Furniture'}
-                  </span>
-                </button>
+                {editMode && (
+                  <button
+                    type="button"
+                    className="lobby-edit-toggle-btn is-active"
+                    onClick={toggleEditLayout}
+                    title={isAz ? 'Düzəlişi bitir (Shift+E)' : 'Finish furniture editing (Shift+E)'}
+                  >
+                    <Check size={13} />
+                    <span>{isAz ? 'Düzəlişi Bitir' : 'Done Editing'}</span>
+                  </button>
+                )}
               </>
             )}
 

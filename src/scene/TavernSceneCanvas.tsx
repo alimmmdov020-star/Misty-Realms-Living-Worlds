@@ -11,6 +11,7 @@ import { EditableTavernPropsLayer } from './EditableTavernPropsLayer';
 import { CameraRig } from './CameraRig';
 import { LobbyWalkExplorer } from './LobbyWalkExplorer';
 import { detectSoftwareWebGL } from './glPerf';
+import { SoftwareGlFramePacer } from './SoftwareGlFramePacer';
 
 function WarmPbrEnvironment({
   isExterior,
@@ -349,33 +350,33 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
   return (
     <div className={`canvas-stage ${hideLobbyHud ? 'is-clean-view' : ''}`}>
       <Canvas
+        frameloop={isSoftwareGl ? 'demand' : 'always'}
         shadows={!isSoftwareGl}
-        dpr={isSoftwareGl ? 1 : [1, 1.75]}
+        dpr={isSoftwareGl ? 0.7 : [1, 1.75]}
         gl={{
           antialias: !isSoftwareGl,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: isExterior ? 1.14 : 1.1,
+          toneMappingExposure: isExterior ? 1.15 : 1.12,
         }}
         onCreated={({ gl }) => {
           gl.localClippingEnabled = true;
         }}
-        camera={{ position: [0.15, 2.96, 8.95], fov: 58, near: 0.1, far: 95 }}
+        camera={{ position: [-0.15, 4.35, 8.65], fov: 58, near: 0.1, far: 95 }}
         onPointerMissed={() => {
           if (editMode) {
             selectItem(null);
           }
         }}
       >
+        <SoftwareGlFramePacer enabled={isSoftwareGl} idleGapMs={240} />
         <TavernDynamicLighting
           isExterior={isExterior}
           timeOfDay={tavernTimeOfDay}
           isSoftwareGl={isSoftwareGl}
         />
 
-        {!isSoftwareGl && (
-          <WarmPbrEnvironment isExterior={isExterior} timeOfDay={tavernTimeOfDay} />
-        )}
+        <WarmPbrEnvironment isExterior={isExterior} timeOfDay={tavernTimeOfDay} />
 
         {isExterior ? (
           <>

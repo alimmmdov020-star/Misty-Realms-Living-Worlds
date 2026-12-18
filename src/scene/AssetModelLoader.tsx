@@ -157,6 +157,7 @@ export function AssetModelLoader({
   const headBoneRef = useRef<THREE.Object3D | null>(null);
   const seatBonesRef = useRef<{
     hips?: THREE.Object3D;
+    hipsBaseY?: number;
     lUpLeg?: THREE.Object3D;
     rUpLeg?: THREE.Object3D;
     lLeg?: THREE.Object3D;
@@ -294,8 +295,10 @@ export function AssetModelLoader({
         if (!headBoneRef.current && /head$/i.test(n) && !/end/i.test(n)) {
           headBoneRef.current = obj;
         }
-        if (/hips$/i.test(n)) sb.hips = obj;
-        else if (/leftupleg$/i.test(n)) sb.lUpLeg = obj;
+        if (/hips$/i.test(n)) {
+          sb.hips = obj;
+          sb.hipsBaseY = obj.position.y;
+        } else if (/leftupleg$/i.test(n)) sb.lUpLeg = obj;
         else if (/rightupleg$/i.test(n)) sb.rUpLeg = obj;
         else if (/leftleg$/i.test(n)) sb.lLeg = obj;
         else if (/rightleg$/i.test(n)) sb.rLeg = obj;
@@ -369,11 +372,13 @@ export function AssetModelLoader({
     }
     if (seatedPoseRef.current && !hasNativeSitRef.current) {
       const sb = seatBonesRef.current;
-      if (sb.lUpLeg) sb.lUpLeg.rotation.x = -1.35;
-      if (sb.rUpLeg) sb.rUpLeg.rotation.x = -1.35;
-      if (sb.lLeg) sb.lLeg.rotation.x = 1.42;
-      if (sb.rLeg) sb.rLeg.rotation.x = 1.42;
-      if (sb.hips) sb.hips.position.y *= 0.68;
+      if (sb.lUpLeg) sb.lUpLeg.rotation.x = -1.24;
+      if (sb.rUpLeg) sb.rUpLeg.rotation.x = -1.24;
+      if (sb.lLeg) sb.lLeg.rotation.x = 1.28;
+      if (sb.rLeg) sb.rLeg.rotation.x = 1.28;
+      if (sb.hips && sb.hipsBaseY !== undefined) {
+        sb.hips.position.y = sb.hipsBaseY * 0.78;
+      }
       invalidate();
     }
     const pulse = talkingPulseRef.current;

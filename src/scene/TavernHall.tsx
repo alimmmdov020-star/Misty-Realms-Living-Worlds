@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
@@ -87,6 +87,37 @@ export function TavernInteriorNpcs({ barkeepOnly = false }: { barkeepOnly?: bool
  * - Renders `TimberLobbyBuilding` plus dynamic Day/Night warm lantern lighting,
  *   subtle floating dust motes, and animated rigged Meshy tavern characters.
  */
+function createSoftContactShadowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 62);
+  grad.addColorStop(0, 'rgba(12, 7, 3, 0.62)');
+  grad.addColorStop(0.55, 'rgba(12, 7, 3, 0.28)');
+  grad.addColorStop(1, 'rgba(12, 7, 3, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const CONTACT_SHADOW_ZONES: Array<{
+  id: string;
+  position: [number, number, number];
+  scale: [number, number, number];
+  opacity: number;
+}> = [
+  { id: 'table-1', position: [-3.9, 0.016, 3.2], scale: [3.2, 2.2, 1], opacity: 0.72 },
+  { id: 'table-2', position: [-0.15, 0.016, 2.45], scale: [3.4, 2.3, 1], opacity: 0.76 },
+  { id: 'dm-throne', position: [-0.15, 0.016, 1.35], scale: [1.35, 1.35, 1], opacity: 0.68 },
+  { id: 'table-3', position: [2.95, 0.016, 3.2], scale: [3.2, 2.2, 1], opacity: 0.72 },
+  { id: 'bar-counter', position: [0.0, 0.016, -3.38], scale: [4.6, 2.4, 1], opacity: 0.74 },
+];
+
 export function TavernHall() {
   const timeOfDay = useLandingStore((s) => s.tavernTimeOfDay);
   const lobbyCutaway = useLandingStore((s) => s.lobbyCutaway);
@@ -96,11 +127,20 @@ export function TavernHall() {
   const barLightRef = useRef<THREE.PointLight>(null);
   const sideLightRef = useRef<THREE.PointLight>(null);
   const entryLightRef = useRef<THREE.PointLight>(null);
+  const hearthLightRef = useRef<THREE.PointLight>(null);
   const tmpColor = useRef(new THREE.Color()).current;
 
-  useFrame((_, delta) => {
+  const shadowTex = useMemo(() => createSoftContactShadowTexture(), []);
+  useEffect(() => {
+    return () => {
+      shadowTex?.dispose();
+    };
+  }, [shadowTex]);
+
+  useFrame(({ clock }, delta) => {
     const d = Math.min(delta, 0.1);
     const alpha = 1 - Math.exp(-3.8 * d);
+    const t = clock.getElapsedTime();
     if (barLightRef.current) {
       barLightRef.current.intensity = THREE.MathUtils.damp(
         barLightRef.current.intensity,
@@ -128,13 +168,51 @@ export function TavernHall() {
       );
       entryLightRef.current.color.lerp(tmpColor.set(isNight ? '#ffae54' : '#ffdfad'), alpha);
     }
+    if (hearthLightRef.current) {
+      const flicker = Math.sin(t * 7.2) * 0.45 + Math.sin(t * 13.1) * 0.25;
+      const targetHearth = (isNight ? 12.2 : 6.4) + flicker;
+      hearthLightRef.current.intensity = THREE.MathUtils.damp(
+        hearthLightRef.current.intensity,
+        targetHearth,
+        6.0,
+        d
+      );
+    }
   });
 
   return (
     <group name="GrandLobbyTavernInterior">
       <TimberLobbyBuilding cutawayEnabled={lobbyCutaway && !walkMode} />
 
+      {/* Grounding Soft Contact Shadows under Tables, DM Throne, and Bar Counter */}
+      {shadowTex &&
+        CONTACT_SHADOW_ZONES.map((zone) => (
+          <mesh
+            key={zone.id}
+            position={zone.position}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={zone.scale}
+            renderOrder={1}
+          >
+            <planeGeometry args={[1, 1]} />
+            <meshBasicMaterial
+              map={shadowTex}
+              transparent
+              opacity={zone.opacity}
+              depthWrite={false}
+            />
+          </mesh>
+        ))}
+
       {/* Dynamic Warm Interior Fill Lights — balanced in sunlit day, rich lantern glow at night */}
+      <pointLight
+        ref={hearthLightRef}
+        position={[-6.15, 1.15, 2.05]}
+        color="#ff7d2c"
+        intensity={initialNight ? 12.2 : 6.4}
+        distance={13}
+        decay={1.8}
+      />
       <pointLight
         ref={barLightRef}
         position={[0.0, 2.5, -3.6]}

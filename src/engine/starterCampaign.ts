@@ -749,6 +749,12 @@ export const DEFAULT_CHARACTERS: TabletopCharacter[] = [
 
 export const DEFAULT_TABLE_MAPS: TableMapPreset[] = [
   { id: 'map-none', name: { en: 'Bare Oak Table (No Map)', az: 'Boş Palıd Masa (Xəritəsiz)' }, kind: 'none' },
+  {
+    id: 'map-misty-world-2d',
+    name: { en: 'Misty Realms Kingdom Map', az: 'Dumanlı Diyarlar Xəritəsi' },
+    kind: 'custom-image',
+    imageUrl: './maps/misty_realms_world_2d.jpg',
+  },
   { id: 'map-parchment', name: { en: 'Whispering Crossroads Parchment', az: 'Yolayrıcı Perqament Xəritəsi' }, kind: 'parchment' },
   { id: 'map-tactical', name: { en: 'Stone Bridge Tactical Grid', az: 'Daş Körpü Taktiki Xəritəsi' }, kind: 'tactical' },
   {

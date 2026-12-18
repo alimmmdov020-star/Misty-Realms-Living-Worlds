@@ -296,7 +296,7 @@ a {
   border-radius: 14px;
   background: linear-gradient(135deg, rgba(16, 11, 8, 0.56), rgba(16, 11, 8, 0.24));
   border: 1px solid rgba(246, 196, 110, 0.22);
-  backdrop-filter: blur(8px);
+
   max-width: 380px;
 }
 
@@ -428,7 +428,7 @@ a {
   border-radius: 16px;
   background: rgba(16, 11, 9, 0.94);
   border: 1px solid rgba(246, 196, 110, 0.48);
-  backdrop-filter: blur(18px);
+
   box-shadow: 0 20px 52px rgba(0, 0, 0, 0.75);
 }
 
@@ -478,7 +478,7 @@ a {
   border-radius: 999px;
   background: rgba(16, 11, 9, 0.72);
   border: 1px solid rgba(235, 179, 94, 0.28);
-  backdrop-filter: blur(12px);
+
 }
 
 .lobby-chip {
@@ -516,7 +516,7 @@ a {
   border-radius: 999px;
   border: 1px solid rgba(235, 179, 94, 0.3);
   background: rgba(16, 11, 9, 0.74);
-  backdrop-filter: blur(12px);
+
   color: var(--gold-soft);
   cursor: pointer;
   transition: all 0.18s ease;
@@ -549,7 +549,7 @@ a {
   border-radius: 999px;
   background: rgba(15, 10, 8, 0.78);
   border: 1px solid rgba(235, 179, 94, 0.32);
-  backdrop-filter: blur(14px);
+
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.58);
 }
 
@@ -628,7 +628,7 @@ a {
   border-radius: 18px;
   background: rgba(16, 11, 9, 0.86);
   border: 1px solid rgba(246, 196, 110, 0.44);
-  backdrop-filter: blur(16px);
+
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
 }
 
@@ -753,7 +753,7 @@ a {
   border-radius: 18px;
   background: rgba(17, 12, 10, 0.91);
   border: 1px solid rgba(246, 196, 110, 0.48);
-  backdrop-filter: blur(18px);
+
   box-shadow: 0 20px 56px rgba(0, 0, 0, 0.72);
   display: flex;
   flex-direction: column;
@@ -962,7 +962,7 @@ a {
   border-radius: 15px;
   background: var(--panel-bg);
   border: 1px solid var(--border-gold);
-  backdrop-filter: blur(14px);
+
 }
 
 .eyebrow {
@@ -1002,7 +1002,7 @@ a {
   border-radius: 14px;
   background: var(--panel-bg);
   border: 1px solid rgba(235, 179, 94, 0.22);
-  backdrop-filter: blur(14px);
+
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
   transition: border-color 0.25s ease, background 0.25s ease;
 }
@@ -1239,7 +1239,7 @@ a {
   border-radius: 11px;
   background: var(--panel-bg);
   border: 1px solid var(--border-gold);
-  backdrop-filter: blur(12px);
+
   font-size: 12.5px;
   font-weight: 600;
   color: var(--gold-soft);
@@ -1261,7 +1261,7 @@ a {
   border-radius: 999px;
   background: var(--panel-bg);
   border: 1px solid var(--border-gold);
-  backdrop-filter: blur(10px);
+
   font-size: 12px;
 }
 
@@ -1283,7 +1283,7 @@ a {
   border-radius: 999px;
   border: 1px solid rgba(235, 179, 94, 0.28);
   background: var(--panel-bg);
-  backdrop-filter: blur(10px);
+
   font-size: 11.5px;
   font-weight: 700;
   color: var(--text-muted);
@@ -1586,7 +1586,7 @@ a {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
-  backdrop-filter: blur(8px);
+
 }
 
 .ecard-status-banner.is-bound {
@@ -2326,7 +2326,7 @@ a {
   border-radius: 11px;
   background: rgba(13, 9, 8, 0.85);
   border: 1px solid var(--border-gold);
-  backdrop-filter: blur(8px);
+
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2742,7 +2742,7 @@ a {
   inset: 0;
   z-index: 90;
   background: rgba(6, 4, 3, 0.76);
-  backdrop-filter: blur(8px);
+
   display: grid;
   place-items: center;
   padding: 20px;
@@ -3286,7 +3286,7 @@ a {
   inset: 0;
   z-index: 110;
   background: rgba(5, 3, 2, 0.86);
-  backdrop-filter: blur(10px);
+
   display: grid;
   place-items: center;
   padding: 24px;
@@ -3451,7 +3451,7 @@ a {
   border-radius: 10px;
   border: 1px solid var(--border-gold);
   background: rgba(18, 12, 10, 0.85);
-  backdrop-filter: blur(12px);
+
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -3490,7 +3490,7 @@ a {
   border-radius: 999px;
   background: rgba(18, 12, 10, 0.86);
   border: 1px solid var(--border-gold);
-  backdrop-filter: blur(12px);
+
   font-size: 12px;
 }
 
@@ -3533,7 +3533,7 @@ a {
   padding: 12px 14px;
   border-radius: 14px;
   background: rgba(20, 14, 11, 0.94);
-  backdrop-filter: blur(14px);
+
   border: 1.5px solid #fbbf24;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72), 0 0 28px rgba(245, 158, 11, 0.25);
   animation: toastSlide 0.3s ease-out;
@@ -3619,7 +3619,7 @@ a {
   border-radius: 999px;
   border: 1px solid var(--border-gold);
   background: rgba(18, 12, 10, 0.84);
-  backdrop-filter: blur(10px);
+
   font-size: 12px;
   font-weight: 700;
   color: var(--text-muted);
@@ -3641,7 +3641,7 @@ a {
   border-radius: 9px;
   border: 1px solid rgba(245, 158, 11, 0.35);
   background: rgba(16, 11, 9, 0.84);
-  backdrop-filter: blur(6px);
+
   color: #fff5e5;
   white-space: nowrap;
   cursor: pointer;
@@ -3707,7 +3707,7 @@ a {
   z-index: 25;
   border-radius: 16px;
   background: rgba(18, 13, 11, 0.9);
-  backdrop-filter: blur(16px);
+
   border: 1px solid var(--border-gold);
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
   display: flex;
@@ -4305,7 +4305,7 @@ a {
   border-radius: 999px;
   border: 1px solid rgba(245, 158, 11, 0.38);
   background: rgba(18, 12, 10, 0.86);
-  backdrop-filter: blur(12px);
+
   font-size: 12px;
   cursor: pointer;
   transition: border-color 0.18s ease;
@@ -4356,7 +4356,7 @@ a {
   padding: 6px 10px;
   border-radius: 999px;
   background: rgba(16, 11, 9, 0.86);
-  backdrop-filter: blur(18px);
+
   border: 1px solid rgba(245, 158, 11, 0.36);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.68);
   max-width: calc(100vw - 388px);
@@ -4435,7 +4435,7 @@ a {
   z-index: 28;
   border-radius: 16px;
   background: rgba(17, 12, 10, 0.86);
-  backdrop-filter: blur(18px);
+
   border: 1px solid rgba(245, 158, 11, 0.4);
   box-shadow: 0 20px 52px rgba(0, 0, 0, 0.72);
   display: flex;
@@ -5406,7 +5406,7 @@ a {
   inset: 0;
   z-index: 95;
   background: rgba(5, 4, 3, 0.92);
-  backdrop-filter: blur(14px);
+
   display: grid;
   place-items: center;
   padding: 20px;
@@ -6315,7 +6315,7 @@ a {
 .tavern-add-catalog-popover {
   width: min(760px, 94vw);
   max-height: min(440px, 60vh);
-  backdrop-filter: none;
+
   background: rgba(15, 10, 8, 0.96);
 }
 
@@ -6452,7 +6452,7 @@ a {
 /* Per-Table Settings Drawer */
 .table-settings-drawer {
   width: min(440px, calc(100vw - 32px));
-  backdrop-filter: none;
+
   background: rgba(16, 11, 9, 0.95);
 }
 

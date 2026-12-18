@@ -6,9 +6,9 @@ import { PLAYER_ROSTER_CHARACTERS } from '../engine/characterRoster';
 
 const WALK_BOUNDS = {
   minX: -7.1,
-  maxX: 6.3,
-  minZ: -6.2,
-  maxZ: 6.1,
+  maxX: 6.8,
+  minZ: -9.5,
+  maxZ: 9.2,
 };
 
 /**
@@ -19,7 +19,7 @@ export function LobbyWalkExplorer() {
   const { camera, gl } = useThree();
   const charGroupRef = useRef<THREE.Group>(null);
 
-  const posRef = useRef(new THREE.Vector3(-0.25, 0, 4.65));
+  const posRef = useRef(new THREE.Vector3(0, 0, 5.95));
   const yawRef = useRef(0); // 0 = facing North (-Z toward bar & tables)
   const pitchRef = useRef(0.24);
   const camDistRef = useRef(2.85);
@@ -174,7 +174,7 @@ export function LobbyWalkExplorer() {
       const vert = Math.sin(pitchRef.current) * dist;
       const cx = THREE.MathUtils.clamp(posRef.current.x + Math.sin(yawRef.current) * horiz, -7.45, 7.45);
       const cy = THREE.MathUtils.clamp(1.42 + vert, 0.75, 5.8);
-      const cz = THREE.MathUtils.clamp(posRef.current.z + Math.cos(yawRef.current) * horiz, -6.55, 6.65);
+      const cz = THREE.MathUtils.clamp(posRef.current.z + Math.cos(yawRef.current) * horiz, -9.6, 9.5);
       tmpCamTarget.set(cx, cy, cz);
       tmpLookTarget.set(posRef.current.x, 1.32, posRef.current.z);
     }

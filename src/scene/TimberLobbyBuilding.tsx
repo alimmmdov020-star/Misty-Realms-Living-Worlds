@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ThreeEvent, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createDracoGltfLoader } from './dracoGltfLoader';
+import { detectSoftwareWebGL } from './glPerf';
 import {
   TAVERN_DOOR_HINGE_SIGN,
   TavernDoorId,
@@ -114,6 +115,7 @@ export function TimberLobbyBuilding({
 }) {
   const [sceneClone, setSceneClone] = useState<THREE.Group | null>(null);
   const [isFallbackScene, setIsFallbackScene] = useState(false);
+  const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
   const doorNodesRef = useRef<Partial<Record<TavernDoorId, THREE.Object3D>>>({});
   const baseYawRef = useRef<Partial<Record<TavernDoorId, number>>>({});
 
@@ -156,7 +158,7 @@ export function TimberLobbyBuilding({
             baseYaws[id] = child.rotation.y;
           }
           if (child instanceof THREE.Mesh) {
-            child.castShadow = true;
+            child.castShadow = !isSoftwareGl;
             child.receiveShadow = true;
             // Clone materials so local clipping planes only affect this building instance
             if (Array.isArray(child.material)) {
@@ -263,14 +265,24 @@ export function TimberLobbyBuilding({
         />
       )}
 
-      {/* Warm Cozy Interior Guest Room Lights behind Door_Room_01..05 (only needed with openable master doors) */}
-      {!isFallbackScene && (lobbyStage === 'interior' || worldMode) && (
+      {/* Warm Cozy Interior Guest Room Lights behind Door_Room_01..05 (active only when door opens on GPU) */}
+      {!isFallbackScene && !isSoftwareGl && (lobbyStage === 'interior' || worldMode) && (
         <>
-          <pointLight position={[-5.2, 2.1, -7.6]} color="#ffc478" intensity={4.5} distance={7.5} decay={1.8} />
-          <pointLight position={[5.2, 2.1, -7.6]} color="#ffc478" intensity={4.5} distance={7.5} decay={1.8} />
-          <pointLight position={[-5.0, 5.3, -7.6]} color="#ffc478" intensity={4.0} distance={7.0} decay={1.8} />
-          <pointLight position={[0.0, 5.3, -7.6]} color="#ffc478" intensity={4.0} distance={7.0} decay={1.8} />
-          <pointLight position={[5.0, 5.3, -7.6]} color="#ffc478" intensity={4.0} distance={7.0} decay={1.8} />
+          {openDoors.Door_Room_01 && (
+            <pointLight position={[-5.2, 2.1, -7.6]} color="#ffc478" intensity={4.5} distance={7.5} decay={1.8} />
+          )}
+          {openDoors.Door_Room_02 && (
+            <pointLight position={[5.2, 2.1, -7.6]} color="#ffc478" intensity={4.5} distance={7.5} decay={1.8} />
+          )}
+          {openDoors.Door_Room_03 && (
+            <pointLight position={[-5.0, 5.3, -7.6]} color="#ffc478" intensity={4.0} distance={7.0} decay={1.8} />
+          )}
+          {openDoors.Door_Room_04 && (
+            <pointLight position={[0.0, 5.3, -7.6]} color="#ffc478" intensity={4.0} distance={7.0} decay={1.8} />
+          )}
+          {openDoors.Door_Room_05 && (
+            <pointLight position={[5.0, 5.3, -7.6]} color="#ffc478" intensity={4.0} distance={7.0} decay={1.8} />
+          )}
         </>
       )}
     </group>

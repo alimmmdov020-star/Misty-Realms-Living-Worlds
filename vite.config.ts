@@ -199,10 +199,40 @@ function conceptVaultDevPlugin(): Plugin {
   };
 }
 
+/**
+ * Build-only plugin that prunes dev/reference uploads and unbundled kit archives from `dist/`
+ * so the static OpenGame Jam export stays clean and compact without touching `public/`.
+ */
+function openGameExportPrunePlugin(): Plugin {
+  let outDir = 'dist';
+  let rootDir = process.cwd();
+  return {
+    name: 'misty-opengame-export-prune',
+    apply: 'build',
+    configResolved(config) {
+      rootDir = config.root;
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const distRoot = path.resolve(rootDir, outDir);
+      const pruneTargets = [
+        path.join(distRoot, 'assets', 'aistudio'),
+        path.join(distRoot, 'models', 'kits'),
+        path.join(distRoot, 'karakterler.html'),
+      ];
+      for (const target of pruneTargets) {
+        if (fs.existsSync(target)) {
+          fs.rmSync(target, { recursive: true, force: true });
+        }
+      }
+    },
+  };
+}
+
 // Relative base './' ensures OpenGame static build requirement (no leading '/' paths)
 export default defineConfig({
   base: './',
-  plugins: [react(), conceptVaultDevPlugin()],
+  plugins: [react(), conceptVaultDevPlugin(), openGameExportPrunePlugin()],
   build: {
     target: 'es2022',
     assetsDir: 'assets',

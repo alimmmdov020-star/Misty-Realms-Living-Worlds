@@ -25,6 +25,7 @@ const MeshyShowcaseView = lazy(() =>
 );
 
 function ViewLoadingFallback() {
+  const language = useLandingStore((s) => s.language);
   return (
     <div
       style={{
@@ -38,7 +39,7 @@ function ViewLoadingFallback() {
         letterSpacing: '0.04em',
       }}
     >
-      Misty Realms · Yüklənir...
+      {language === 'az' ? 'Misty Realms · Yüklənir...' : 'Misty Realms · Loading...'}
     </div>
   );
 }

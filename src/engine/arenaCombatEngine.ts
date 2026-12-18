@@ -98,10 +98,32 @@ export interface SkillCard {
   range: number;
   /** Damage multiplier of hero ATK (ACTIVE_ABILITY only). */
   power: number;
+  /** Optional direct self-heal HP (ACTIVE_ABILITY). */
+  healAmount?: number;
   effect: SkillEffect | null;
-  /** REACTION_SKILL: absorb pool granted as SHIELD. */
+  /** REACTION_SKILL or self-buff: absorb pool granted as SHIELD. */
   shieldValue: number;
   /** REACTION_SKILL: counter-strike multiplier of hero ATK. */
+  counterMult: number;
+  /** Marks a DM-authored custom skill card. */
+  custom?: boolean;
+}
+
+export interface CustomSkillDraft {
+  id?: string;
+  heroId: string;
+  kind: 'ACTIVE_ABILITY' | 'REACTION_SKILL';
+  emoji: string;
+  nameEn: string;
+  nameAz?: string;
+  cooldown: number;
+  range: number;
+  power: number;
+  healAmount: number;
+  effectStatus: StatusKind | 'NONE';
+  effectTurns: number;
+  effectValue: number;
+  shieldValue: number;
   counterMult: number;
 }
 
@@ -163,6 +185,7 @@ export interface CombatState {
   boss: Fighter;
   heroMovesLeft: number;
   cooldowns: Record<string, number>;
+  customSkills: SkillCard[];
   inventory: InventoryItem[];
   telegraph: Telegraph | null;
   bossTurns: number;
@@ -185,6 +208,7 @@ export interface CreateCombatInput {
   gridLabel?: string;
   difficulty: Difficulty;
   combatRule: CombatRule;
+  customSkills?: SkillCard[];
 }
 
 export interface ActionCheck {
@@ -366,6 +390,180 @@ export const HERO_SKILLS: Record<string, SkillCard[]> = {
 
 export function getHeroSkills(heroId: string): SkillCard[] {
   return HERO_SKILLS[heroId] ?? HERO_SKILLS.knight;
+}
+
+export function getAllHeroSkills(state: Pick<CombatState, 'hero' | 'customSkills'>): SkillCard[] {
+  const builtIn = getHeroSkills(state.hero.id);
+  const extras = (state.customSkills ?? []).filter(
+    (c) => c.heroId === 'all' || c.heroId === state.hero.id,
+  );
+  return [...builtIn, ...extras];
+}
+
+export function buildSkillDescription(card: Pick<SkillCard, 'kind' | 'power' | 'healAmount' | 'range' | 'effect' | 'shieldValue' | 'counterMult'>): {
+  descEn: string;
+  descAz: string;
+} {
+  if (card.kind === 'REACTION_SKILL') {
+    return {
+      descEn: `Gain ${card.shieldValue} SHIELD; counter-strike for ×${card.counterMult.toFixed(2)} ATK when attacked.`,
+      descAz: `${card.shieldValue} QALXAN qazan; hücum olanda ×${card.counterMult.toFixed(2)} ATK əks-zərbə.`,
+    };
+  }
+  const partsEn: string[] = [];
+  const partsAz: string[] = [];
+  if (card.power > 0) {
+    partsEn.push(`×${card.power.toFixed(2)} ATK damage (range ${card.range})`);
+    partsAz.push(`×${card.power.toFixed(2)} ATK zərər (mənzil ${card.range})`);
+  }
+  if ((card.healAmount ?? 0) > 0) {
+    partsEn.push(`heal +${card.healAmount} HP`);
+    partsAz.push(`+${card.healAmount} HP sağalt`);
+  }
+  if (card.shieldValue > 0) {
+    partsEn.push(`+${card.shieldValue} SHIELD`);
+    partsAz.push(`+${card.shieldValue} QALXAN`);
+  }
+  if (card.effect && card.effect.status !== 'SHIELD') {
+    const st = card.effect.status;
+    if (st === 'STUN') {
+      partsEn.push(`STUN (${card.effect.turns}t)`);
+      partsAz.push(`SƏRSƏM (${card.effect.turns}n)`);
+    } else {
+      partsEn.push(`${st} ${card.effect.value}/t (${card.effect.turns}t)`);
+      partsAz.push(`${st === 'BURN' ? 'YANMA' : 'ZƏHƏR'} ${card.effect.value}/n (${card.effect.turns}n)`);
+    }
+  }
+  return {
+    descEn: partsEn.length > 0 ? `${partsEn.join(' · ')}.` : 'Custom active skill.',
+    descAz: partsAz.length > 0 ? `${partsAz.join(' · ')}.` : 'Xüsusi aktiv bacarıq.',
+  };
+}
+
+export function validateCustomSkillDraft(
+  draft: CustomSkillDraft,
+): { ok: true; card: SkillCard } | { ok: false; errorEn: string; errorAz: string } {
+  const nameEn = draft.nameEn.trim();
+  const nameAz = (draft.nameAz ?? '').trim() || nameEn;
+  if (nameEn.length < 2) {
+    return {
+      ok: false,
+      errorEn: 'Enter a skill name (at least 2 characters).',
+      errorAz: 'Bacarıq adı ən azı 2 simvol olmalıdır.',
+    };
+  }
+  if (nameEn.length > 36) {
+    return {
+      ok: false,
+      errorEn: 'Skill name must be 36 characters or fewer.',
+      errorAz: 'Bacarıq adı 36 simvoldan çox olmamalıdır.',
+    };
+  }
+  const cooldown = Math.max(1, Math.min(8, Math.round(Number(draft.cooldown) || 1)));
+  const range = Math.max(0, Math.min(8, Math.round(Number(draft.range) || 0)));
+  const power = Math.max(0, Math.min(3, Math.round((Number(draft.power) || 0) * 100) / 100));
+  const healAmount = Math.max(0, Math.min(40, Math.round(Number(draft.healAmount) || 0)));
+  const shieldValue = Math.max(0, Math.min(30, Math.round(Number(draft.shieldValue) || 0)));
+  const counterMult = Math.max(0.25, Math.min(2, Math.round((Number(draft.counterMult) || 0.75) * 100) / 100));
+  const effectTurns = Math.max(1, Math.min(4, Math.round(Number(draft.effectTurns) || 1)));
+  const effectValue = Math.max(0, Math.min(12, Math.round(Number(draft.effectValue) || 0)));
+
+  if (draft.kind === 'ACTIVE_ABILITY' && power <= 0 && healAmount <= 0 && shieldValue <= 0) {
+    return {
+      ok: false,
+      errorEn: 'An active skill must deal damage, heal HP, or grant a shield.',
+      errorAz: 'Aktiv bacarıq zərər, sağalma və ya qalxan verməlidir.',
+    };
+  }
+  if (draft.kind === 'ACTIVE_ABILITY' && power > 0 && range === 0) {
+    return {
+      ok: false,
+      errorEn: 'Damaging skills need a range of at least 1 tile.',
+      errorAz: 'Zərər vuran bacarıq üçün mənzil ən azı 1 xana olmalıdır.',
+    };
+  }
+  if (draft.kind === 'REACTION_SKILL' && shieldValue <= 0) {
+    return {
+      ok: false,
+      errorEn: 'Reaction skills require a shield value of at least 1.',
+      errorAz: 'Reaksiya bacarığı üçün ən azı 1 qalxan dəyəri lazımdır.',
+    };
+  }
+
+  let effect: SkillEffect | null = null;
+  if (draft.kind === 'REACTION_SKILL') {
+    effect = { status: 'SHIELD', turns: 2, value: shieldValue };
+  } else if (draft.effectStatus !== 'NONE') {
+    effect = {
+      status: draft.effectStatus,
+      turns: effectTurns,
+      value: draft.effectStatus === 'SHIELD' ? Math.max(shieldValue, effectValue || 6) : effectValue,
+    };
+  } else if (shieldValue > 0) {
+    effect = { status: 'SHIELD', turns: 2, value: shieldValue };
+  }
+
+  const slug = nameEn
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24);
+  const id = draft.id?.trim() || `custom-${slug || 'skill'}-${Date.now().toString(36).slice(-4)}`;
+
+  const partial = {
+    kind: draft.kind,
+    power: draft.kind === 'ACTIVE_ABILITY' ? power : 0,
+    healAmount: draft.kind === 'ACTIVE_ABILITY' ? healAmount : 0,
+    range: draft.kind === 'ACTIVE_ABILITY' ? range : 0,
+    effect,
+    shieldValue: draft.kind === 'REACTION_SKILL' ? shieldValue : effect?.status === 'SHIELD' ? effect.value : shieldValue,
+    counterMult: draft.kind === 'REACTION_SKILL' ? counterMult : 0,
+  };
+  const { descEn, descAz } = buildSkillDescription(partial);
+
+  return {
+    ok: true,
+    card: {
+      id,
+      heroId: draft.heroId || 'all',
+      emoji: draft.emoji.trim() || '✨',
+      nameEn,
+      nameAz,
+      descEn,
+      descAz,
+      cooldown,
+      custom: true,
+      ...partial,
+    },
+  };
+}
+
+export function upsertCustomSkill(state: CombatState, card: SkillCard): CombatState {
+  const s = begin(state);
+  const normalized: SkillCard = { ...card, custom: true };
+  const idx = s.customSkills.findIndex((c) => c.id === normalized.id);
+  if (idx >= 0) {
+    s.customSkills[idx] = normalized;
+  } else {
+    s.customSkills.push(normalized);
+  }
+  if (s.cooldowns[normalized.id] === undefined) {
+    s.cooldowns[normalized.id] = 0;
+  }
+  pushLog(s, {
+    actor: 'dm',
+    textAz: `✨ DM xüsusi bacarıq əlavə etdi: «${normalized.nameAz}».`,
+    textEn: `✨ DM forged custom skill: «${normalized.nameEn}».`,
+  });
+  return s;
+}
+
+export function removeCustomSkill(state: CombatState, skillId: string): CombatState {
+  if (!state.customSkills.some((c) => c.id === skillId)) return state;
+  const s = begin(state);
+  s.customSkills = s.customSkills.filter((c) => c.id !== skillId);
+  delete s.cooldowns[skillId];
+  return s;
 }
 
 export function createCrimsonElixir(): InventoryItem {
@@ -591,8 +789,12 @@ export function createCombat(input: CreateCombatInput): CombatState {
     statuses: [],
   };
 
+  const customSkills = structuredClone(input.customSkills ?? []);
   const cooldowns: Record<string, number> = {};
   for (const card of getHeroSkills(hero.id)) cooldowns[card.id] = 0;
+  for (const card of customSkills) {
+    if (card.heroId === 'all' || card.heroId === hero.id) cooldowns[card.id] = 0;
+  }
 
   const s: CombatState = {
     turn: 1,
@@ -606,6 +808,7 @@ export function createCombat(input: CreateCombatInput): CombatState {
     boss,
     heroMovesLeft: heroProfile.moveRange,
     cooldowns,
+    customSkills,
     inventory: [createCrimsonElixir()],
     telegraph: null,
     bossTurns: 0,
@@ -650,11 +853,11 @@ export function canBasicAttack(state: CombatState): ActionCheck {
 export function canUseSkill(state: CombatState, skillId: string): ActionCheck {
   const a = canAct(state);
   if (!a.ok) return a;
-  const card = getHeroSkills(state.hero.id).find((c) => c.id === skillId);
+  const card = getAllHeroSkills(state).find((c) => c.id === skillId);
   if (!card) return { ok: false, reason: 'unknown-skill' };
   if (card.kind === 'PASSIVE_TRAIT') return { ok: false, reason: 'passive' };
   if ((state.cooldowns[card.id] ?? 0) > 0) return { ok: false, reason: 'cooldown' };
-  if (card.kind === 'ACTIVE_ABILITY' && chebyshev(state.hero.pos, state.boss.pos) > card.range) {
+  if (card.kind === 'ACTIVE_ABILITY' && card.range > 0 && chebyshev(state.hero.pos, state.boss.pos) > card.range) {
     return { ok: false, reason: 'out-of-range' };
   }
   return { ok: true };
@@ -777,6 +980,13 @@ function applyEffectToBoss(s: CombatState, eff: SkillEffect): void {
       textEn: `🔥 ${s.boss.nameEn} is BURNING: ${eff.value} damage per turn for ${eff.turns} turns.`,
     });
     popup(s, 'boss', 'status', 'BURN', 'YANIR');
+  } else if (eff.status === 'POISON') {
+    pushLog(s, {
+      actor: 'hero',
+      textAz: `☠️ ${s.boss.nameAz} zəhərləndi: hər növbə ${eff.value} zərər, ${eff.turns} növbə.`,
+      textEn: `☠️ ${s.boss.nameEn} is POISONED: ${eff.value} damage per turn for ${eff.turns} turns.`,
+    });
+    popup(s, 'boss', 'status', 'POISON', 'ZƏHƏR');
   }
 }
 
@@ -792,19 +1002,66 @@ export function basicAttack(state: CombatState, rng: Rng): CombatState {
 
 export function castSkill(state: CombatState, skillId: string, rng: Rng): CombatState {
   if (!canUseSkill(state, skillId).ok) return state;
-  const card = getHeroSkills(state.hero.id).find((c) => c.id === skillId);
+  const card = getAllHeroSkills(state).find((c) => c.id === skillId);
   if (!card) return state;
   const s = begin(state);
   s.hero.defending = false;
   s.cooldowns[card.id] = card.cooldown;
 
   if (card.kind === 'ACTIVE_ABILITY') {
-    pushLog(s, {
-      actor: 'hero',
-      textAz: `${card.emoji} ${s.hero.nameAz} «${card.nameAz}» bacarığını işlədir!`,
-      textEn: `${card.emoji} ${s.hero.nameEn} unleashes «${card.nameEn}»!`,
-    });
-    heroStrike(s, rng, { power: card.power, nameAz: card.nameAz, nameEn: card.nameEn, skillId: card.id, effect: card.effect });
+    const isSelfOnly = card.range === 0 || (card.power <= 0 && ((card.healAmount ?? 0) > 0 || card.shieldValue > 0));
+    if (isSelfOnly) {
+      const healAmt = card.healAmount ?? 0;
+      let healed = 0;
+      if (healAmt > 0) {
+        const before = s.hero.hp;
+        s.hero.hp = Math.min(s.hero.maxHp, s.hero.hp + healAmt);
+        healed = s.hero.hp - before;
+      }
+      const shieldVal = card.effect?.status === 'SHIELD' ? card.effect.value : card.shieldValue;
+      if (shieldVal > 0) {
+        addStatus(s.hero, { status: 'SHIELD', turns: card.effect?.turns ?? 2, value: shieldVal });
+      }
+      const summaryEn = [healed > 0 ? `+${healed} HP` : null, shieldVal > 0 ? `+${shieldVal} SHIELD` : null]
+        .filter(Boolean)
+        .join(', ');
+      const summaryAz = [healed > 0 ? `+${healed} HP` : null, shieldVal > 0 ? `+${shieldVal} QALXAN` : null]
+        .filter(Boolean)
+        .join(', ');
+      pushLog(s, {
+        actor: 'hero',
+        damage: healed > 0 ? -healed : 0,
+        textAz: `${card.emoji} ${s.hero.nameAz} «${card.nameAz}» işlətdi${summaryAz ? `: ${summaryAz}` : ''}!`,
+        textEn: `${card.emoji} ${s.hero.nameEn} casts «${card.nameEn}»${summaryEn ? `: ${summaryEn}` : ''}!`,
+      });
+      pushEvent(s, { type: 'attack', actor: 'hero', skillId: card.id, outcome: 'hit', amount: 0 });
+      if (healed > 0) popup(s, 'hero', 'heal', `+${healed} HP`, `+${healed} HP`, healed);
+      if (shieldVal > 0) popup(s, 'hero', 'shield', `+${shieldVal} SHIELD`, `+${shieldVal} QALXAN`, shieldVal);
+    } else {
+      pushLog(s, {
+        actor: 'hero',
+        textAz: `${card.emoji} ${s.hero.nameAz} «${card.nameAz}» bacarığını işlədir!`,
+        textEn: `${card.emoji} ${s.hero.nameEn} unleashes «${card.nameEn}»!`,
+      });
+      const offensiveEffect = card.effect && card.effect.status !== 'SHIELD' ? card.effect : null;
+      heroStrike(s, rng, {
+        power: card.power,
+        nameAz: card.nameAz,
+        nameEn: card.nameEn,
+        skillId: card.id,
+        effect: offensiveEffect,
+      });
+      if ((card.healAmount ?? 0) > 0 && s.hero.hp > 0) {
+        const before = s.hero.hp;
+        s.hero.hp = Math.min(s.hero.maxHp, s.hero.hp + (card.healAmount ?? 0));
+        const healed = s.hero.hp - before;
+        if (healed > 0) popup(s, 'hero', 'heal', `+${healed} HP`, `+${healed} HP`, healed);
+      }
+      if (card.shieldValue > 0 && s.hero.hp > 0) {
+        addStatus(s.hero, { status: 'SHIELD', turns: 2, value: card.shieldValue });
+        popup(s, 'hero', 'shield', `+${card.shieldValue} SHIELD`, `+${card.shieldValue} QALXAN`, card.shieldValue);
+      }
+    }
   } else if (card.kind === 'REACTION_SKILL') {
     if (card.effect) addStatus(s.hero, card.effect);
     s.hero.reaction = { skillId: card.id, counterMult: card.counterMult };
@@ -956,7 +1213,7 @@ function bossStrike(s: CombatState, rng: Rng, heavy: boolean): void {
     s.hero.reaction = null;
     const counter = Math.max(1, Math.round(s.hero.atk * arm.counterMult));
     const res = applyAttackDamage(s.boss, counter);
-    const card = getHeroSkills(s.hero.id).find((c) => c.id === arm.skillId);
+    const card = getAllHeroSkills(s).find((c) => c.id === arm.skillId);
     pushEvent(s, { type: 'attack', actor: 'hero', target: 'boss', outcome: 'hit', skillId: arm.skillId });
     pushLog(s, {
       actor: 'hero', damage: res.dealt,
