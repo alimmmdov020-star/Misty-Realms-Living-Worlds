@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { HeroTavernSection, StickyNavbar } from './components/LandingOverlay';
-import { CardsAndSheetSection } from './components/CardsAndSheetSection';
 import { ConceptGalleryModal } from './components/ConceptGalleryModal';
+import { RoadmapModal } from './components/RoadmapModal';
 import { TableOneWorkspace } from './components/TableOneWorkspace';
 import { TableTwoArenaView } from './components/TableTwoArenaView';
 import { BuildingStudioView } from './components/BuildingStudioView';
@@ -55,18 +55,16 @@ export function App() {
   }
 
   return (
-    <div id="top" className="page-shell page-shell-clean">
+    <div id="top" className="page-shell page-shell-clean page-shell-locked">
       <StickyNavbar />
 
       <main className="clean-hub-main">
-        {/* Live 3D Grand Lobby Tavern Showcase (Exterior Hero + Dressed Interior Shell + 3 Interactive Tables) */}
+        {/* Live 100vh 3D Grand Lobby Tavern Showcase (Exterior Hero + Dressed Interior Shell + 3 Interactive Tables) */}
         <HeroTavernSection />
-
-        {/* Interactive Enchanted Cards & Modular DM Sheet */}
-        <CardsAndSheetSection />
       </main>
 
       <ConceptGalleryModal />
+      <RoadmapModal />
     </div>
   );
 }

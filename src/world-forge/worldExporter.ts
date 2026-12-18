@@ -25,6 +25,14 @@ export interface WorldExportInput {
   /** If given, Points of Interest in discovered chunks are listed in the blueprint + README. */
   sampler?: InfiniteWorldSampler;
   campaignName?: string;
+  /** Optional DM live gold multiplier & per-NPC quest overrides. */
+  dmEconomy?: {
+    goldMultiplier: number;
+    globalBonusGold: number;
+    overrideCount: number;
+    overrides: Record<string, { customTitle?: string; customGold?: number; customItemId?: string }>;
+  };
+  npcCount?: number;
 }
 
 export interface BlueprintPoi {
@@ -50,6 +58,8 @@ export interface WorldBlueprint {
   discoveredChunks: Array<{ cx: number; cz: number }>;
   pointsOfInterest: BlueprintPoi[];
   dmProps: DmPlacedProp[];
+  dmEconomy?: WorldExportInput['dmEconomy'];
+  npcCount?: number;
 }
 
 export interface WorldExportResult {
@@ -139,6 +149,8 @@ export async function buildWorldBlueprint(input: WorldExportInput): Promise<Worl
     discoveredChunks,
     pointsOfInterest,
     dmProps: [...input.dmProps],
+    dmEconomy: input.dmEconomy,
+    npcCount: input.npcCount,
   };
 }
 

@@ -1,5 +1,4 @@
 import {
-  Check,
   Dices,
   Flame,
   Hammer,
@@ -32,6 +31,11 @@ import {
 } from '../store/useTableSettingsStore';
 import { useGameEngineStore } from '../store/useGameEngineStore';
 import { playSfx } from '../audio/soundEngine';
+import {
+  DM_CHARACTER,
+  PLAYER_ROSTER_CHARACTERS,
+  type PlayerAvatarId,
+} from '../engine/characterRoster';
 
 const DIE_OPTIONS: readonly TableDieSides[] = [6, 10, 12, 20, 100];
 
@@ -130,7 +134,7 @@ export function TableSettingsDrawer({
           <div>
             <div className="drawer-table-kicker">
               <Sliders size={10} style={{ display: 'inline', marginRight: 4, verticalAlign: -1 }} />
-              {isAz ? `${activeModeInfo.tableLabel} · AYARLAR` : `${activeModeInfo.tableLabel} · SETTINGS`}
+              {isAz ? `${activeModeInfo.tableLabel} · AYARLAR` : `${activeModeInfo.tableLabel} · SETUP`}
             </div>
             <h2 className="drawer-title">{activeModeInfo.title}</h2>
           </div>
@@ -148,8 +152,6 @@ export function TableSettingsDrawer({
       {/* ===================== TABLE I: STORY & CARDS SETTINGS ===================== */}
       {selectedMode === 'story-cards' && (
         <div className="table-settings-body">
-          <p className="drawer-subtitle">{activeModeInfo.subtitle}</p>
-
           <div className="settings-section">
             <span className="settings-label">{isAz ? 'Oyun Üslubu' : 'Play Style'}</span>
             <div className="settings-pill-grid cols-2">
@@ -194,6 +196,48 @@ export function TableSettingsDrawer({
                 🎭 {isAz ? 'Oyunçu' : 'Adventurer'}
               </button>
             </div>
+          </div>
+
+          <div className="settings-section">
+            <span className="settings-label">
+              {table1.sessionRole === 'dm'
+                ? isAz
+                  ? 'DM Karakteri'
+                  : 'DM Avatar'
+                : isAz
+                  ? 'Oyunçu Karakterini Seç'
+                  : 'Choose Player Character'}
+            </span>
+            {table1.sessionRole === 'dm' ? (
+              <div className="roster-dm-card">
+                <img
+                  src={DM_CHARACTER.portraitFrontUrl}
+                  alt={isAz ? DM_CHARACTER.nameAz : DM_CHARACTER.nameEn}
+                />
+                <div>
+                  <strong>{isAz ? DM_CHARACTER.nameAz : DM_CHARACTER.nameEn}</strong>
+                  <span>{isAz ? DM_CHARACTER.subtitleAz : DM_CHARACTER.subtitleEn}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="settings-pill-grid cols-3">
+                {PLAYER_ROSTER_CHARACTERS.map((hero) => (
+                  <button
+                    key={hero.id}
+                    type="button"
+                    className={`roster-hero-card ${table1.playerAvatarId === hero.id ? 'is-active' : ''}`}
+                    onClick={() => updateTable1({ playerAvatarId: hero.id as PlayerAvatarId })}
+                  >
+                    <img
+                      src={hero.portraitFrontUrl}
+                      alt={isAz ? hero.nameAz : hero.nameEn}
+                      loading="lazy"
+                    />
+                    <strong>{isAz ? hero.nameAz : hero.nameEn}</strong>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="settings-section">
@@ -296,12 +340,6 @@ export function TableSettingsDrawer({
       {/* ===================== TABLE II: HYBRID 3D FIGURINE & 4 COMPACT VS ARENAS ===================== */}
       {selectedMode === 'figurine-map' && (
         <div className="table-settings-body">
-          <p className="drawer-subtitle">
-            {isAz
-              ? 'Hibrid Fiqur & VS Fight · Qəhrəmanını, rəqibini və 4 kiçik arenadan birini seç.'
-              : 'Hybrid Figurine & VS Fight · Pick your miniature hero, rival boss, and compact 3D arena.'}
-          </p>
-
           {/* Matchup Preview Strip */}
           <div className="vs-matchup-banner">
             <div className="vs-fighter-pill" style={{ borderColor: selectedHero.accent }}>
@@ -432,8 +470,8 @@ export function TableSettingsDrawer({
               style={{ flex: 1, justifyContent: 'center' }}
               onClick={handleConfirmTable2Arena}
             >
-              <Check size={14} />
-              <span>{isAz ? 'VS Döyüş Ayarlarını Təsdiqlə' : 'Save VS Arena Setup'}</span>
+              <Swords size={14} />
+              <span>{isAz ? '3D VS Arenaya Gir & Döyüş' : 'Enter 3D VS Arena'}</span>
             </button>
           </div>
         </div>
@@ -442,12 +480,6 @@ export function TableSettingsDrawer({
       {/* ===================== TABLE III: LIVING WORLD SEED & DM SANDBOX ===================== */}
       {selectedMode === 'living-world' && (
         <div className="table-settings-body">
-          <p className="drawer-subtitle">
-            {isAz
-              ? '4 km Seed Dünya Generatoru (World Forge), 2D Xəritə və DM Ev Qurucu mərkəzi.'
-              : '4 km Seed World Forge parameters, 2D Fantasy Atlas & DM House Builder hub.'}
-          </p>
-
           {/* World Seed Input */}
           <div className="settings-section">
             <span className="settings-label">
@@ -561,7 +593,10 @@ export function TableSettingsDrawer({
               type="button"
               className="action-btn-gold"
               style={{ flex: '1 1 100%', justifyContent: 'center' }}
-              onClick={() => setActiveView('world-forge')}
+              onClick={() => {
+                playSfx('click');
+                setActiveView('world-forge');
+              }}
             >
               <Play size={14} />
               <span>{isAz ? '3D Canlı Dünyanı Aç (World Forge)' : 'Enter 3D Living World (World Forge)'}</span>

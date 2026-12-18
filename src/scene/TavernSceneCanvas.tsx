@@ -71,6 +71,7 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
   const hideLobbyHud = useLandingStore((s) => s.hideLobbyHud);
   const selectedMode = useLandingStore((s) => s.selectedMode);
   const hoveredMode = useLandingStore((s) => s.hoveredMode);
+  const showPlayPicker = useLandingStore((s) => s.showPlayPicker);
 
   const editMode = useTavernLayoutStore((s) => s.editMode);
   const selectItem = useTavernLayoutStore((s) => s.selectItem);
@@ -87,9 +88,14 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
     return () => window.clearTimeout(id);
   }, []);
 
+  const tableItems = useMemo(
+    () => items.filter((it): it is typeof it & { tableMode: GameModeId } => Boolean(it.tableMode)),
+    [items]
+  );
+
   const hoveredTableItem = useMemo(
-    () => (hoveredMode ? items.find((it) => it.tableMode === hoveredMode) ?? null : null),
-    [hoveredMode, items]
+    () => (hoveredMode ? tableItems.find((it) => it.tableMode === hoveredMode) ?? null : null),
+    [hoveredMode, tableItems]
   );
 
   const handleEnter = () => {
@@ -124,7 +130,8 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
           args={isExterior ? ['#18202c', 28, 68] : ['#180f0a', 15, 34]}
         />
 
-        <WarmPbrEnvironment intensity={isExterior ? 0.65 : 0.44} />
+        {!isSoftwareGl && <WarmPbrEnvironment intensity={isExterior ? 0.65 : 0.44} />}
+        {isSoftwareGl && <ambientLight intensity={0.45} color="#ffdfb8" />}
 
         {isExterior ? (
           <>
@@ -163,17 +170,29 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
             <TavernHall />
             <EditableTavernPropsLayer />
 
-            {/* Subtle hover-only table pin (follows the table even after you drag it to a new position!) */}
-            {!hideLobbyHud && !editMode && selectedMode === null && hoveredMode && hoveredTableItem && (
-              <TableFloatingPin
-                mode={hoveredMode}
-                position={[
-                  hoveredTableItem.position[0],
-                  hoveredTableItem.position[1] + 1.32,
-                  hoveredTableItem.position[2],
-                ]}
-              />
-            )}
+            {/* Spotlight ALL 3 interactive tables in the tavern hall when Play Picker is open! */}
+            {!hideLobbyHud && !editMode && selectedMode === null && showPlayPicker
+              ? tableItems.map((tableItem) => (
+                  <TableFloatingPin
+                    key={tableItem.id}
+                    mode={tableItem.tableMode}
+                    position={[
+                      tableItem.position[0],
+                      tableItem.position[1] + 1.38,
+                      tableItem.position[2],
+                    ]}
+                  />
+                ))
+              : !hideLobbyHud && !editMode && selectedMode === null && hoveredMode && hoveredTableItem && (
+                  <TableFloatingPin
+                    mode={hoveredMode}
+                    position={[
+                      hoveredTableItem.position[0],
+                      hoveredTableItem.position[1] + 1.32,
+                      hoveredTableItem.position[2],
+                    ]}
+                  />
+                )}
           </>
         )}
       </Canvas>

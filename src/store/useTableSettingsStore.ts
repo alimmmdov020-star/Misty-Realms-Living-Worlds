@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { TablePlayStyle } from './useLandingStore';
+import { isValidPlayerAvatarId, type PlayerAvatarId } from '../engine/characterRoster';
 
 /**
  * Persistent Per-Table Settings Store (`localStorage` backed).
@@ -13,6 +14,7 @@ export type TableDieSides = 6 | 10 | 12 | 20 | 100;
 export interface TableOneSettings {
   playStyle: TablePlayStyle;
   sessionRole: 'dm' | 'player';
+  playerAvatarId: PlayerAvatarId;
   dieSides: TableDieSides;
   hpEnabled: boolean;
   playerCount: number;
@@ -278,6 +280,7 @@ export const DEFAULT_TABLE_SETTINGS: AllTableSettings = {
   table1: {
     playStyle: 'cards',
     sessionRole: 'dm',
+    playerAvatarId: 'fryingpan-adventurer',
     dieSides: 20,
     hpEnabled: true,
     playerCount: 4,
@@ -337,6 +340,9 @@ export function sanitizeTableSettings(raw: Partial<AllTableSettings> | null | un
     table1: {
       playStyle: t1?.playStyle === 'cardless-sheet' ? 'cardless-sheet' : 'cards',
       sessionRole: t1?.sessionRole === 'player' ? 'player' : 'dm',
+      playerAvatarId: isValidPlayerAvatarId(t1?.playerAvatarId)
+        ? t1.playerAvatarId
+        : DEFAULT_TABLE_SETTINGS.table1.playerAvatarId,
       dieSides,
       hpEnabled: typeof t1?.hpEnabled === 'boolean' ? t1.hpEnabled : DEFAULT_TABLE_SETTINGS.table1.hpEnabled,
       playerCount,

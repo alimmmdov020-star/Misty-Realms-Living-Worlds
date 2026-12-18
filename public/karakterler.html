@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misty Realms — Rəsmi Karakter Heyəti (Meshy AI)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #12100e;
+      color: #f4ece0;
+      padding: 20px 14px 48px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; color: #f5d28c; margin-bottom: 6px; }
+    p.sub { color: #b9ad9b; font-size: 0.92rem; margin-bottom: 20px; }
+    .section-title {
+      font-size: 1.08rem;
+      color: #f5d28c;
+      margin: 24px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #352c22;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #1c1815;
+      border: 1px solid #352c22;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card.featured { border-color: #d49b3e; }
+    .card.dm-card { border-color: #a855f7; }
+    .card img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: contain;
+      display: block;
+      background: #f5f2eb;
+      padding: 8px;
+    }
+    .card.dark-bg img {
+      background: #241f1a;
+      object-fit: cover;
+      padding: 0;
+    }
+    .info { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #2e261d;
+      color: #f5d28c;
+    }
+    .badge.dm { background: #311d47; color: #d8b4fe; }
+    .badge.player { background: #17332a; color: #86efac; }
+    .info h2 { font-size: 1.04rem; color: #fff4df; }
+    .info p { font-size: 0.84rem; color: #c4b8a6; }
+    .glb-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: #e8c78a;
+      background: #120f0d;
+      border: 1px solid #2f261d;
+      padding: 6px 8px;
+      border-radius: 8px;
+      word-break: break-all;
+      margin-top: 4px;
+    }
+    .actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+    a.btn {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    a.primary { background: #d49b3e; color: #16110b; }
+    a.secondary { background: #2b241d; color: #f4ece0; border: 1px solid #45382a; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Misty Realms — Rəsmi Karakter Heyəti (Meshy AI)</h1>
+    <p class="sub">Bütün 5 əsas karakter layihəyə əlavə edildi. Meshy AI-də 3D + Auto-Rig + Animasiya edib aşağıdakı fayl adları ilə <code>public/models/external/</code> qovluğuna atmaq kifayətdir.</p>
+
+    <h2 class="section-title">1. Taverna Barmeni (Önlü-Arxalı — Multi-View Meshy üçün ideal!)</h2>
+    <div class="grid">
+      <div class="card featured">
+        <img src="/concept-3d/characters/roster/barkeep_front.png" alt="Taverna Barmeni — Ön" />
+        <div class="info">
+          <span class="badge">NPC · Barmen (Ön)</span>
+          <h2>Taverna Barmeni — Ön</h2>
+          <p>Dəri önlük, açarlar, dəsmal, papaq. Meshy Multi-View-a ön+arxa birlikdə yüklə.</p>
+          <div class="glb-path">public/models/external/npc_barkeep_rigged.glb</div>
+          <div class="actions">
+            <a class="btn primary" href="/concept-3d/characters/roster/barkeep_front.png" download="barkeep_front.png">Yüklə</a>
+            <a class="btn secondary" href="/concept-3d/characters/roster/barkeep_front.png" target="_blank">Tam aç</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card featured">
+        <img src="/concept-3d/characters/roster/barkeep_back.png" alt="Taverna Barmeni — Arxa" />
+        <div class="info">
+          <span class="badge">NPC · Barmen (Arxa)</span>
+          <h2>Taverna Barmeni — Arxa</h2>
+          <p>Arxa qayışlar, kəmər çantaları, papaq arxası. Animasiyalar: Idle, Wave, Talk, Walk.</p>
+          <div class="glb-path">public/models/external/npc_barkeep_rigged.glb</div>
+          <div class="actions">
+            <a class="btn primary" href="/concept-3d/characters/roster/barkeep_back.png" download="barkeep_back.png">Yüklə</a>
+            <a class="btn secondary" href="/concept-3d/characters/roster/barkeep_back.png" target="_blank">Tam aç</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section-title">2. Dungeon Master (DM — Zarlı Ustad)</h2>
+    <div class="grid" style="max-width: 340px;">
+      <div class="card dm-card">
+        <img src="/concept-3d/characters/roster/dm_dice_master.png" alt="Dungeon Master Zarlı" />
+        <div class="info">
+          <span class="badge dm">Master DM</span>
+          <h2>Zər Ustası (DM)</h2>
+          <p>Qızıl D20 boyunbağı + beldə D20 zər, parlayan eynək, əlyazma. Animasiyalar: Idle, Cast, Talk, Walk.</p>
+          <div class="glb-path">public/models/external/dm_dice_master_rigged.glb</div>
+          <div class="actions">
+            <a class="btn primary" href="/concept-3d/characters/roster/dm_dice_master.png" download="dm_dice_master.png">Yüklə</a>
+            <a class="btn secondary" href="/concept-3d/characters/roster/dm_dice_master.png" target="_blank">Tam aç</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section-title">3. Oyunçu Karakterləri (3 Seçilə Bilən Qəhrəman)</h2>
+    <div class="grid">
+      <div class="card featured">
+        <img src="/concept-3d/characters/roster/hero_dwarf_warrior.png" alt="Cücə Döyüşçü" />
+        <div class="info">
+          <span class="badge player">Oyunçu #1</span>
+          <h2>Cücə Döyüşçü</h2>
+          <p>Buynuzlu dəbilqə, hörüklü saqqal, zireh. Animasiyalar: Idle, Walk, Run, Attack, Hit.</p>
+          <div class="glb-path">public/models/external/hero_dwarf_warrior_rigged.glb</div>
+          <div class="actions">
+            <a class="btn primary" href="/concept-3d/characters/roster/hero_dwarf_warrior.png" download="hero_dwarf_warrior.png">Yüklə</a>
+            <a class="btn secondary" href="/concept-3d/characters/roster/hero_dwarf_warrior.png" target="_blank">Tam aç</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card featured">
+        <img src="/concept-3d/characters/roster/hero_fryingpan_adventurer.png" alt="Tavalı Səyyah" />
+        <div class="info">
+          <span class="badge player">Oyunçu #2</span>
+          <h2>Tavalı Səyyah</h2>
+          <p>Belində tava, oyuncaq talisman, qaşıq, kəndir və xəncər! Animasiyalar: Idle, Walk, Run, Attack, Wave.</p>
+          <div class="glb-path">public/models/external/hero_fryingpan_adventurer_rigged.glb</div>
+          <div class="actions">
+            <a class="btn primary" href="/concept-3d/characters/roster/hero_fryingpan_adventurer.png" download="hero_fryingpan_adventurer.png">Yüklə</a>
+            <a class="btn secondary" href="/concept-3d/characters/roster/hero_fryingpan_adventurer.png" target="_blank">Tam aç</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card featured">
+        <img src="/concept-3d/characters/roster/hero_jolly_elf_archer.png" alt="Şən Elf Oxçu" />
+        <div class="info">
+          <span class="badge player">Oyunçu #3</span>
+          <h2>Şən Elf Oxçu</h2>
+          <p>Zınqırovlu yaşıl papaq, yay-ox və buruq çəkmələr. Animasiyalar: Idle, Walk, Run, Attack, Jump.</p>
+          <div class="glb-path">public/models/external/hero_jolly_elf_archer_rigged.glb</div>
+          <div class="actions">
+            <a class="btn primary" href="/concept-3d/characters/roster/hero_jolly_elf_archer.png" download="hero_jolly_elf_archer.png">Yüklə</a>
+            <a class="btn secondary" href="/concept-3d/characters/roster/hero_jolly_elf_archer.png" target="_blank">Tam aç</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

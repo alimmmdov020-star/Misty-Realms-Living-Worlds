@@ -1,16 +1,74 @@
+import { useEffect, useState } from 'react';
 import { Sparkles } from '@react-three/drei';
+import * as THREE from 'three';
 import { TimberLobbyBuilding } from './TimberLobbyBuilding';
+import { AssetModelLoader } from './AssetModelLoader';
+import { BARKEEP_CHARACTER } from '../engine/characterRoster';
+
+/**
+ * Animated Tavern Hall NPCs (Barkeep behind the L-Bar + lively KayKit patrons around the hall).
+ * Grounded flush on Y = 0 via `AssetModelLoader` bottom-center normalization.
+ * Once custom Meshy rigged `.glb`s arrive, swapping `BARKEEP_CHARACTER.fallbackGlbPath` to `targetGlbPath`
+ * updates the barkeep across the whole app automatically.
+ */
+export function TavernInteriorNpcs() {
+  return (
+    <group name="TavernInteriorAnimatedNpcs">
+      {/* Barkeep standing behind the front L-bar counter facing guests */}
+      <AssetModelLoader
+        url={BARKEEP_CHARACTER.fallbackGlbPath}
+        position={[0.12, 0, -3.72]}
+        rotation={[0, 0, 0]}
+        targetHeightMeters={1.58}
+        playAnimation="Interact"
+        castShadow
+        receiveShadow
+      />
+      {/* Friendly Knight warming by the stone fireplace */}
+      <AssetModelLoader
+        url="./models/kits/kaykit-adventurers/Knight.glb"
+        position={[-5.32, 0, 1.85]}
+        rotation={[0, -Math.PI * 0.35, 0]}
+        targetHeightMeters={1.68}
+        playAnimation="Idle"
+        castShadow
+        receiveShadow
+      />
+      {/* Hooded Rogue celebrating near the bar stools */}
+      <AssetModelLoader
+        url="./models/kits/kaykit-adventurers/Rogue_Hooded.glb"
+        position={[2.32, 0, -1.85]}
+        rotation={[0, -Math.PI * 0.68, 0]}
+        targetHeightMeters={1.64}
+        playAnimation="Cheer"
+        castShadow
+        receiveShadow
+      />
+      {/* Guild Mage inspecting the alchemist corner bench */}
+      <AssetModelLoader
+        url="./models/kits/kaykit-adventurers/Mage.glb"
+        position={[-5.05, 0, -1.68]}
+        rotation={[0, -Math.PI * 0.48, 0]}
+        targetHeightMeters={1.66}
+        playAnimation="Idle"
+        castShadow
+        receiveShadow
+      />
+    </group>
+  );
+}
 
 /**
  * Clean, Authentic Interior Grand Lobby Tavern:
  * - Zero procedural rugs, zero diagonal beam cones, zero geometric cone flames.
  * - Renders `TimberLobbyBuilding` (100% original `timber_lobby_master.glb` with 7 interactive hinged doors)
- *   plus balanced warm tavern lighting and subtle floating dust motes.
+ *   plus balanced warm tavern lighting, subtle floating dust motes, and animated KayKit Tavern NPCs.
  */
 export function TavernHall() {
   return (
     <group name="GrandLobbyTavernInterior">
       <TimberLobbyBuilding />
+      <TavernInteriorNpcs />
 
       {/* Balanced Warm Interior Fill Lights */}
       <pointLight position={[0.0, 2.5, -3.6]} color="#ffae52" intensity={8.0} distance={13} decay={1.75} />
@@ -37,20 +95,60 @@ export function TavernHall() {
  * real iron hinges and transitions smoothly inside!
  */
 export function TavernExteriorShowcase({ onEnterTavern }: { onEnterTavern: () => void }) {
+  const [grassTex, setGrassTex] = useState<THREE.Texture | null>(null);
+  const [roadTex, setRoadTex] = useState<THREE.Texture | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loader = new THREE.TextureLoader();
+
+    loader.load('./textures/terrain/grass_diffuse.jpg', (tex) => {
+      if (!active) {
+        tex.dispose();
+        return;
+      }
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(9, 9);
+      setGrassTex(tex);
+    });
+
+    loader.load('./textures/terrain/road_diffuse.jpg', (tex) => {
+      if (!active) {
+        tex.dispose();
+        return;
+      }
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 3);
+      setRoadTex(tex);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <group name="GrandLobbyTavernExterior">
-      {/* Clean Meadow Courtyard Plinth */}
-      <mesh position={[0, -0.22, 0.4]} receiveShadow>
-        <cylinderGeometry args={[18.5, 19.6, 0.40, 56]} />
-        <meshStandardMaterial color="#2d3e27" roughness={0.92} />
+      {/* PolyHaven PBR Ground Courtyard & Gravel Entry Path */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0.4]} receiveShadow>
+        <circleGeometry args={[38, 64]} />
+        <meshStandardMaterial
+          map={grassTex}
+          color={grassTex ? '#7f8c6f' : '#2d3b27'}
+          roughness={0.94}
+        />
       </mesh>
-      <mesh position={[0, -0.40, 0.4]}>
-        <cylinderGeometry args={[19.6, 17.8, 0.36, 56]} />
-        <meshStandardMaterial color="#3c2f25" roughness={0.94} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 15.3]} receiveShadow>
-        <planeGeometry args={[3.8, 5.6]} />
-        <meshStandardMaterial color="#615a52" roughness={0.88} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 15.2]} receiveShadow>
+        <planeGeometry args={[4.2, 8.8]} />
+        <meshStandardMaterial
+          map={roadTex}
+          color={roadTex ? '#c8baa6' : '#5f574d'}
+          roughness={0.9}
+        />
       </mesh>
 
       <TimberLobbyBuilding onEnterFromExterior={onEnterTavern} />

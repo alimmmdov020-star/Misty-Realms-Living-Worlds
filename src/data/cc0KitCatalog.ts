@@ -57,12 +57,7 @@ export const TERRAIN_PBR_SETS: readonly TerrainPbrTextureSet[] = [
 ];
 
 export interface Cc0KitPackMeta {
-  readonly id:
-    | 'quaternius-village'
-    | 'kaykit-dungeon'
-    | 'kaykit-medieval'
-    | 'kenney-town'
-    | 'kenney-nature';
+  readonly id: 'kaykit-medieval' | 'kenney-nature';
   readonly labelAz: string;
   readonly labelEn: string;
   readonly creator: string;
@@ -76,30 +71,6 @@ export interface Cc0KitPackMeta {
 
 export const CC0_KIT_PACKS: readonly Cc0KitPackMeta[] = [
   {
-    id: 'quaternius-village',
-    labelAz: 'Orta Əsr Kənd MegaKit (Modulyar)',
-    labelEn: 'Medieval Village MegaKit (Modular)',
-    creator: 'Quaternius',
-    license: 'CC0 1.0',
-    styleTier: 'stylized-pbr',
-    basePath: './models/kits/quaternius-village/',
-    modelCount: 176,
-    roleAz: 'Mod 3 kənd evləri, damlar, balkonlar & DM bina tikintisi',
-    roleEn: 'Mode 3 village houses, roofs, balconies & DM building',
-  },
-  {
-    id: 'kaykit-dungeon',
-    labelAz: 'KayKit Zindan Remastered',
-    labelEn: 'KayKit Dungeon Remastered',
-    creator: 'Kay Lousberg',
-    license: 'CC0 1.0',
-    styleTier: 'stylized-lowpoly',
-    basePath: './models/kits/kaykit-dungeon/',
-    modelCount: 203,
-    roleAz: 'Mod 2 Kompakt VS Arenaları & Mod 3 yeraltı zindanlar',
-    roleEn: 'Mode 2 Compact VS Arenas & Mode 3 underground dungeons',
-  },
-  {
     id: 'kaykit-medieval',
     labelAz: 'KayKit Orta Əsr Qala & Heksagon',
     labelEn: 'KayKit Medieval Hexagon Pack',
@@ -110,18 +81,6 @@ export const CC0_KIT_PACKS: readonly Cc0KitPackMeta[] = [
     modelCount: 221,
     roleAz: 'Mod 3 qalalar, qüllələr, dəyirmanlar & strateji maket',
     roleEn: 'Mode 3 castles, towers, windmills & strategic tabletop',
-  },
-  {
-    id: 'kenney-town',
-    labelAz: 'Kenney Fentezi Şəhər Dəsti',
-    labelEn: 'Kenney Fantasy Town Kit 2.0',
-    creator: 'Kenney',
-    license: 'CC0 1.0',
-    styleTier: 'stylized-lowpoly',
-    basePath: './models/kits/kenney-town/',
-    modelCount: 167,
-    roleAz: 'Sürətli 60 FPS kənd tikintisi, bazar, araba və hasarlar',
-    roleEn: 'Ultra-light 60 FPS town building, stalls, carts & fences',
   },
   {
     id: 'kenney-nature',

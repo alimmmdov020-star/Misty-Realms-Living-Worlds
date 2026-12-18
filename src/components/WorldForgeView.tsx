@@ -5,7 +5,9 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import {
   ArrowLeft,
+  Coins,
   Compass,
+  Crown,
   Download,
   Eye,
   EyeOff,
@@ -14,8 +16,10 @@ import {
   Home,
   Layers,
   Map as MapIcon,
+  Navigation,
   Palette,
   RefreshCw,
+  ScrollText,
   Sliders,
   Sparkles as SparklesIcon,
   Sun,
@@ -34,6 +38,25 @@ import {
   type DmPlacedProp,
 } from '../world-forge/dmSandbox';
 import { exportWorldToZip } from '../world-forge/worldExporter';
+import { planChunkDecorations } from '../world-forge/chunkPopulator';
+import {
+  acceptNpcQuest,
+  applyDmGoldAdjustment,
+  completeNpcQuest,
+  computeEffectiveQuest,
+  createDmBuildingNpc,
+  DEFAULT_DM_ECONOMY,
+  DmEconomyState,
+  generatePoiBuildingNpcs,
+  generateStarterVillageNpcs,
+  INITIAL_PLAYER_PROGRESS,
+  isPointNearTarget,
+  markQuestObjectiveReached,
+  NpcBuildingRole,
+  PlayerQuestProgressState,
+  WorldNpcSpec,
+} from '../world-forge/worldNpcQuestEngine';
+import { DmEconomyPanel, NpcQuestDialogModal } from './WorldNpcAndEconomyHud';
 import { useLandingStore } from '../store/useLandingStore';
 import {
   generateRandomWorldSeed,
@@ -106,6 +129,8 @@ function SpawnChunkTavernHub({
   sampler: InfiniteWorldSampler;
   isNight: boolean;
 }) {
+  const [isExteriorFallback, setIsExteriorFallback] = useState(true);
+
   const groundProps = useMemo(() => {
     const at = (x: number, z: number, yOff = 0): [number, number, number] => [
       x,
@@ -113,37 +138,37 @@ function SpawnChunkTavernHub({
       z,
     ];
     return {
-      // Raise Oak_Floor (+0.16m) cleanly over the flat spawn meadow while stone subfloor (-0.22m) embeds snugly into earth
-      tavern: at(0, 0, 0.16),
+      // Main Tavern grounded cleanly on the flattened spawn plateau (0, 0)
+      tavern: at(0, 0, 0.04),
       // Village Buildings flanking the crossroads outside the Tavern
-      forge: at(-27.5, 16.5, -0.15),
-      merchantCottage: at(26.5, 14.5, -0.15),
-      villageInn: at(27.5, -18.5, -0.15),
-      // Shop & Courtyard Meshy Props
-      anvil: at(-21.2, 14.2, -0.02),
-      forgeCauldron: at(-22.8, 12.6, -0.02),
-      cart: at(11.8, 14.2, -0.04),
-      market: at(19.6, 15.4, -0.04),
-      barrel1: at(5.4, 11.8, -0.02),
-      barrel2: at(6.4, 11.4, -0.02),
-      barrel3: at(-5.8, 11.8, -0.02),
-      crate1: at(9.8, 15.2, -0.02),
-      crate2: at(-8.8, 12.6, -0.02),
-      chest: at(-9.4, 9.4, -0.02),
-      waystone: at(15.6, 4.8, -0.04),
-      // Village Stables & Caravan (New Meshy Horses + Own Spectral Carriage!)
-      horse1: at(-11.2, 5.2, -0.02),
-      horse2: at(-13.4, 3.8, -0.02),
-      carriage: at(14.8, 18.8, -0.04),
+      forge: at(-27.5, 16.5, -0.25),
+      merchantCottage: at(26.5, 14.5, -0.22),
+      villageInn: at(27.5, -18.5, -0.22),
+      // Shop & Courtyard Meshy Props (slight settle prevents hillside floating)
+      anvil: at(-23.8, 14.8, -0.10),
+      forgeCauldron: at(-25.0, 13.4, -0.10),
+      cart: at(12.2, 14.4, -0.06),
+      market: at(19.6, 15.4, -0.08),
+      barrel1: at(6.4, 12.2, -0.06),
+      barrel2: at(7.4, 11.8, -0.06),
+      barrel3: at(-6.6, 12.2, -0.06),
+      crate1: at(10.2, 15.2, -0.06),
+      crate2: at(-9.4, 13.0, -0.06),
+      chest: at(-10.2, 10.6, -0.06),
+      waystone: at(15.6, 4.8, -0.06),
+      // Village Stables & Caravan (Positioned clearly in the open village corral — zero wall clipping!)
+      horse1: at(-16.8, 11.4, -0.04),
+      horse2: at(-19.5, 9.6, -0.04),
+      carriage: at(14.8, 18.8, -0.06),
     };
   }, [sampler]);
 
   return (
     <group name="SpawnChunk00_Full33MBTavernAndVillage">
-      {/* FULL 33.84 MB Original Master Tavern with 7 Interactive Hinged Doors & Real Furnished Interior */}
+      {/* Main Tavern (hero Meshy exterior in web preview; full enterable master tavern + interior when bundled) */}
       <group position={groundProps.tavern}>
-        <TimberLobbyBuilding worldMode />
-        <EditableTavernPropsLayer readOnly />
+        <TimberLobbyBuilding worldMode onFallbackStateChange={setIsExteriorFallback} />
+        {!isExteriorFallback && <EditableTavernPropsLayer readOnly />}
 
         {/* Warm Interior Hall Glow (visible through windows & opened double doors!) */}
         <pointLight
@@ -339,12 +364,116 @@ function SpawnChunkTavernHub({
 }
 
 /**
+ * 3D Rigged Building-Front NPCs & Active Quest Waypoint Pillars:
+ * Renders Starter Village + streamed POI + DM-placed NPCs with clickable golden quest markers.
+ */
+function WorldNpcAndQuestLayer({
+  npcs,
+  progress,
+  onSelectNpc,
+}: {
+  npcs: readonly WorldNpcSpec[];
+  progress: PlayerQuestProgressState;
+  onSelectNpc: (npc: WorldNpcSpec) => void;
+}) {
+  const beaconGroupRef = useRef<THREE.Group | null>(null);
+
+  useFrame((state) => {
+    if (!beaconGroupRef.current) return;
+    const t = state.clock.getElapsedTime();
+    beaconGroupRef.current.children.forEach((child, idx) => {
+      child.rotation.y = t * 1.4 + idx * 0.7;
+    });
+  });
+
+  const activeQuestNpcs = useMemo(
+    () => npcs.filter((n) => progress.activeQuestNpcIds.includes(n.id)),
+    [npcs, progress.activeQuestNpcIds]
+  );
+
+  return (
+    <group name="WorldSeedNpcs">
+      {npcs.map((npc) => {
+        const isDone = progress.completedQuestNpcIds.includes(npc.id);
+        const isReady = progress.readyToTurnInNpcIds.includes(npc.id);
+        const isActive = progress.activeQuestNpcIds.includes(npc.id);
+        const beaconColor = isDone
+          ? '#64748b'
+          : isReady
+            ? '#34d399'
+            : isActive
+              ? '#38bdf8'
+              : '#fbbf24';
+
+        return (
+          <group
+            key={npc.id}
+            position={[npc.x, npc.y, npc.z]}
+            rotation={[0, npc.rotY, 0]}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectNpc(npc);
+            }}
+            onPointerOver={() => {
+              document.body.style.cursor = 'pointer';
+            }}
+            onPointerOut={() => {
+              document.body.style.cursor = 'auto';
+            }}
+          >
+            <AssetModelLoader
+              url={npc.avatarUrl}
+              targetHeightMeters={npc.heightMeters}
+              playAnimation="Idle"
+              castShadow
+              receiveShadow
+            />
+            {/* Subtle glowing ground halo + overhead quest crystal */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+              <ringGeometry args={[0.72, 0.92, 24]} />
+              <meshBasicMaterial color={beaconColor} transparent opacity={isDone ? 0.25 : 0.72} side={THREE.DoubleSide} />
+            </mesh>
+            {!isDone && (
+              <mesh position={[0, npc.heightMeters + 0.65, 0]}>
+                <octahedronGeometry args={[0.24, 0]} />
+                <meshStandardMaterial
+                  color={beaconColor}
+                  emissive={beaconColor}
+                  emissiveIntensity={1.4}
+                  roughness={0.25}
+                />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
+
+      {/* Golden vertical target beacons for currently active quests */}
+      <group ref={beaconGroupRef}>
+        {activeQuestNpcs.map((npc) => (
+          <group key={`target-${npc.id}`} position={[npc.quest.targetX, npc.quest.targetY, npc.quest.targetZ]}>
+            <mesh position={[0, 12, 0]}>
+              <cylinderGeometry args={[0.18, 0.55, 24, 12, 1, true]} />
+              <meshBasicMaterial color="#fbbf24" transparent opacity={0.24} side={THREE.DoubleSide} depthWrite={false} />
+            </mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.14, 0]}>
+              <ringGeometry args={[2.2, 2.75, 28]} />
+              <meshBasicMaterial color="#fde047" transparent opacity={0.78} side={THREE.DoubleSide} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/**
  * Core R3F World Scene:
  * - PolyHaven 1K CC0 PBR Infinite Terrain
  * - Animated Fresnel & Shoreline-Foam Water
  * - Atmospheric Sky Dome
  * - Minecraft-style InfiniteChunkManager streaming around camera target
- * - Smooth WASD + Shift + Orbit exploration
+ * - Smooth WASD + Shift + Orbit exploration AND Horse Riding locomotion
  */
 function InfiniteWorldScene({
   seed,
@@ -353,6 +482,11 @@ function InfiniteWorldScene({
   stylePreset,
   renderRadius,
   teleportNonce,
+  focusTarget,
+  isRidingHorse,
+  npcs,
+  progress,
+  onSelectNpc,
   brush,
   dmProps,
   onPlaceProp,
@@ -365,6 +499,11 @@ function InfiniteWorldScene({
   stylePreset: HybridWorldStylePreset;
   renderRadius: number;
   teleportNonce: number;
+  focusTarget: { x: number; z: number; nonce: number } | null;
+  isRidingHorse: boolean;
+  npcs: readonly WorldNpcSpec[];
+  progress: PlayerQuestProgressState;
+  onSelectNpc: (npc: WorldNpcSpec) => void;
   brush: DmBrushId | null;
   dmProps: readonly DmPlacedProp[];
   onPlaceProp: (hit: THREE.Vector3) => void;
@@ -373,6 +512,10 @@ function InfiniteWorldScene({
 }) {
   const { gl, scene, camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const horseRigRef = useRef<THREE.Group | null>(null);
+  const horsePosRef = useRef(new THREE.Vector3(-11.2, 8.5, 5.2));
+  const horseYawRef = useRef(0.45);
+  const lastHoofAtRef = useRef(0);
   const sunLightRef = useRef<THREE.DirectionalLight | null>(null);
   const skyMeshRef = useRef<THREE.Mesh | null>(null);
   const keysRef = useRef<Set<string>>(new Set());
@@ -505,6 +648,7 @@ function InfiniteWorldScene({
     } else {
       camera.lookAt(0, sy + 5.2, 2);
     }
+    horsePosRef.current.set(-11.2, sampler.sampleHeight(-11.2, 5.2), 5.2);
     const stats = chunkManager.prewarmAround(0, 0, Math.min(renderRadius, 2));
     onTelemetry({
       x: 0,
@@ -516,11 +660,42 @@ function InfiniteWorldScene({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sampler, teleportNonce]);
 
+  // Smooth jump camera/horse to a selected NPC or Quest Target waypoint
+  useEffect(() => {
+    if (!focusTarget) return;
+    const ty = sampler.sampleHeight(focusTarget.x, focusTarget.z);
+    if (isRidingHorse) {
+      horsePosRef.current.set(focusTarget.x, ty, focusTarget.z);
+    }
+    camera.position.set(focusTarget.x + 12, ty + 9.5, focusTarget.z + 15);
+    if (controlsRef.current) {
+      controlsRef.current.target.set(focusTarget.x, ty + 2.2, focusTarget.z);
+      controlsRef.current.update();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusTarget]);
+
+  // Snap horse right to explorer focus when mounting!
+  useEffect(() => {
+    if (!isRidingHorse || !controlsRef.current) return;
+    const hx = controlsRef.current.target.x;
+    const hz = controlsRef.current.target.z;
+    const hy = sampler.sampleHeight(hx, hz);
+    horsePosRef.current.set(hx, hy, hz);
+    camera.position.set(
+      hx - Math.sin(horseYawRef.current) * 11,
+      hy + 6.5,
+      hz - Math.cos(horseYawRef.current) * 11
+    );
+    controlsRef.current.target.set(hx, hy + 2.1, hz);
+    controlsRef.current.update();
+  }, [isRidingHorse, sampler, camera]);
+
   // Keyboard listener for WASD + Arrow + Shift sprint exploration
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       keysRef.current.add(e.key.toLowerCase());
     };
     const onUp = (e: KeyboardEvent) => {
@@ -554,8 +729,68 @@ function InfiniteWorldScene({
     const controls = controlsRef.current;
     const keys = keysRef.current;
 
-    // 1. WASD / Arrow smooth free exploration
-    if (controls && keys.size > 0) {
+    // 1. WASD / Arrow smooth exploration OR Ground-Following Horse Riding!
+    if (isRidingHorse && controls) {
+      let fwd = 0;
+      let str = 0;
+      if (keys.has('w') || keys.has('arrowup')) fwd += 1;
+      if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
+      if (keys.has('d') || keys.has('arrowright')) str += 1;
+      if (keys.has('a') || keys.has('arrowleft')) str -= 1;
+
+      let moving = false;
+      if (fwd !== 0 || str !== 0) {
+        moving = true;
+        camera.getWorldDirection(forwardVec);
+        forwardVec.y = 0;
+        if (forwardVec.lengthSq() > 0.0001) forwardVec.normalize();
+        rightVec.crossVectors(forwardVec, upVec).normalize();
+
+        moveVec.set(0, 0, 0);
+        if (fwd !== 0) moveVec.addScaledVector(forwardVec, fwd);
+        if (str !== 0) moveVec.addScaledVector(rightVec, str);
+        if (moveVec.lengthSq() > 0.0001) {
+          moveVec.normalize();
+          const gallop = keys.has('shift') ? 1.85 : 1.0;
+          const rideSpeed = 34 * gallop * delta;
+          const nextX = horsePosRef.current.x + moveVec.x * rideSpeed;
+          const nextZ = horsePosRef.current.z + moveVec.z * rideSpeed;
+          const nextY = sampler.sampleHeight(nextX, nextZ);
+
+          // Prevent galloping deep underwater
+          if (nextY >= sampler.spec.seaLevel - 0.15) {
+            const dx = nextX - horsePosRef.current.x;
+            const dz = nextZ - horsePosRef.current.z;
+            horsePosRef.current.set(nextX, nextY, nextZ);
+            camera.position.x += dx;
+            camera.position.z += dz;
+            const targetYaw = Math.atan2(moveVec.x, moveVec.z);
+            let diff = targetYaw - horseYawRef.current;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            horseYawRef.current += diff * Math.min(1, delta * 9);
+          }
+
+          if (performance.now() - lastHoofAtRef.current > (keys.has('shift') ? 260 : 410)) {
+            lastHoofAtRef.current = performance.now();
+            playSfx('click');
+          }
+        }
+      }
+
+      const hy = sampler.sampleHeight(horsePosRef.current.x, horsePosRef.current.z);
+      horsePosRef.current.y = hy;
+      if (horseRigRef.current) {
+        const gallopBob = moving ? Math.abs(Math.sin(t * (keys.has('shift') ? 14 : 9.5))) * 0.24 : 0;
+        horseRigRef.current.position.set(horsePosRef.current.x, hy + gallopBob, horsePosRef.current.z);
+        horseRigRef.current.rotation.y = horseYawRef.current;
+        horseRigRef.current.rotation.x = moving ? Math.sin(t * 10) * 0.06 : 0;
+      }
+
+      controls.target.x = THREE.MathUtils.lerp(controls.target.x, horsePosRef.current.x, 0.22);
+      controls.target.y = THREE.MathUtils.lerp(controls.target.y, hy + 2.1, 0.22);
+      controls.target.z = THREE.MathUtils.lerp(controls.target.z, horsePosRef.current.z, 0.22);
+    } else if (controls && keys.size > 0) {
       let fwd = 0;
       let str = 0;
       let vert = 0;
@@ -602,8 +837,8 @@ function InfiniteWorldScene({
     }
 
     // Focus point for chunk streaming & dynamic sun shadows
-    const fx = controls ? controls.target.x : camera.position.x;
-    const fz = controls ? controls.target.z : camera.position.z;
+    const fx = isRidingHorse ? horsePosRef.current.x : controls ? controls.target.x : camera.position.x;
+    const fz = isRidingHorse ? horsePosRef.current.z : controls ? controls.target.z : camera.position.z;
 
     // 2. Keep sky dome centered on camera for infinite horizon
     if (skyMeshRef.current) {
@@ -671,6 +906,29 @@ function InfiniteWorldScene({
 
       {/* Chunk (0, 0) Full 33.84 MB Interactive Master Tavern & Meshy Village Square */}
       <SpawnChunkTavernHub sampler={sampler} isNight={lighting === 'moonlit-night'} />
+
+      {/* Deterministic Seed Building-Front NPCs & Active Quest Waypoint Pillars */}
+      <WorldNpcAndQuestLayer npcs={npcs} progress={progress} onSelectNpc={onSelectNpc} />
+
+      {/* Rideable Meshy Ironclad Horse + Knight Rider when Mounted */}
+      {isRidingHorse && (
+        <group ref={horseRigRef} name="MountedHorseRig">
+          <AssetModelLoader
+            url="./models/external/horse_ironclad_steed_rigged.glb"
+            targetHeightMeters={2.35}
+            castShadow
+            receiveShadow
+          />
+          <group position={[0, 1.32, 0.06]}>
+            <AssetModelLoader
+              url="./models/kits/kaykit-adventurers/Knight.glb"
+              targetHeightMeters={1.65}
+              playAnimation="Idle"
+              castShadow
+            />
+          </group>
+        </group>
+      )}
 
       <OrbitControls
         ref={controlsRef}
@@ -794,9 +1052,18 @@ export function WorldForgeView() {
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [renderRadius, setRenderRadius] = useState<number>(isSoftwareGl ? 3 : 4);
-  const [showControls, setShowControls] = useState(true);
+  const [showControls, setShowControls] = useState(false);
+  const [showDmEconomy, setShowDmEconomy] = useState(false);
   const [hideHud, setHideHud] = useState(false);
   const [teleportNonce, setTeleportNonce] = useState(0);
+  const [focusTarget, setFocusTarget] = useState<{ x: number; z: number; nonce: number } | null>(null);
+  const [isRidingHorse, setIsRidingHorse] = useState(false);
+  const [autoSpawnNpcOnDmBuild, setAutoSpawnNpcOnDmBuild] = useState(true);
+  const [dmEconomy, setDmEconomy] = useState<DmEconomyState>(DEFAULT_DM_ECONOMY);
+  const [questProgress, setQuestProgress] = useState<PlayerQuestProgressState>(INITIAL_PLAYER_PROGRESS);
+  const [dmNpcs, setDmNpcs] = useState<WorldNpcSpec[]>([]);
+  const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
+  const [samplerNonce, setSamplerNonce] = useState(0);
   const { muted, toggleMute } = useSoundSettings();
 
   const minimapCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -813,12 +1080,137 @@ export function WorldForgeView() {
 
   const flashNotice = useCallback((msg: string) => {
     setNotice(msg);
-    window.setTimeout(() => setNotice((cur) => (cur === msg ? null : cur)), 2600);
+    window.setTimeout(() => setNotice((cur) => (cur === msg ? null : cur)), 2800);
   }, []);
 
   const handleSamplerReady = useCallback((s: InfiniteWorldSampler) => {
     samplerRef.current = s;
+    setSamplerNonce((n) => n + 1);
   }, []);
+
+  // Deterministic Starter Village NPCs + Streamed POI Building-Front NPCs
+  const seedNpcs = useMemo(() => {
+    const s = samplerRef.current;
+    const heightFn = (x: number, z: number) => (s ? s.sampleHeight(x, z) : 8.5);
+    const list: WorldNpcSpec[] = generateStarterVillageNpcs(activeSeed, heightFn);
+
+    if (s && telemetry.discovered.length > 0) {
+      let poiNpcBudget = 8;
+      for (const chunk of telemetry.discovered) {
+        if (poiNpcBudget <= 0) break;
+        if (chunk.cx === 0 && chunk.cz === 0) continue;
+        const plan = planChunkDecorations(s, chunk.cx, chunk.cz, stylePreset);
+        if (!plan.poi) continue;
+        const buildingRoles = new Set<NpcBuildingRole>(['inn', 'forge', 'market', 'tower', 'keep', 'home']);
+        const buildingAnchors = plan.poi.props
+          .filter((p) => buildingRoles.has(p.role as NpcBuildingRole))
+          .map((p, idx) => ({
+            id: `${plan.poi!.kind.toLowerCase()}-${idx}`,
+            role: p.role as NpcBuildingRole,
+            x: p.x,
+            z: p.z,
+            rotY: p.rotY,
+          }));
+        if (buildingAnchors.length > 0) {
+          const spawned = generatePoiBuildingNpcs(
+            activeSeed,
+            chunk.cx,
+            chunk.cz,
+            plan.poi.name,
+            buildingAnchors,
+            heightFn,
+            Math.min(2, poiNpcBudget)
+          );
+          list.push(...spawned);
+          poiNpcBudget -= spawned.length;
+        }
+      }
+    }
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSeed, stylePreset, samplerNonce, telemetry.discovered.length]);
+
+  const allNpcs = useMemo(() => [...seedNpcs, ...dmNpcs], [seedNpcs, dmNpcs]);
+
+  const selectedNpc = useMemo(
+    () => (selectedNpcId ? allNpcs.find((n) => n.id === selectedNpcId) ?? null : null),
+    [allNpcs, selectedNpcId]
+  );
+
+  // Nearest NPC within 16m for quick [F] interaction prompt
+  const nearestNpc = useMemo(() => {
+    let best: { npc: WorldNpcSpec; dist: number } | null = null;
+    for (const npc of allNpcs) {
+      const d = Math.hypot(telemetry.x - npc.x, telemetry.z - npc.z);
+      if (d <= 16 && (!best || d < best.dist)) {
+        best = { npc, dist: d };
+      }
+    }
+    return best;
+  }, [allNpcs, telemetry.x, telemetry.z]);
+
+  // First active quest for compact HUD compass tracker
+  const trackedActiveNpc = useMemo(() => {
+    const id = questProgress.activeQuestNpcIds[0];
+    return id ? allNpcs.find((n) => n.id === id) ?? null : null;
+  }, [allNpcs, questProgress.activeQuestNpcIds]);
+
+  // Check if player arrived at any active quest's target landmark (throttled via telemetry updates)
+  useEffect(() => {
+    if (questProgress.activeQuestNpcIds.length === 0) return;
+    for (const npcId of questProgress.activeQuestNpcIds) {
+      if (questProgress.readyToTurnInNpcIds.includes(npcId)) continue;
+      const npc = allNpcs.find((n) => n.id === npcId);
+      if (!npc) continue;
+      if (
+        isPointNearTarget(
+          telemetry.x,
+          telemetry.z,
+          npc.quest.targetX,
+          npc.quest.targetZ,
+          npc.quest.arrivalRadius
+        )
+      ) {
+        setQuestProgress((prev) => markQuestObjectiveReached(prev, npcId));
+        playSfx('click');
+        flashNotice(
+          isAz
+            ? `✨ Hədəfə çatdın! ${npc.name} yanına qayıt və ödülü al!`
+            : `✨ Target reached! Return to ${npc.name} to claim your reward!`
+        );
+      }
+    }
+  }, [telemetry.x, telemetry.z, allNpcs, questProgress.activeQuestNpcIds, questProgress.readyToTurnInNpcIds, isAz, flashNotice]);
+
+  // Global keyboard shortcuts: [H] Mount/Dismount Horse, [F] Talk to nearby NPC
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const key = e.key.toLowerCase();
+      if (key === 'h') {
+        setIsRidingHorse((prev) => {
+          const next = !prev;
+          playSfx('click');
+          flashNotice(
+            next
+              ? isAz
+                ? '🐎 Ata mindin! WASD ilə çap · Shift sürətli çap · H düş'
+                : '🐎 Mounted horse! WASD ride · Shift gallop · H dismount'
+              : isAz
+                ? 'Atdan düşdün'
+                : 'Dismounted horse'
+          );
+          return next;
+        });
+      } else if (key === 'f' && nearestNpc) {
+        playSfx('click');
+        setSelectedNpcId(nearestNpc.npc.id);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [nearestNpc, isAz, flashNotice]);
 
   const handlePlaceProp = useCallback(
     (hit: THREE.Vector3) => {
@@ -829,11 +1221,58 @@ export function WorldForgeView() {
         return;
       }
       dmSerialRef.current += 1;
-      const prop = createDmPlacedProp(brush, stylePreset, hit, dmSerialRef.current, Math.random() * Math.PI * 2);
+      const rotY = Math.random() * Math.PI * 2;
+      const prop = createDmPlacedProp(brush, stylePreset, hit, dmSerialRef.current, rotY);
       setDmProps((prev) => [...prev, prop]);
       playSfx('click');
+
+      if (autoSpawnNpcOnDmBuild && (brush === 'house' || brush === 'forge' || brush === 'campfire')) {
+        const role: NpcBuildingRole =
+          brush === 'house' ? 'home' : brush === 'forge' ? 'forge' : 'camp';
+        const s = samplerRef.current;
+        const dmNpc = createDmBuildingNpc(
+          activeSeed,
+          prop.id,
+          role,
+          hit.x,
+          hit.z,
+          rotY,
+          (x, z) => (s ? s.sampleHeight(x, z) : hit.y)
+        );
+        setDmNpcs((prev) => [...prev, dmNpc]);
+        flashNotice(
+          isAz
+            ? `🧑‍🌾 ${dmNpc.name} binanın önündə avtomatik yaradıldı!`
+            : `🧑‍🌾 ${dmNpc.name} auto-spawned in front of your building!`
+        );
+      }
     },
-    [brush, stylePreset, flashNotice, isAz]
+    [brush, stylePreset, flashNotice, isAz, autoSpawnNpcOnDmBuild, activeSeed]
+  );
+
+  const handleAcceptQuest = useCallback(
+    (npcId: string) => {
+      setQuestProgress((prev) => acceptNpcQuest(prev, npcId));
+      flashNotice(isAz ? '📜 Görəv qəbul edildi! Qızıl sütuna doğru get!' : '📜 Quest accepted! Follow the golden beacon!');
+    },
+    [isAz, flashNotice]
+  );
+
+  const handleCompleteQuest = useCallback(
+    (npc: WorldNpcSpec) => {
+      setQuestProgress((prev) => {
+        const { nextState, awardedGold, awardedItem } = completeNpcQuest(prev, npc, dmEconomy);
+        if (awardedGold > 0) {
+          flashNotice(
+            isAz
+              ? `🪙 +${awardedGold} Qızıl & ${awardedItem?.emoji ?? ''} ${awardedItem?.nameAz ?? ''} qazandın!`
+              : `🪙 Earned +${awardedGold} Gold & ${awardedItem?.emoji ?? ''} ${awardedItem?.nameEn ?? ''}!`
+          );
+        }
+        return nextState;
+      });
+    },
+    [dmEconomy, isAz, flashNotice]
   );
 
   const handleExportZip = useCallback(async () => {
@@ -850,6 +1289,13 @@ export function WorldForgeView() {
         dmProps,
         minimap: minimapCanvasRef.current,
         sampler: samplerRef.current ?? undefined,
+        dmEconomy: {
+          goldMultiplier: dmEconomy.goldMultiplier,
+          globalBonusGold: dmEconomy.globalBonusGold,
+          overrideCount: Object.keys(dmEconomy.overrides).length,
+          overrides: dmEconomy.overrides,
+        },
+        npcCount: allNpcs.length,
       });
       flashNotice(isAz ? `${res.filename} yükləndi!` : `Downloaded ${res.filename}`);
     } catch {
@@ -857,7 +1303,7 @@ export function WorldForgeView() {
     } finally {
       setExporting(false);
     }
-  }, [activeSeed, archetype, stylePreset, lighting, telemetry.discovered, dmProps, flashNotice, isAz]);
+  }, [activeSeed, archetype, stylePreset, lighting, telemetry.discovered, dmProps, dmEconomy, allNpcs.length, flashNotice, isAz]);
 
   const handleApplySeed = useCallback(() => {
     const cleaned = seedInput.trim().toUpperCase() || 'MIST-VALE-42';
@@ -892,6 +1338,23 @@ export function WorldForgeView() {
     setActiveView('landing');
   };
 
+  const handleToggleHorse = () => {
+    playSfx('click');
+    setIsRidingHorse((prev) => {
+      const next = !prev;
+      flashNotice(
+        next
+          ? isAz
+            ? '🐎 Ata mindin! WASD ilə sür · Shift sürətli çap'
+            : '🐎 Mounted steed! WASD ride · Shift gallop'
+          : isAz
+            ? 'Atdan düşdün'
+            : 'Dismounted steed'
+      );
+      return next;
+    });
+  };
+
   return (
     <div className="wf-shell" data-testid="world-forge-view">
       {/* Full-Viewport 3D Infinite World Canvas */}
@@ -914,6 +1377,14 @@ export function WorldForgeView() {
             stylePreset={stylePreset}
             renderRadius={renderRadius}
             teleportNonce={teleportNonce}
+            focusTarget={focusTarget}
+            isRidingHorse={isRidingHorse}
+            npcs={allNpcs}
+            progress={questProgress}
+            onSelectNpc={(npc) => {
+              playSfx('click');
+              setSelectedNpcId(npc.id);
+            }}
             brush={brush}
             dmProps={dmProps}
             onPlaceProp={handlePlaceProp}
@@ -928,21 +1399,60 @@ export function WorldForgeView() {
         <div className="wf-topbar-left">
           <button type="button" className="showcase-back-btn" onClick={handleBackToLobby}>
             <ArrowLeft size={15} />
-            <span>{isAz ? 'Tavernaya Qayıt' : 'Back to Tavern'}</span>
+            <span>{isAz ? 'Taverna' : 'Tavern'}</span>
           </button>
 
           <div className="showcase-brand-badge">
             <Flame size={15} className="showcase-brand-icon" />
             <div>
-              <strong>{isAz ? '3D Canlı Dünya · World Forge' : '3D Living World · World Forge'}</strong>
+              <strong>{isAz ? '3D Açıq Dünya · World Forge' : '3D Open World · World Forge'}</strong>
               <span className="showcase-ratio-sub">
-                Seed: {activeSeed} · {isAz ? 'Sonsuz Çank Axını + PolyHaven PBR' : 'Infinite Chunks + PolyHaven PBR'}
+                Seed: {activeSeed} · {allNpcs.length} NPC
               </span>
             </div>
+          </div>
+
+          {/* Player Gold & Inventory Compact Pill */}
+          <div className="wf-gold-hud-pill" data-testid="wf-player-gold-pill">
+            <Coins size={14} className="wf-gold-icon" />
+            <strong>{questProgress.gold}</strong>
+            <span>{isAz ? 'Qızıl' : 'Gold'}</span>
+            {questProgress.inventory.length > 0 && (
+              <span className="wf-inv-count">🎒 {questProgress.inventory.length}</span>
+            )}
           </div>
         </div>
 
         <div className="wf-topbar-right">
+          <button
+            type="button"
+            className={`wf-pill-btn ${isRidingHorse ? 'is-active' : ''}`}
+            onClick={handleToggleHorse}
+            data-testid="wf-horse-ride-btn"
+            title={isAz ? 'Ata min / atdan düş (H)' : 'Mount / dismount horse (H)'}
+          >
+            <span>🐎</span>
+            <span>
+              {isRidingHorse
+                ? isAz
+                  ? 'Atdan Düş [H]'
+                  : 'Dismount [H]'
+                : isAz
+                  ? 'Ata Min [H]'
+                  : 'Ride Horse [H]'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`wf-pill-btn ${showDmEconomy ? 'is-active' : ''}`}
+            onClick={() => setShowDmEconomy((v) => !v)}
+            data-testid="wf-dm-economy-btn"
+          >
+            <Crown size={14} />
+            <span>{isAz ? 'DM Qızıl & NPC' : 'DM Gold & NPC'}</span>
+          </button>
+
           <button
             type="button"
             className="wf-pill-btn"
@@ -950,16 +1460,7 @@ export function WorldForgeView() {
             title={isAz ? 'Başlanğıc Tavernasına qayıt (0, 0)' : 'Teleport to Spawn Tavern (0, 0)'}
           >
             <Home size={14} />
-            <span>{isAz ? 'Taverna (0,0)' : 'Spawn (0,0)'}</span>
-          </button>
-
-          <button
-            type="button"
-            className="wf-pill-btn"
-            onClick={() => setActiveView('world-atlas')}
-          >
-            <MapIcon size={14} />
-            <span>{isAz ? '2D Atlas' : '2D Atlas'}</span>
+            <span>{isAz ? 'Kənd (0,0)' : 'Village'}</span>
           </button>
 
           <button
@@ -968,7 +1469,7 @@ export function WorldForgeView() {
             onClick={() => setShowControls((v) => !v)}
           >
             <Sliders size={14} />
-            <span>{isAz ? 'Dünya Ayarları' : 'World Controls'}</span>
+            <span>{isAz ? 'Dünya' : 'World'}</span>
           </button>
 
           <button
@@ -979,7 +1480,16 @@ export function WorldForgeView() {
             title={isAz ? 'Dünyanı ZIP (JSON + Minimap + README) kimi yüklə' : 'Export World as ZIP'}
           >
             <Download size={14} />
-            <span>{exporting ? (isAz ? 'Hazırlanır…' : 'Exporting…') : isAz ? 'ZIP İxrac Et' : 'Export ZIP'}</span>
+            <span>{exporting ? '…' : 'ZIP'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="wf-icon-btn"
+            onClick={() => setActiveView('world-atlas')}
+            title={isAz ? '2D Atlas' : '2D Atlas'}
+          >
+            <MapIcon size={14} />
           </button>
 
           <button
@@ -1009,6 +1519,139 @@ export function WorldForgeView() {
           </button>
         </div>
       </header>
+
+      {/* Active Quest Compact Tracker Pill (Top-Left when a quest is accepted) */}
+      {!hideHud && trackedActiveNpc && (
+        <div className="wf-active-quest-tracker" data-testid="wf-active-quest-tracker">
+          {(() => {
+            const eff = computeEffectiveQuest(trackedActiveNpc.quest, dmEconomy);
+            const dist = Math.round(
+              Math.hypot(telemetry.x - trackedActiveNpc.quest.targetX, telemetry.z - trackedActiveNpc.quest.targetZ)
+            );
+            const isReady = questProgress.readyToTurnInNpcIds.includes(trackedActiveNpc.id);
+            return (
+              <>
+                <div className="wf-tracker-head">
+                  <ScrollText size={13} />
+                  <strong>{isAz ? eff.titleAz : eff.titleEn}</strong>
+                </div>
+                <div className="wf-tracker-sub">
+                  <span>
+                    {isReady
+                      ? isAz
+                        ? `✓ ${trackedActiveNpc.name} yanına qayıt!`
+                        : `✓ Return to ${trackedActiveNpc.name}!`
+                      : `${isAz ? trackedActiveNpc.quest.targetLabelAz : trackedActiveNpc.quest.targetLabelEn} · ${dist}m`}
+                  </span>
+                  <span className="wf-tracker-gold">🪙 {eff.goldReward}</span>
+                </div>
+                <div className="wf-tracker-btns">
+                  <button
+                    type="button"
+                    className="wf-mini-btn"
+                    onClick={() =>
+                      setFocusTarget({
+                        x: isReady ? trackedActiveNpc.x : trackedActiveNpc.quest.targetX,
+                        z: isReady ? trackedActiveNpc.z : trackedActiveNpc.quest.targetZ,
+                        nonce: Date.now(),
+                      })
+                    }
+                  >
+                    <Navigation size={11} />
+                    <span>{isAz ? 'Yönəl' : 'Go'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="wf-mini-btn is-gold"
+                    onClick={() => setSelectedNpcId(trackedActiveNpc.id)}
+                  >
+                    {isReady ? (isAz ? 'Ödülü Al' : 'Claim') : isAz ? 'Detal' : 'Open'}
+                  </button>
+                </div>
+              </>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* Nearby NPC Floating Prompt [F] */}
+      {!hideHud && nearestNpc && !selectedNpc && (
+        <button
+          type="button"
+          className="wf-near-npc-prompt"
+          onClick={() => {
+            playSfx('click');
+            setSelectedNpcId(nearestNpc.npc.id);
+          }}
+          data-testid="wf-near-npc-prompt"
+        >
+          <span className="wf-key-cap">F</span>
+          <span>
+            {isAz
+              ? `${nearestNpc.npc.name} (${nearestNpc.npc.roleAz}) ilə danış`
+              : `Talk to ${nearestNpc.npc.name} (${nearestNpc.npc.roleEn})`}
+          </span>
+        </button>
+      )}
+
+      {/* NPC Quest & DM Override Dialog */}
+      {!hideHud && selectedNpc && (
+        <NpcQuestDialogModal
+          npc={selectedNpc}
+          isAz={isAz}
+          progress={questProgress}
+          economy={dmEconomy}
+          playerX={telemetry.x}
+          playerZ={telemetry.z}
+          onClose={() => setSelectedNpcId(null)}
+          onAccept={handleAcceptQuest}
+          onComplete={handleCompleteQuest}
+          onTravelToTarget={(x, z) => setFocusTarget({ x, z, nonce: Date.now() })}
+          onUpdateOverride={(npcId, patch) =>
+            setDmEconomy((prev) => ({
+              ...prev,
+              overrides: {
+                ...prev.overrides,
+                [npcId]: { ...prev.overrides[npcId], ...patch },
+              },
+            }))
+          }
+        />
+      )}
+
+      {/* Right-Side Live DM Economy, Gold Multiplier & Seed NPC Directory */}
+      {!hideHud && showDmEconomy && (
+        <DmEconomyPanel
+          isAz={isAz}
+          economy={dmEconomy}
+          progress={questProgress}
+          npcs={allNpcs}
+          autoSpawnNpcOnDmBuild={autoSpawnNpcOnDmBuild}
+          onToggleAutoSpawnNpc={() => setAutoSpawnNpcOnDmBuild((v) => !v)}
+          onChangeEconomy={(patch) => setDmEconomy((prev) => ({ ...prev, ...patch }))}
+          onAdjustGold={(delta) => {
+            setQuestProgress((prev) => applyDmGoldAdjustment(prev, delta));
+            flashNotice(
+              delta >= 0
+                ? isAz
+                  ? `👑 DM +${delta} Qızıl verdi!`
+                  : `👑 DM granted +${delta} Gold!`
+                : isAz
+                  ? `👑 DM ${delta} Qızıl çıxdı`
+                  : `👑 DM deducted ${delta} Gold`
+            );
+          }}
+          onFocusNpc={(npc) => {
+            setFocusTarget({ x: npc.x, z: npc.z, nonce: Date.now() });
+            playSfx('click');
+          }}
+          onOpenNpcDialog={(npc) => {
+            setSelectedNpcId(npc.id);
+            playSfx('click');
+          }}
+          onClose={() => setShowDmEconomy(false)}
+        />
+      )}
 
       {/* Left World Generator & Chunk Control Panel */}
       {!hideHud && showControls && (

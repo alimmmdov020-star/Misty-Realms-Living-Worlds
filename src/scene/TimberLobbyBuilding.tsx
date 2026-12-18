@@ -31,44 +31,84 @@ function findDoorAncestor(obj: THREE.Object3D | null): TavernDoorId | null {
   return null;
 }
 
-let cachedMasterScene: THREE.Group | null = null;
-let masterLoadPromise: Promise<THREE.Group> | null = null;
+const cachedScenes: Partial<Record<string, THREE.Group>> = {};
+const loadPromises: Partial<Record<string, Promise<THREE.Group>>> = {};
+let masterAvailable: boolean | null = null;
 
-function loadMasterTimberLobby(): Promise<THREE.Group> {
-  if (cachedMasterScene) return Promise.resolve(cachedMasterScene);
-  if (masterLoadPromise) return masterLoadPromise;
+async function checkGlbAvailable(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, { method: 'HEAD' });
+    if (!res.ok) return false;
+    const ct = res.headers.get('content-type') ?? '';
+    return !ct.includes('text/html');
+  } catch {
+    return false;
+  }
+}
+
+function loadGlbScene(url: string): Promise<THREE.Group> {
+  const existing = cachedScenes[url];
+  if (existing) return Promise.resolve(existing);
+  const inflight = loadPromises[url];
+  if (inflight) return inflight;
 
   const loader = new GLTFLoader();
-  masterLoadPromise = new Promise((resolve, reject) => {
+  const promise = new Promise<THREE.Group>((resolve, reject) => {
     loader.load(
-      './models/timber_lobby_master.glb',
+      url,
       (gltf) => {
-        cachedMasterScene = gltf.scene;
+        cachedScenes[url] = gltf.scene;
         resolve(gltf.scene);
       },
       undefined,
       (err) => {
-        masterLoadPromise = null;
+        delete loadPromises[url];
         reject(err);
       }
     );
   });
-  return masterLoadPromise;
+  loadPromises[url] = promise;
+  return promise;
+}
+
+async function loadBestTimberLobby(preferExteriorFallback: boolean): Promise<{ scene: THREE.Group; isFallback: boolean }> {
+  if (masterAvailable === null) {
+    masterAvailable = await checkGlbAvailable('./models/timber_lobby_master.glb');
+  }
+  if (masterAvailable) {
+    try {
+      const scene = await loadGlbScene('./models/timber_lobby_master.glb');
+      return { scene, isFallback: false };
+    } catch {
+      masterAvailable = false;
+    }
+  }
+  const fallbackUrl = preferExteriorFallback
+    ? './models/tavern_lobby_exterior_hero.glb'
+    : './models/tavern_lobby_interior_shell.glb';
+  const scene = await loadGlbScene(fallbackUrl);
+  return { scene, isFallback: true };
 }
 
 /**
  * Renders `timber_lobby_master.glb` at exact (0,0,0) with ALL 7 doors (`Door_Entry_L/R` & `Door_Room_01..05`)
- * smoothly swinging open/closed on their real wrought-iron hinge axes when clicked!
+ * smoothly swinging open/closed on their real wrought-iron hinge axes when clicked.
+ * Falls back seamlessly to `tavern_lobby_interior_shell.glb` / `tavern_lobby_exterior_hero.glb` when the
+ * 34 MB master file is omitted from web preview builds.
  */
 export function TimberLobbyBuilding({
   onEnterFromExterior,
   worldMode = false,
+  onFallbackStateChange,
 }: {
   onEnterFromExterior?: () => void;
   /** When true (inside World Forge open world), clicking doors swings them open in-place without switching scenes */
   worldMode?: boolean;
+  /** Reports whether the closed exterior hero fallback is active instead of the full enterable master `.glb` */
+  onFallbackStateChange?: (isFallback: boolean) => void;
 }) {
   const [sceneClone, setSceneClone] = useState<THREE.Group | null>(null);
+  const [isFallbackScene, setIsFallbackScene] = useState(false);
   const doorNodesRef = useRef<Partial<Record<TavernDoorId, THREE.Object3D>>>({});
   const baseYawRef = useRef<Partial<Record<TavernDoorId, number>>>({});
 
@@ -77,14 +117,32 @@ export function TimberLobbyBuilding({
   const toggleDoor = useTavernLayoutStore((s) => s.toggleDoor);
   const setFrontDoorsOpen = useTavernLayoutStore((s) => s.setFrontDoorsOpen);
 
+  // In World Forge open world, never render the plain beige interior-only box as an outdoor building:
+  // use the real stylized Meshy exterior hero tavern whenever `timber_lobby_master.glb` is absent!
+  const preferExteriorFallback = worldMode || lobbyStage === 'exterior';
+
   useEffect(() => {
     let cancelled = false;
-    loadMasterTimberLobby()
-      .then((master) => {
+    loadBestTimberLobby(preferExteriorFallback)
+      .then(({ scene: master, isFallback }) => {
         if (cancelled) return;
         const cloned = master.clone(true);
         const foundDoors: Partial<Record<TavernDoorId, THREE.Object3D>> = {};
         const baseYaws: Partial<Record<TavernDoorId, number>> = {};
+
+        if (isFallback && preferExteriorFallback) {
+          // Ground & scale the Meshy exterior hero building cleanly onto the courtyard
+          const box = new THREE.Box3().setFromObject(cloned);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          if (size.y > 0.01) {
+            const scale = 11.2 / size.y;
+            cloned.scale.setScalar(scale);
+            cloned.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+          }
+        }
 
         cloned.traverse((child) => {
           if (DOOR_NAMES.has(child.name as TavernDoorId)) {
@@ -100,16 +158,18 @@ export function TimberLobbyBuilding({
 
         doorNodesRef.current = foundDoors;
         baseYawRef.current = baseYaws;
+        setIsFallbackScene(isFallback);
+        onFallbackStateChange?.(isFallback);
         setSceneClone(cloned);
       })
       .catch((err) => {
-        console.error('Failed to load timber_lobby_master.glb:', err);
+        console.warn('Failed to load tavern lobby shell:', err);
       });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [preferExteriorFallback, onFallbackStateChange]);
 
   useFrame((_, delta) => {
     const nodes = doorNodesRef.current;
@@ -176,8 +236,8 @@ export function TimberLobbyBuilding({
         />
       )}
 
-      {/* Warm Cozy Interior Guest Room Lights behind Door_Room_01..05 so opened rooms glow warmly */}
-      {(lobbyStage === 'interior' || worldMode) && (
+      {/* Warm Cozy Interior Guest Room Lights behind Door_Room_01..05 (only needed with openable master doors) */}
+      {!isFallbackScene && (lobbyStage === 'interior' || worldMode) && (
         <>
           <pointLight position={[-5.2, 2.1, -7.6]} color="#ffc478" intensity={4.5} distance={7.5} decay={1.8} />
           <pointLight position={[5.2, 2.1, -7.6]} color="#ffc478" intensity={4.5} distance={7.5} decay={1.8} />

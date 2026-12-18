@@ -119,25 +119,6 @@ export const meshyAssetCatalog: MeshyAssetItem[] = [
     meshyPrompt: 'Built natively in Blender 5.0 (scripts/process_tavern_exterior_and_props_blender.py)',
   },
   {
-    id: 'boss-cave-spider-rigged',
-    fileName: 'boss_cave_spider_rigged.glb',
-    zone: 'Table 3',
-    polyBudget: '3k tris (29 bones)',
-    rigged: true,
-    source: 'blender_custom',
-    licenseNote: 'In-house Blender 5.0 8-leg rig (Walk, Idle, Attack_Lunge) — 100% commercial safe',
-    name: {
-      en: 'Cave Spider Boss (8-Leg Blender Rig)',
-      az: 'Mağara Hörümçəyi Boss (8-Ayaqlı Blender Rig)',
-    },
-    visualNote: {
-      en: 'Custom 29-bone 8-leg spider armature built in Blender 5.0 with alternating tetrapod Walk, Idle, and Attack_Lunge loops.',
-      az: 'Blender 5.0-da 29 sümüklə yığılmış 8 ayaqlı hörümçək bossu: real 4-4 yeriş (Walk), gözləmə (Idle) və sıçrayış hücumu (Attack_Lunge).',
-    },
-    meshyPrompt:
-      'Built natively in Blender 5.0 (scripts/build_test_spider_blender.py) or auto-rigged from any static spider via scripts/auto_rig_spider_glb.py',
-  },
-  {
     id: 'wizard-dm',
     fileName: 'wizard_master.glb',
     zone: 'Table 3',
@@ -346,40 +327,6 @@ export const meshyAssetCatalog: MeshyAssetItem[] = [
       az: 'Ağır balta və kəllə zirehli Ork Sərkərdə bossu — Blender 5.0-da rig edilib.',
     },
     meshyPrompt: 'Meshy Community CC0 (Noah Faye) + scripts/process_and_rig_community_assets.py --mode humanoid',
-  },
-  {
-    id: 'ext-prop-weapon-rack-rustic',
-    fileName: 'external/prop_weapon_rack_rustic.glb',
-    zone: 'Tavern',
-    polyBudget: '26k tris',
-    source: 'external_cc0',
-    licenseNote: 'Meshy Community CC0 by Caleb Sterling',
-    name: {
-      en: 'Rustic Wooden Medieval Weapon Rack',
-      az: 'Taxta Orta Əsr Silah Stendi',
-    },
-    visualNote: {
-      en: 'Timber weapon rack stocked with swords, battleaxes, quiver, and shields.',
-      az: 'Qılınc, balta, ox qabı və qalxanlarla dolu taxta silah stendi.',
-    },
-    meshyPrompt: 'Meshy Community CC0 (Caleb Sterling)',
-  },
-  {
-    id: 'ext-prop-knight-armor-stand',
-    fileName: 'external/prop_knight_armor_stand.glb',
-    zone: 'Tavern',
-    polyBudget: '26k tris',
-    source: 'external_cc0',
-    licenseNote: 'Meshy Community CC0 by xxflasterxx',
-    name: {
-      en: 'Full Plate Knight Armor on Stand',
-      az: 'Stenddə Tam Cəngavər Zirehi',
-    },
-    visualNote: {
-      en: 'Polished steel plate & chainmail armor mounted on a carved wooden stand.',
-      az: 'Taxta stend üzərində nümayiş olunan polad cəngavər zirehi.',
-    },
-    meshyPrompt: 'Meshy Community CC0 (xxflasterxx)',
   },
   {
     id: 'ext-fig-knight-miniature',

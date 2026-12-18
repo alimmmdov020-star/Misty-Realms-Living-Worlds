@@ -125,3 +125,35 @@
 4. **Add Web Audio SFX (`src/audio/soundEngine.ts`):** Use Prompt #3 in `docs/ARENA_AI_CLAUDE_PROMPTS.md`.
 5. **Final OpenGame Deploy & Meshy Sponsor Track X/Twitter Video** via **3D Vitrin → Video Rejimi (`V`)**.
 
+---
+
+## 7. Completed in Google AI Studio — UI Cleanup, Duplicate Removal & 3-Table Play Flow (2026-12-17)
+
+1. **Duplicate & Unused Bloat Removed (~86 MB freed cleanly):**
+   - Deleted exact duplicates & primitive test spider: `public/models/external/prop_knight_armor_stand.glb` (8.9 MB), `public/models/external/prop_weapon_rack_rustic.glb` (7.6 MB), `public/models/boss_cave_spider_rigged.glb` (211 KB), and updated references in `meshyAssetCatalog.ts` & `BuildingStudioView.tsx`.
+   - Deleted zero-reference CC0 kits: `public/models/kits/quaternius-village/` (58 MB), `kaykit-dungeon/` (8.7 MB), `kenney-town/` (2.5 MB), keeping all active runtime kits (`kaykit-adventurers`, `kaykit-skeletons`, `kaykit-medieval`, `kenney-nature`). Updated `src/data/cc0KitCatalog.ts`.
+   - Deleted dead legacy procedural scenes & scroll webpage bloat: `src/scene/TableOneStoryCards.tsx`, `src/scene/TableTwoFigurineMap.tsx`, `src/scene/TableThreeWizardWorld.tsx`, `src/components/CardsAndSheetSection.tsx`.
+2. **Procedural Clutter Replaced & Tavern Props Refined (`STORAGE_KEY` bumped to `v5`):**
+   - Upgraded `SeatedTableOneScene.tsx` to use authentic Meshy `.glb` furniture (`tavern_table_round.glb`, `tavern_chair.glb`, `tavern_fireplace.glb`, `tavern_candlestick.glb`, `ale_tankard.glb`) instead of primitive cylinders/boxes/cones.
+   - Upgraded `TavernExteriorShowcase` courtyard ground to PolyHaven grass & gravel road textures (`./textures/terrain/grass_diffuse.jpg`, `road_diffuse.jpg`).
+   - Refined `DEFAULT_TAVERN_ITEMS`: normalized `alchemist-corner-bench` height (`2.15m → 1.52m`) and tucked `bar-stool-1/2/3` cleanly up to the bar counter (`Z: -2.05 → -2.42`).
+3. **True 100vh Game Hub, 3-Table `"Oyna"` Flow, Detailed Mode Guides & Honest Roadmap Modal:**
+   - Locked landing view to 100vh (removed legacy website scroll section & bottom scroll arrow) and cleaned top bar to `3D Vitrin`, `Yol Xəritəsi`, Audio Mute, `EN/AZ`, and **`Oyna`**.
+   - Clicking **`Oyna`** pulls the tavern camera to `'overview'`, lights up all 3 floating 3D table pins, and opens the **3-Table Play Chooser** (`Masa I`, `Masa II`, `Masa III`).
+   - Selecting any of the 3 tables zooms directly onto it and opens `TableSettingsDrawer` with a rich bilingual **"Mod İzahı" (Mode Overview)** card explaining both current playable features and the full vision + direct **`3D VS Arenaya Gir & Döyüş`** / **`3D Canlı Dünyanı Aç`** launch CTAs.
+   - Added `src/components/RoadmapModal.tsx` (`Yol Xəritəsi`) transparently showing **Playable Now** vs **Next Up / Post-Jam**.
+
+### Tomorrow's Antigravity Sprint Checklist (When Account Limit Resets)
+1. **Custom Meshy Tavern & Hero Characters (Priority #1):**
+   - Generate & auto-rig our bespoke **Meshy Dwarf Barkeep** (`tavern_dwarf_barkeep_rigged.glb`), **Goblin/Dwarf Tavern Musicians**, and our own **Signature Hero Characters** (so we don't rely solely on KayKit heroes) — register them in `meshyShowcaseCatalog.ts` and place the Barkeep behind the L-Bar (`[0, 0, -4.35]`).
+   - Add the **Singing / Humming Dwarf Barkeep** comedic audio + animation scene after serving ale to players!
+2. **Mode 3 — Open-World RPG Gameplay (`WorldForgeView.tsx` & `chunkPopulator.ts`):**
+   - **Horse Riding:** Mount/dismount nearby Meshy horses (`E` key), third-person galloping controller + hoof SFX.
+   - **Auto-Placed Village NPCs & Quests:** Spawn rigged NPC quest-givers outside generated hamlet buildings (`inn`, `forge`, `cottage`) with interactive dialogue + simple objective tracker (e.g., clear shadow spider shrine, deliver supplies).
+   - **Camp Cooking & Eating/Drinking:** Interactive campfires/food buffs restoring stamina/HP.
+3. **Mode 1 — Tavern Social Chaos & Multiplayer Foundation:**
+   - Interactive **drink ale / eat tavern meal** actions at Table I and the Bar (with tankard clink & humorous animations).
+   - **Destructible Tavern Brawl Props:** Toggleable "Tavern Chaos" physics swapping intact chairs/crates/tankards with `wooden_crate_broken.glb` / `wooden_chest_broken.glb` + crash SFX.
+   - Optional WebRTC / party voice room bridge for friends playing tabletop D&D together.
+4. **Final OpenGame Jam Submission Polish:**
+   - Verify `timber_lobby_master.glb` + all models bundle cleanly for `npm run build`, record 60s **3D Vitrin Video Mode (`V`)** clip for Meshy Sponsor Track, and push final build!

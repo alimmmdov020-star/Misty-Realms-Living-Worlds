@@ -108,14 +108,6 @@ const READY_GLB_PROPS: readonly ReadyGlbCatalogItem[] = [
   { id: 'wooden_crate_broken', url: './models/wooden_crate_broken.glb', targetHeightMeters: 0.85, source: 'own_private', label: { en: 'Broken Crate', az: 'Qırıq Yeşik' } },
   { id: 'wooden_chest_broken', url: './models/wooden_chest_broken.glb', targetHeightMeters: 0.68, source: 'own_private', label: { en: 'Broken Chest', az: 'Qırıq Sandıq' } },
   { id: 'ale_tankard', url: './models/ale_tankard.glb', targetHeightMeters: 0.24, source: 'own_private', label: { en: 'Ale Tankard', az: 'Pivə Parçı' } },
-  {
-    id: 'boss_cave_spider_rigged',
-    url: './models/boss_cave_spider_rigged.glb',
-    targetHeightMeters: 1.15,
-    source: 'blender_custom',
-    animations: ['Walk', 'Idle', 'Attack_Lunge'],
-    label: { en: '8-Leg Spider Boss (Rig)', az: '8-Ayaq Hörümçək Boss' },
-  },
   // --- Meshy Community CC0 Assets (0 Coins · Optimized & Auto-Rigged in Blender 5.0) ---
   {
     id: 'boss_shadow_spider_rigged',
@@ -150,15 +142,15 @@ const READY_GLB_PROPS: readonly ReadyGlbCatalogItem[] = [
     label: { en: 'Orc Warlord Boss (Rig)', az: 'Ork Sərkərdə (Rig)' },
   },
   {
-    id: 'prop_weapon_rack_rustic',
-    url: './models/external/prop_weapon_rack_rustic.glb',
+    id: 'tavern_weapon_rack',
+    url: './models/tavern_weapon_rack.glb',
     targetHeightMeters: 1.55,
     source: 'external_cc0',
     label: { en: 'Rustic Weapon Rack', az: 'Silah Stendi' },
   },
   {
-    id: 'prop_knight_armor_stand',
-    url: './models/external/prop_knight_armor_stand.glb',
+    id: 'tavern_armor_stand',
+    url: './models/tavern_armor_stand.glb',
     targetHeightMeters: 1.92,
     source: 'external_cc0',
     label: { en: 'Knight Armor Stand', az: 'Cəngavər Zirehi' },
@@ -694,18 +686,18 @@ export function BuildingStudioView() {
   };
 
   const handleSpawnTestSpider = () => {
-    const existing = placedGlbs.find((p) => p.assetId === 'boss_cave_spider_rigged');
+    const existing = placedGlbs.find((p) => p.assetId === 'boss_shadow_spider_rigged');
     if (!existing) {
       setPlacedGlbs((prev) => [
         ...prev,
         {
           instanceId: `spider_test_${Date.now()}`,
-          assetId: 'boss_cave_spider_rigged',
-          url: './models/boss_cave_spider_rigged.glb',
-          targetHeightMeters: 1.15,
+          assetId: 'boss_shadow_spider_rigged',
+          url: './models/external/boss_shadow_spider_rigged.glb',
+          targetHeightMeters: 1.25,
           position: [2.2, 0, 2.6],
           rotationY: 0,
-          source: 'blender_custom',
+          source: 'external_cc0',
           playAnimation: spiderAnim,
         },
       ]);
@@ -776,8 +768,8 @@ export function BuildingStudioView() {
       },
       {
         instanceId: 'comm_weapon_rack',
-        assetId: 'prop_weapon_rack_rustic',
-        url: './models/external/prop_weapon_rack_rustic.glb',
+        assetId: 'tavern_weapon_rack',
+        url: './models/tavern_weapon_rack.glb',
         targetHeightMeters: 1.55,
         position: [-5.1, 0, -4.6],
         rotationY: 0,
@@ -785,8 +777,8 @@ export function BuildingStudioView() {
       },
       {
         instanceId: 'comm_knight_armor',
-        assetId: 'prop_knight_armor_stand',
-        url: './models/external/prop_knight_armor_stand.glb',
+        assetId: 'tavern_armor_stand',
+        url: './models/tavern_armor_stand.glb',
         targetHeightMeters: 1.92,
         position: [3.2, 0, -5.0],
         rotationY: 0,

@@ -24,6 +24,35 @@ export interface ModularMechanicsState {
   customDieSides: number;
 }
 
+export const MODE_TOUR_ORDER: readonly GameModeId[] = [
+  'story-cards',
+  'figurine-map',
+  'living-world',
+];
+const TOUR_STORAGE_KEY = 'misty_realms_mode_tour_seen_v1';
+
+function loadHasSeenTour(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(TOUR_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveHasSeenTour(seen: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (seen) {
+      window.localStorage.setItem(TOUR_STORAGE_KEY, '1');
+    } else {
+      window.localStorage.removeItem(TOUR_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 interface LandingState {
   activeView: AppWorkspaceView;
   lobbyStage: LobbyStageView;
@@ -31,6 +60,11 @@ interface LandingState {
   cameraResetNonce: number;
   hideLobbyHud: boolean;
   showTableDetails: boolean;
+  showPlayPicker: boolean;
+  showRoadmapModal: boolean;
+  activeInfoMode: GameModeId | null;
+  tourStep: number | null;
+  hasSeenTour: boolean;
   language: Language;
   selectedMode: GameModeId | null;
   hoveredMode: GameModeId | null;
@@ -43,6 +77,13 @@ interface LandingState {
   resetCamera: () => void;
   setHideLobbyHud: (hide: boolean) => void;
   setShowTableDetails: (show: boolean) => void;
+  setShowPlayPicker: (show: boolean) => void;
+  setShowRoadmapModal: (show: boolean) => void;
+  setActiveInfoMode: (mode: GameModeId | null) => void;
+  startModeTour: () => void;
+  nextTourStep: () => void;
+  prevTourStep: () => void;
+  finishModeTour: (showTablesAfter?: boolean) => void;
   setLanguage: (lang: Language) => void;
   selectMode: (mode: GameModeId | null) => void;
   toggleMode: (mode: GameModeId) => void;
@@ -93,6 +134,8 @@ function getInitialSelectedMode(): GameModeId | null {
   return null;
 }
 
+const initialSelected = getInitialSelectedMode();
+
 export const useLandingStore = create<LandingState>((set) => ({
   activeView: getInitialActiveView(),
   lobbyStage: getInitialLobbyStage(),
@@ -100,8 +143,13 @@ export const useLandingStore = create<LandingState>((set) => ({
   cameraResetNonce: 0,
   hideLobbyHud: getInitialHideLobbyHud(),
   showTableDetails: false,
+  showPlayPicker: false,
+  showRoadmapModal: false,
+  activeInfoMode: null,
+  tourStep: null,
+  hasSeenTour: loadHasSeenTour(),
   language: 'az',
-  selectedMode: getInitialSelectedMode(),
+  selectedMode: initialSelected,
   hoveredMode: null,
   tablePlayStyle: 'cards',
   showConceptImages: getInitialShowConceptImages(),
@@ -119,6 +167,9 @@ export const useLandingStore = create<LandingState>((set) => ({
       lobbyStage,
       selectedMode: lobbyStage === 'exterior' ? null : state.selectedMode,
       showTableDetails: false,
+      activeInfoMode: null,
+      tourStep: lobbyStage === 'exterior' ? null : state.tourStep,
+      showPlayPicker: lobbyStage === 'exterior' ? false : state.showPlayPicker,
       cameraResetNonce: state.cameraResetNonce + 1,
     })),
   setCameraAngle: (cameraAngle) =>
@@ -127,6 +178,8 @@ export const useLandingStore = create<LandingState>((set) => ({
       cameraAngle,
       selectedMode: null,
       showTableDetails: false,
+      activeInfoMode: null,
+      tourStep: null,
       cameraResetNonce: state.cameraResetNonce + 1,
     })),
   resetCamera: () =>
@@ -134,12 +187,83 @@ export const useLandingStore = create<LandingState>((set) => ({
       cameraResetNonce: state.cameraResetNonce + 1,
     })),
   setHideLobbyHud: (hideLobbyHud) => set({ hideLobbyHud }),
-  setShowTableDetails: (showTableDetails) => set({ showTableDetails }),
+  setShowTableDetails: (showTableDetails) =>
+    set((state) => ({
+      showTableDetails,
+      activeInfoMode: showTableDetails ? null : state.activeInfoMode,
+    })),
+  setShowPlayPicker: (showPlayPicker) => set({ showPlayPicker }),
+  setShowRoadmapModal: (showRoadmapModal) => set({ showRoadmapModal }),
+  setActiveInfoMode: (activeInfoMode) =>
+    set((state) => ({
+      activeInfoMode,
+      showTableDetails: activeInfoMode ? false : state.showTableDetails,
+    })),
+  startModeTour: () =>
+    set((state) => ({
+      lobbyStage: 'interior',
+      tourStep: 0,
+      selectedMode: MODE_TOUR_ORDER[0],
+      activeInfoMode: null,
+      showTableDetails: false,
+      showPlayPicker: false,
+      cameraResetNonce: state.cameraResetNonce + 1,
+    })),
+  nextTourStep: () =>
+    set((state) => {
+      if (state.tourStep === null) return state;
+      const next = state.tourStep + 1;
+      if (next >= MODE_TOUR_ORDER.length) {
+        saveHasSeenTour(true);
+        return {
+          tourStep: null,
+          hasSeenTour: true,
+          selectedMode: null,
+          cameraAngle: 'overview',
+          showPlayPicker: true,
+          activeInfoMode: null,
+          showTableDetails: false,
+          cameraResetNonce: state.cameraResetNonce + 1,
+        };
+      }
+      return {
+        tourStep: next,
+        selectedMode: MODE_TOUR_ORDER[next],
+        cameraResetNonce: state.cameraResetNonce + 1,
+      };
+    }),
+  prevTourStep: () =>
+    set((state) => {
+      if (state.tourStep === null || state.tourStep <= 0) return state;
+      const prev = state.tourStep - 1;
+      return {
+        tourStep: prev,
+        selectedMode: MODE_TOUR_ORDER[prev],
+        cameraResetNonce: state.cameraResetNonce + 1,
+      };
+    }),
+  finishModeTour: (showTablesAfter = true) =>
+    set((state) => {
+      saveHasSeenTour(true);
+      return {
+        tourStep: null,
+        hasSeenTour: true,
+        selectedMode: null,
+        cameraAngle: 'overview',
+        showPlayPicker: showTablesAfter,
+        activeInfoMode: null,
+        showTableDetails: false,
+        cameraResetNonce: state.cameraResetNonce + 1,
+      };
+    }),
   setLanguage: (language) => set({ language }),
   selectMode: (selectedMode) =>
     set((state) => ({
       selectedMode,
-      showTableDetails: selectedMode === null ? false : state.selectedMode === selectedMode ? state.showTableDetails : false,
+      tourStep: null,
+      activeInfoMode: null,
+      showPlayPicker: selectedMode === null ? state.showPlayPicker : false,
+      showTableDetails: false,
       cameraResetNonce: state.cameraResetNonce + 1,
     })),
   toggleMode: (mode) =>
@@ -147,6 +271,9 @@ export const useLandingStore = create<LandingState>((set) => ({
       const next = state.selectedMode === mode ? null : mode;
       return {
         selectedMode: next,
+        tourStep: null,
+        activeInfoMode: null,
+        showPlayPicker: false,
         showTableDetails: false,
         cameraResetNonce: state.cameraResetNonce + 1,
       };

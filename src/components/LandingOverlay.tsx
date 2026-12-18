@@ -6,6 +6,7 @@ import {
   Box,
   Camera,
   Check,
+  Compass,
   Copy,
   DoorOpen,
   Eye,
@@ -13,7 +14,7 @@ import {
   Flame,
   Globe,
   Home,
-  Map as MapIcon,
+  Info,
   Move,
   Play,
   Plus,
@@ -21,6 +22,7 @@ import {
   RotateCw,
   ScrollText,
   Sliders,
+  Sparkles,
   Swords,
   Trash2,
   Volume2,
@@ -48,6 +50,7 @@ import { useTableSettingsStore } from '../store/useTableSettingsStore';
 import { useGameEngineStore } from '../store/useGameEngineStore';
 import { TavernSceneCanvas } from '../scene/TavernSceneCanvas';
 import { TableSettingsDrawer } from './TableSettingsDrawer';
+import { ModeInfoOverlay } from './ModeInfoOverlay';
 
 const MODE_ORDER: GameModeId[] = ['story-cards', 'figurine-map', 'living-world'];
 
@@ -96,9 +99,15 @@ export function StickyNavbar() {
   const setActiveView = useLandingStore((s) => s.setActiveView);
   const lobbyStage = useLandingStore((s) => s.lobbyStage);
   const setLobbyStage = useLandingStore((s) => s.setLobbyStage);
-  const selectedMode = useLandingStore((s) => s.selectedMode);
+  const setCameraAngle = useLandingStore((s) => s.setCameraAngle);
   const selectMode = useLandingStore((s) => s.selectMode);
   const setShowTableDetails = useLandingStore((s) => s.setShowTableDetails);
+  const showPlayPicker = useLandingStore((s) => s.showPlayPicker);
+  const setShowPlayPicker = useLandingStore((s) => s.setShowPlayPicker);
+  const hasSeenTour = useLandingStore((s) => s.hasSeenTour);
+  const tourStep = useLandingStore((s) => s.tourStep);
+  const startModeTour = useLandingStore((s) => s.startModeTour);
+  const setShowRoadmapModal = useLandingStore((s) => s.setShowRoadmapModal);
   const setFrontDoorsOpen = useTavernLayoutStore((s) => s.setFrontDoorsOpen);
   const setEditMode = useTavernLayoutStore((s) => s.setEditMode);
   const { muted, toggleMute } = useSoundSettings();
@@ -111,22 +120,34 @@ export function StickyNavbar() {
       setFrontDoorsOpen(true);
       window.setTimeout(() => {
         setLobbyStage('interior');
+        if (!hasSeenTour) {
+          startModeTour();
+        } else {
+          setCameraAngle('overview');
+          selectMode(null);
+          setShowPlayPicker(true);
+        }
       }, 220);
       return;
     }
 
-    // Inside the lobby: guide player directly to the active table's settings (never jump blindly to an empty screen!)
-    const targetMode: GameModeId = selectedMode ?? 'story-cards';
-    if (selectedMode !== targetMode) {
-      selectMode(targetMode);
+    // First-time visitor: run the 1-time 3-table interactive guided tour (Masa I → II → III)!
+    if (!hasSeenTour && tourStep === null) {
+      startModeTour();
+      return;
     }
-    setShowTableDetails(true);
+
+    // Returning visitor: show all 3 tables cleanly in the 3D tavern with floating pins!
+    setCameraAngle('overview');
+    selectMode(null);
+    setShowTableDetails(false);
+    setShowPlayPicker(!showPlayPicker);
   };
 
   return (
     <header className="sticky-navbar">
       <div className="navbar-inner">
-        <a href="#top" className="brand-lockup">
+        <div className="brand-lockup">
           <div className="brand-emblem">
             <Flame size={18} />
           </div>
@@ -137,7 +158,7 @@ export function StickyNavbar() {
               <span className="brand-subtitle">{t.brandSubtitle}</span>
             </div>
           </div>
-        </a>
+        </div>
 
         <div className="topbar-controls">
           <button
@@ -151,11 +172,12 @@ export function StickyNavbar() {
 
           <button
             type="button"
-            className="nav-pill-btn nav-pill-atlas"
-            onClick={() => setActiveView('world-atlas')}
+            className="nav-pill-btn nav-pill-roadmap"
+            onClick={() => setShowRoadmapModal(true)}
+            data-testid="open-roadmap-btn"
           >
-            <MapIcon size={14} />
-            <span>{isAz ? '2D Xəritə' : '2D Atlas'}</span>
+            <Compass size={14} />
+            <span>{isAz ? 'Yol Xəritəsi' : 'Roadmap'}</span>
           </button>
 
           <button
@@ -188,8 +210,9 @@ export function StickyNavbar() {
 
           <button
             type="button"
-            className="enter-world-cta"
+            className={`enter-world-cta ${showPlayPicker ? 'is-active' : ''}`}
             onClick={handleSmartEnterGame}
+            data-testid="play-cta-btn"
           >
             <Play size={14} />
             <span>
@@ -198,8 +221,8 @@ export function StickyNavbar() {
                   ? 'İçəri Gir'
                   : 'Enter Tavern'
                 : isAz
-                  ? 'Masa Seç & Oyna'
-                  : 'Play & Setup'}
+                  ? 'Oyna'
+                  : 'Play'}
             </span>
           </button>
         </div>
@@ -221,6 +244,14 @@ export function HeroTavernSection() {
   const selectMode = useLandingStore((s) => s.selectMode);
   const showTableDetails = useLandingStore((s) => s.showTableDetails);
   const setShowTableDetails = useLandingStore((s) => s.setShowTableDetails);
+  const showPlayPicker = useLandingStore((s) => s.showPlayPicker);
+  const setShowPlayPicker = useLandingStore((s) => s.setShowPlayPicker);
+  const activeInfoMode = useLandingStore((s) => s.activeInfoMode);
+  const setActiveInfoMode = useLandingStore((s) => s.setActiveInfoMode);
+  const tourStep = useLandingStore((s) => s.tourStep);
+  const hasSeenTour = useLandingStore((s) => s.hasSeenTour);
+  const startModeTour = useLandingStore((s) => s.startModeTour);
+  const finishModeTour = useLandingStore((s) => s.finishModeTour);
   const setHoveredMode = useLandingStore((s) => s.setHoveredMode);
   const setTablePlayStyle = useLandingStore((s) => s.setTablePlayStyle);
   const setCustomDieSides = useLandingStore((s) => s.setCustomDieSides);
@@ -270,6 +301,12 @@ export function HeroTavernSection() {
       if (e.key !== 'Escape') return;
       if (showAddCatalog) {
         setShowAddCatalog(false);
+      } else if (tourStep !== null) {
+        finishModeTour(true);
+      } else if (activeInfoMode) {
+        setActiveInfoMode(null);
+      } else if (showPlayPicker) {
+        setShowPlayPicker(false);
       } else if (showTableDetails) {
         setShowTableDetails(false);
       } else if (selectedMode) {
@@ -278,7 +315,20 @@ export function HeroTavernSection() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedMode, selectMode, showTableDetails, setShowTableDetails, showAddCatalog, setShowAddCatalog]);
+  }, [
+    selectedMode,
+    selectMode,
+    showTableDetails,
+    setShowTableDetails,
+    showPlayPicker,
+    setShowPlayPicker,
+    showAddCatalog,
+    setShowAddCatalog,
+    activeInfoMode,
+    setActiveInfoMode,
+    tourStep,
+    finishModeTour,
+  ]);
 
   const triggerDoorTransition = (targetStage: 'interior' | 'exterior') => {
     if (targetStage === lobbyStage) return;
@@ -298,6 +348,11 @@ export function HeroTavernSection() {
     setFrontDoorsOpen(true);
     window.setTimeout(() => {
       triggerDoorTransition('interior');
+      if (!hasSeenTour) {
+        startModeTour();
+      } else {
+        setShowPlayPicker(true);
+      }
     }, 260);
   };
 
@@ -307,9 +362,10 @@ export function HeroTavernSection() {
       setCustomDieSides(table1.dieSides);
       setActiveRoleView(table1.sessionRole);
       setActiveView('table1-seat');
+    } else if (modeId === 'figurine-map') {
+      setActiveView('table2-arena');
     } else {
-      // Tables II & III open their dedicated visual settings & launcher drawer cleanly
-      setShowTableDetails(true);
+      setActiveView('world-forge');
     }
   };
 
@@ -318,6 +374,7 @@ export function HeroTavernSection() {
     if (next) {
       selectMode(null);
       setShowTableDetails(false);
+      setShowPlayPicker(false);
     }
     setEditMode(next);
   };
@@ -487,13 +544,52 @@ export function HeroTavernSection() {
           </div>
         )}
 
-        {/* Right-Side Dedicated Per-Table Settings Drawer */}
-        {!hideLobbyHud && !editMode && !isExterior && selectedMode && showTableDetails && (
+        {/* Right-Side Dedicated Per-Table Settings Drawer (Opened ONLY on demand via "Ayarlar") */}
+        {!hideLobbyHud && !editMode && !isExterior && selectedMode && showTableDetails && tourStep === null && (
           <TableSettingsDrawer
             selectedMode={selectedMode}
             onClose={() => setShowTableDetails(false)}
             onLaunchNotice={(msg) => setLobbyToast(msg)}
           />
+        )}
+
+        {/* Translucent Visual Mode Showcase Card (1-Time 3-Table Guided Tour OR Table "Info" Button) */}
+        {!hideLobbyHud && !editMode && !isExterior && (tourStep !== null ? selectedMode : activeInfoMode) && (
+          <ModeInfoOverlay
+            mode={(tourStep !== null ? selectedMode : activeInfoMode) as GameModeId}
+            tourStep={tourStep}
+            onLaunch={handlePrimaryModeLaunch}
+            onOpenSettings={() => setShowTableDetails(true)}
+          />
+        )}
+
+        {/* Minimal Unobtrusive 3-Table Spotlight Pill (Lets the 3D Tavern + 3 Floating Pins shine!) */}
+        {!hideLobbyHud && !editMode && !isExterior && !selectedMode && showPlayPicker && tourStep === null && (
+          <div className="play-spotlight-strip" data-testid="three-table-spotlight-strip">
+            <span className="play-spotlight-dot" />
+            <span className="play-spotlight-text">
+              {isAz
+                ? 'Tavernadakı 3 masadan birinə kliklə · adını gör & Info aç'
+                : 'Click any of the 3 tavern tables · view name & open Info'}
+            </span>
+            <button
+              type="button"
+              className="play-spotlight-replay-btn"
+              onClick={() => startModeTour()}
+              data-testid="replay-mode-tour-btn"
+            >
+              <Sparkles size={12} />
+              <span>{isAz ? '3-Mod Turu' : 'Replay Tour'}</span>
+            </button>
+            <button
+              type="button"
+              className="play-spotlight-close"
+              onClick={() => setShowPlayPicker(false)}
+              aria-label={isAz ? 'Bağla' : 'Close'}
+            >
+              <X size={13} />
+            </button>
+          </div>
         )}
 
         {/* Transient Confirmation Toast */}
@@ -652,15 +748,18 @@ export function HeroTavernSection() {
                   </button>
                 </div>
               </div>
-            ) : selectedMode && activeModeInfo ? (
-              <div className={`table-focus-bar mode-${selectedMode}`}>
+            ) : selectedMode && activeModeInfo && tourStep === null ? (
+              <div className={`table-focus-bar mode-${selectedMode}`} data-testid={`table-focus-bar-${selectedMode}`}>
                 <button
                   type="button"
                   className="lobby-back-btn"
-                  onClick={() => selectMode(null)}
+                  onClick={() => {
+                    selectMode(null);
+                    setShowPlayPicker(true);
+                  }}
                 >
                   <ArrowLeft size={14} />
-                  <span>{isAz ? 'Lobbiyə Qayıt' : 'Lobby'}</span>
+                  <span>{isAz ? '3 Masa' : '3 Tables'}</span>
                 </button>
 
                 <div className="table-focus-summary">
@@ -670,11 +769,23 @@ export function HeroTavernSection() {
                   </span>
                   <div className="table-focus-text">
                     <strong>{activeModeInfo.title}</strong>
-                    <span>{activeModeInfo.subtitle}</span>
+                    <span>{activeModeInfo.tableLabel}</span>
                   </div>
                 </div>
 
                 <div className="table-focus-actions">
+                  <button
+                    type="button"
+                    className={`detail-trigger-btn is-info-btn ${activeInfoMode === selectedMode ? 'is-open' : ''}`}
+                    onClick={() =>
+                      setActiveInfoMode(activeInfoMode === selectedMode ? null : selectedMode)
+                    }
+                    data-testid={`table-info-btn-${selectedMode}`}
+                  >
+                    <Info size={14} />
+                    <span>{isAz ? 'Info' : 'Info'}</span>
+                  </button>
+
                   {selectedMode !== 'story-cards' && (
                     <button
                       type="button"
@@ -689,11 +800,11 @@ export function HeroTavernSection() {
                       <span>
                         {focusSingleTable
                           ? isAz
-                            ? '1 Fokuslu Stol'
-                            : '1 Focused Table'
+                            ? '1 Stol'
+                            : '1 Table'
                           : isAz
-                            ? '3 Stol Vitrin'
-                            : 'All 3 Tables'}
+                            ? '3 Stol'
+                            : '3 Tables'}
                       </span>
                     </button>
                   )}
@@ -702,23 +813,17 @@ export function HeroTavernSection() {
                     type="button"
                     className={`detail-trigger-btn ${showTableDetails ? 'is-open' : ''}`}
                     onClick={() => setShowTableDetails(!showTableDetails)}
+                    data-testid={`table-settings-btn-${selectedMode}`}
                   >
                     <Sliders size={14} />
-                    <span>
-                      {showTableDetails
-                        ? isAz
-                          ? 'Ayarları Gizlət'
-                          : 'Hide Settings'
-                        : isAz
-                          ? 'Masa Ayarları'
-                          : 'Table Settings'}
-                    </span>
+                    <span>{isAz ? 'Ayarlar' : 'Setup'}</span>
                   </button>
 
                   <button
                     type="button"
                     className="return-lobby-btn"
                     onClick={() => handlePrimaryModeLaunch(selectedMode)}
+                    data-testid={`table-launch-btn-${selectedMode}`}
                   >
                     <Play size={13} />
                     <span>
@@ -728,16 +833,16 @@ export function HeroTavernSection() {
                           : 'Sit & Play'
                         : selectedMode === 'figurine-map'
                           ? isAz
-                            ? 'VS Arena Seç'
-                            : 'VS Arena Setup'
+                            ? 'Arenaya Gir'
+                            : 'Enter Arena'
                           : isAz
-                            ? 'Dünya Ayarları'
-                            : 'World Setup'}
+                            ? 'Dünyanı Aç'
+                            : 'Enter World'}
                     </span>
                   </button>
                 </div>
               </div>
-            ) : (
+            ) : tourStep !== null ? null : (
               <div className="lobby-idle-dock">
                 <div className="dock-group">
                   <span className="dock-label">
@@ -766,10 +871,8 @@ export function HeroTavernSection() {
                         key={id}
                         type="button"
                         className="lobby-table-btn"
-                        onClick={() => {
-                          selectMode(id);
-                          setShowTableDetails(true);
-                        }}
+                        data-testid={`dock-table-${id}`}
+                        onClick={() => selectMode(id)}
                         onMouseEnter={() => setHoveredMode(id)}
                         onMouseLeave={() => setHoveredMode(null)}
                       >
@@ -784,21 +887,13 @@ export function HeroTavernSection() {
                                 ? 'Fiqur & VS'
                                 : 'Figurine VS'
                               : isAz
-                                ? 'Canlı Dünya'
-                                : '3D World'}
+                                ? 'Açıq Dünya'
+                                : 'Open World'}
                         </span>
                       </button>
                     );
                   })}
                 </div>
-
-                <a
-                  href="#cards-sheet"
-                  className="lobby-icon-btn"
-                  title={isAz ? 'Aşağıda Mexanikaları Gör' : 'Explore Mechanics Below'}
-                >
-                  <ArrowDown size={14} />
-                </a>
               </div>
             )}
           </div>
