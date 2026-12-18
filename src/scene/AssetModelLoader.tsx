@@ -117,6 +117,8 @@ export interface AssetModelLoaderProps {
   receiveShadow?: boolean;
   /** Play an embedded skeletal animation clip (smart normalized match; never falls back to Running when Idle/Sit requested) */
   playAnimation?: boolean | string;
+  /** If true and the GLB has no native sit clip, applies a clean Mixamo seated leg bend so the hero sits in their chair */
+  seatedPose?: boolean;
   /** Optional 0..1 live microphone voice amplitude for subtle Mixamo puppet head-nod speaking feedback */
   talkingPulse?: number;
   /** Fallback Three.js elements rendered cleanly if the .glb file is not in public/models/ yet */
@@ -145,6 +147,7 @@ export function AssetModelLoader({
   castShadow = true,
   receiveShadow = true,
   playAnimation = false,
+  seatedPose = false,
   talkingPulse = 0,
   fallback = null,
   onLoadedStatusChange,
@@ -152,6 +155,16 @@ export function AssetModelLoader({
   const invalidate = useThree((s) => s.invalidate);
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
   const headBoneRef = useRef<THREE.Object3D | null>(null);
+  const seatBonesRef = useRef<{
+    hips?: THREE.Object3D;
+    lUpLeg?: THREE.Object3D;
+    rUpLeg?: THREE.Object3D;
+    lLeg?: THREE.Object3D;
+    rLeg?: THREE.Object3D;
+  }>({});
+  const hasNativeSitRef = useRef(false);
+  const seatedPoseRef = useRef(seatedPose);
+  seatedPoseRef.current = seatedPose;
   const talkingPulseRef = useRef(talkingPulse);
   talkingPulseRef.current = talkingPulse;
   const [payload, setPayload] = useState<CachedGlbPayload | null>(() => {
@@ -274,14 +287,25 @@ export function AssetModelLoader({
 
   useEffect(() => {
     headBoneRef.current = null;
+    const sb: typeof seatBonesRef.current = {};
     if (normalizedInstance) {
       normalizedInstance.traverse((obj) => {
-        if (!headBoneRef.current && /head$/i.test(obj.name) && !/end/i.test(obj.name)) {
+        const n = obj.name;
+        if (!headBoneRef.current && /head$/i.test(n) && !/end/i.test(n)) {
           headBoneRef.current = obj;
         }
+        if (/hips$/i.test(n)) sb.hips = obj;
+        else if (/leftupleg$/i.test(n)) sb.lUpLeg = obj;
+        else if (/rightupleg$/i.test(n)) sb.rUpLeg = obj;
+        else if (/leftleg$/i.test(n)) sb.lLeg = obj;
+        else if (/rightleg$/i.test(n)) sb.rLeg = obj;
       });
     }
-  }, [normalizedInstance]);
+    seatBonesRef.current = sb;
+    hasNativeSitRef.current = Boolean(
+      payload?.animations.some((a) => a.name.toLowerCase().includes('sit')),
+    );
+  }, [normalizedInstance, payload]);
 
   useEffect(() => {
     if (!normalizedInstance || !payload?.animations.length || !playAnimation) {
@@ -341,6 +365,15 @@ export function AssetModelLoader({
   useFrame(({ clock }, delta) => {
     if (mixerRef.current) {
       mixerRef.current.update(Math.min(delta, 0.05));
+      invalidate();
+    }
+    if (seatedPoseRef.current && !hasNativeSitRef.current) {
+      const sb = seatBonesRef.current;
+      if (sb.lUpLeg) sb.lUpLeg.rotation.x = -1.35;
+      if (sb.rUpLeg) sb.rUpLeg.rotation.x = -1.35;
+      if (sb.lLeg) sb.lLeg.rotation.x = 1.42;
+      if (sb.rLeg) sb.rLeg.rotation.x = 1.42;
+      if (sb.hips) sb.hips.position.y *= 0.68;
       invalidate();
     }
     const pulse = talkingPulseRef.current;

@@ -10,11 +10,10 @@ import {
 } from '../engine/characterRoster';
 
 /**
- * Animated Tavern Hall NPCs calibrated cleanly to the v7 tavern furniture layout:
- * - Barkeep stands cleanly BEHIND the L-bar counter (zero bar-clipping!)
- * - DM sits in the central DM Throne facing the 3 Heroes seated side-by-side across the Grand Table!
- * - Starcloak Wizard & Blacksmith Tinker occupy open hall corners with zero prop overlap.
- * Pass `barkeepOnly` when rendering inside Mode 1 SeatedTableOneScene so Table One has no duplicate heroes.
+ * Clean Tavern Hall NPCs (zero idle standing wanderers):
+ * - Barkeep stands behind the L-bar counter facing guests (`Talk_with_Hands_Open`).
+ * - DM sits in the central DM Throne (`Chair_Sit_Idle_M`) facing the 3 seated Heroes side-by-side.
+ * Pass `barkeepOnly` when rendering inside Mode 1 SeatedTableOneScene so Table One owns its own seated party.
  */
 export function TavernInteriorNpcs({ barkeepOnly = false }: { barkeepOnly?: boolean } = {}) {
   return (
@@ -32,10 +31,10 @@ export function TavernInteriorNpcs({ barkeepOnly = false }: { barkeepOnly?: bool
 
       {!barkeepOnly && (
         <>
-          {/* DM seated in the central Grand Table DM Throne facing the 3 heroes */}
+          {/* DM seated in the central Grand Table DM Throne facing the 3 seated heroes */}
           <AssetModelLoader
             url={DM_CHARACTER.targetGlbPath}
-            position={[0.0, 0, 0.34]}
+            position={[0.0, 0, 0.24]}
             rotation={[0, 0, 0]}
             targetHeightMeters={1.68}
             playAnimation="Chair_Sit_Idle_M"
@@ -43,53 +42,34 @@ export function TavernInteriorNpcs({ barkeepOnly = false }: { barkeepOnly?: bool
             receiveShadow
           />
 
-          {/* 3 Main Heroes cleanly side-by-side at the Grand Table facing the DM Throne */}
+          {/* 3 Main Heroes physically seated side-by-side on their chairs facing the DM Throne */}
           <AssetModelLoader
             url={PLAYER_ROSTER_CHARACTERS[0].targetGlbPath}
-            position={[-0.90, 0, 2.02]}
+            position={[-0.90, 0, 2.22]}
             rotation={[0, Math.PI, 0]}
             targetHeightMeters={PLAYER_ROSTER_CHARACTERS[0].targetHeightMeters}
             playAnimation="Idle"
+            seatedPose
             castShadow
             receiveShadow
           />
           <AssetModelLoader
             url={PLAYER_ROSTER_CHARACTERS[1].targetGlbPath}
-            position={[0.0, 0, 2.02]}
+            position={[0.0, 0, 2.22]}
             rotation={[0, Math.PI, 0]}
             targetHeightMeters={PLAYER_ROSTER_CHARACTERS[1].targetHeightMeters}
             playAnimation="Idle"
+            seatedPose
             castShadow
             receiveShadow
           />
           <AssetModelLoader
             url={PLAYER_ROSTER_CHARACTERS[2].targetGlbPath}
-            position={[0.90, 0, 2.02]}
+            position={[0.90, 0, 2.22]}
             rotation={[0, Math.PI, 0]}
             targetHeightMeters={PLAYER_ROSTER_CHARACTERS[2].targetHeightMeters}
             playAnimation="Idle"
-            castShadow
-            receiveShadow
-          />
-
-          {/* Starcloak Wizard warming near the hearth (clear of all Table 1 chairs) */}
-          <AssetModelLoader
-            url="./models/external/hero_starcloak_wizard_rigged.glb"
-            position={[-5.42, 0, 0.55]}
-            rotation={[0, Math.PI * 0.32, 0]}
-            targetHeightMeters={1.74}
-            playAnimation="Idle"
-            castShadow
-            receiveShadow
-          />
-
-          {/* Blacksmith Tinker inspecting the NE armory corner */}
-          <AssetModelLoader
-            url="./models/external/npc_blacksmith_tinker_rigged.glb"
-            position={[4.65, 0, -3.55]}
-            rotation={[0, -Math.PI * 0.25, 0]}
-            targetHeightMeters={1.58}
-            playAnimation="Idle"
+            seatedPose
             castShadow
             receiveShadow
           />

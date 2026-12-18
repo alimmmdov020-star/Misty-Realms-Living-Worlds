@@ -324,11 +324,9 @@ export function EditableTavernPropsLayer({ readOnly = false }: { readOnly?: bool
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [editMode, selectedItemId, rotateItem, deleteItem, selectItem]);
 
-  // Mode-focused table rule:
-  // - Mode 1 ('story-cards'): surrounding tavern tables stay visible around the hall.
-  // - Mode 2 & Mode 3 when single-table focus is active: hide non-selected gameplay tables so 1 hero table + DM throne take center stage!
+  // Clean mode separation: whenever ANY mode (1, 2, or 3) is focused, show ONLY that mode's table!
   const visibleItems = useMemo(() => {
-    if (readOnly || editMode || !focusSingleTable || !selectedMode || selectedMode === 'story-cards') {
+    if (readOnly || editMode || !focusSingleTable || !selectedMode) {
       return items;
     }
     return items.filter((it) => {

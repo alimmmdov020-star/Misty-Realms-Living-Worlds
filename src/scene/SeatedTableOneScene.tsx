@@ -20,13 +20,15 @@ import { MAP_DEPTH, MAP_ORIGIN, MAP_WIDTH } from './tabletop/tabletopConstants';
 import { DM_CHARACTER, PLAYER_ROSTER_CHARACTERS } from '../engine/characterRoster';
 
 /**
- * Buckshot Roulette / Liar's Bar First-Person Seated Camera at Table 01!
- * Smoothly tilts between looking up at companions, balanced seat view, and looking down at the map & dice.
+ * Role-Aware First-Person Seated Camera at Table 01:
+ * - As DM (`activeRoleView === 'dm'`): sits IN the North DM Throne looking South (+Z) at all 3 seated players!
+ * - As Player (`activeRoleView === 'player'`): sits IN the South Player chair looking North (-Z) at DM across the table!
  */
 function SeatedFirstPersonCamera() {
   const seatTilt = useGameEngineStore((s) => s.seatTilt);
+  const activeRoleView = useGameEngineStore((s) => s.activeRoleView);
   const { camera, pointer } = useThree();
-  const currentLook = useRef(new THREE.Vector3(0, 1.15, -0.3));
+  const currentLook = useRef(new THREE.Vector3(0, 1.12, 0));
 
   useFrame(({ clock }, delta) => {
     const mapState = useTabletopMapStore.getState();
@@ -34,23 +36,32 @@ function SeatedFirstPersonCamera() {
       return;
     }
     const t = clock.getElapsedTime();
-    const presets = {
-      companions: { pos: [0, 1.66, 1.98], look: [0, 1.36, -1.15] },
-      balanced: { pos: [0, 1.74, 1.88], look: [0, 1.06, -0.35] },
-      'table-map': { pos: [0, 1.98, 1.32], look: [0, 0.91, 0.04] },
-    }[seatTilt];
+    const isDm = activeRoleView === 'dm';
 
-    const headLookX = pointer.x * 0.42;
-    const headLookY = pointer.y * 0.18;
-    const breathY = Math.sin(t * 1.1) * 0.012;
+    const presets = isDm
+      ? {
+          companions: { pos: [0, 1.72, -1.32], look: [0, 1.24, 1.02] },
+          balanced: { pos: [0, 1.82, -1.26], look: [0, 1.02, 0.32] },
+          'table-map': { pos: [0, 2.02, -0.96], look: [0, 0.92, -0.02] },
+        }[seatTilt]
+      : {
+          companions: { pos: [0, 1.62, 1.48], look: [0, 1.32, -1.06] },
+          balanced: { pos: [0, 1.74, 1.44], look: [0, 1.04, -0.28] },
+          'table-map': { pos: [0, 1.98, 1.05], look: [0, 0.92, -0.02] },
+        }[seatTilt];
 
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, presets.pos[0] + pointer.x * 0.08, 4.5, delta);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, presets.pos[1] + breathY, 4.5, delta);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, presets.pos[2], 4.5, delta);
+    const dirSign = isDm ? -1 : 1;
+    const headLookX = pointer.x * 0.36 * dirSign;
+    const headLookY = pointer.y * 0.16;
+    const breathY = Math.sin(t * 1.1) * 0.01;
 
-    currentLook.current.x = THREE.MathUtils.damp(currentLook.current.x, presets.look[0] + headLookX, 5, delta);
-    currentLook.current.y = THREE.MathUtils.damp(currentLook.current.y, presets.look[1] + headLookY, 5, delta);
-    currentLook.current.z = THREE.MathUtils.damp(currentLook.current.z, presets.look[2], 5, delta);
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, presets.pos[0] + pointer.x * 0.06 * dirSign, 4.2, delta);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, presets.pos[1] + breathY, 4.2, delta);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, presets.pos[2], 4.2, delta);
+
+    currentLook.current.x = THREE.MathUtils.damp(currentLook.current.x, presets.look[0] + headLookX, 4.8, delta);
+    currentLook.current.y = THREE.MathUtils.damp(currentLook.current.y, presets.look[1] + headLookY, 4.8, delta);
+    currentLook.current.z = THREE.MathUtils.damp(currentLook.current.z, presets.look[2], 4.8, delta);
 
     camera.lookAt(currentLook.current);
   });
@@ -69,6 +80,7 @@ function SeatedMeshyCompanion({
   rotationY,
   targetHeightMeters,
   animation,
+  seatedPose = false,
   talkingPulse = 0,
   isSelected,
   onSelect,
@@ -80,6 +92,7 @@ function SeatedMeshyCompanion({
   rotationY: number;
   targetHeightMeters: number;
   animation: string;
+  seatedPose?: boolean;
   talkingPulse?: number;
   isSelected: boolean;
   onSelect: () => void;
@@ -97,6 +110,7 @@ function SeatedMeshyCompanion({
         url={glbUrl}
         targetHeightMeters={targetHeightMeters}
         playAnimation={animation}
+        seatedPose={seatedPose}
         talkingPulse={talkingPulse}
         castShadow
         receiveShadow
@@ -232,70 +246,78 @@ export function SeatedTableOneScene() {
         />
       </group>
 
-      {/* DM Seated in Grand DM Throne at the Head (Left-Head / Center-Head facing the party) */}
-      {acrossChar && (
-        <>
-          <group position={[-1.78, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-            <AssetModelLoader url="./models/tavern_dm_throne.glb" targetHeightMeters={1.72} castShadow receiveShadow />
-          </group>
-          <SeatedMeshyCompanion
-            glbUrl={DM_CHARACTER.targetGlbPath}
-            name={acrossChar.name}
-            roleLabel={acrossChar.roleTitle[language]}
-            position={[-1.56, 0, 0]}
-            rotationY={Math.PI / 2}
-            targetHeightMeters={1.68}
-            animation={dmAnim}
-            talkingPulse={activeRoleView === 'dm' ? voiceLevel : 0}
-            isSelected={activeCharacterId === acrossChar.id}
-            onSelect={() => setActiveCharacterId(acrossChar.id)}
-          />
-        </>
+      {/* DM Throne at North Head (z = -1.16, facing South +Z):
+          - Hidden when YOU are sitting in the DM Throne (`activeRoleView === 'dm'`)
+          - Visible seated across from you when you are a Player (`activeRoleView === 'player'`)! */}
+      <group position={[0, 0, -1.18]} rotation={[0, 0, 0]}>
+        <AssetModelLoader url="./models/tavern_dm_throne.glb" targetHeightMeters={1.72} castShadow receiveShadow />
+      </group>
+      {activeRoleView === 'player' && acrossChar && (
+        <SeatedMeshyCompanion
+          glbUrl={DM_CHARACTER.targetGlbPath}
+          name={acrossChar.name}
+          roleLabel={acrossChar.roleTitle[language]}
+          position={[0, 0, -1.04]}
+          rotationY={0}
+          targetHeightMeters={1.68}
+          animation={dmAnim}
+          talkingPulse={0}
+          isSelected={activeCharacterId === acrossChar.id}
+          onSelect={() => setActiveCharacterId(acrossChar.id)}
+        />
       )}
 
-      {/* 3 Main Heroes cleanly seated side-by-side across the Grand Long Table */}
-      <group position={[-0.92, 0, -1.04]} rotation={[0, 0, 0]}>
+      {/* 3 Wooden Player Chairs lined up cleanly SIDE-BY-SIDE on the South side (z = +1.04, facing North -Z at DM!) */}
+      <group position={[-0.92, 0, 1.06]} rotation={[0, Math.PI, 0]}>
         <AssetModelLoader url="./models/tavern_chair.glb" targetHeightMeters={1.02} castShadow receiveShadow />
       </group>
       <SeatedMeshyCompanion
         glbUrl={PLAYER_ROSTER_CHARACTERS[0].targetGlbPath}
         name={leftChar?.name ?? (language === 'az' ? 'Cücə Döyüşçü' : 'Dwarf Warrior')}
         roleLabel={leftChar?.roleTitle[language] ?? (language === 'az' ? 'Tank' : 'Tank')}
-        position={[-0.92, localPosture === 'seated' ? -0.14 : 0, -0.82]}
-        rotationY={0.14}
+        position={[-0.92, 0, 1.02]}
+        rotationY={Math.PI - 0.14}
         targetHeightMeters={1.45}
         animation="Idle"
+        seatedPose={localPosture === 'seated'}
         talkingPulse={activeRoleView === 'player' ? voiceLevel : 0}
         isSelected={Boolean(leftChar && activeCharacterId === leftChar.id)}
         onSelect={() => leftChar && setActiveCharacterId(leftChar.id)}
       />
 
-      <group position={[0.0, 0, -1.04]} rotation={[0, 0, 0]}>
+      {/* Center Player Chair: Visible seated when you are DM; hidden when YOU sit here as Player! */}
+      <group position={[0.0, 0, 1.06]} rotation={[0, Math.PI, 0]}>
         <AssetModelLoader url="./models/tavern_chair.glb" targetHeightMeters={1.02} castShadow receiveShadow />
       </group>
-      <SeatedMeshyCompanion
-        glbUrl={PLAYER_ROSTER_CHARACTERS[1].targetGlbPath}
-        name={rightChar?.name ?? (language === 'az' ? 'Tavalı Səyyah' : 'Skillet Adventurer')}
-        roleLabel={rightChar?.roleTitle[language] ?? (language === 'az' ? 'Səyyah' : 'Adventurer')}
-        position={[0.0, 0, -0.82]}
-        rotationY={0}
-        targetHeightMeters={1.64}
-        animation="Idle"
-        isSelected={Boolean(rightChar && activeCharacterId === rightChar.id)}
-        onSelect={() => rightChar && setActiveCharacterId(rightChar.id)}
-      />
+      {activeRoleView === 'dm' && (
+        <SeatedMeshyCompanion
+          glbUrl={PLAYER_ROSTER_CHARACTERS[1].targetGlbPath}
+          name={rightChar?.name ?? (language === 'az' ? 'Tavalı Səyyah' : 'Skillet Adventurer')}
+          roleLabel={rightChar?.roleTitle[language] ?? (language === 'az' ? 'Səyyah' : 'Adventurer')}
+          position={[0.0, 0, 1.02]}
+          rotationY={Math.PI}
+          targetHeightMeters={1.64}
+          animation="Idle"
+          seatedPose={localPosture === 'seated'}
+          talkingPulse={0}
+          isSelected={Boolean(rightChar && activeCharacterId === rightChar.id)}
+          onSelect={() => rightChar && setActiveCharacterId(rightChar.id)}
+        />
+      )}
 
-      <group position={[0.92, 0, -1.04]} rotation={[0, 0, 0]}>
+      <group position={[0.92, 0, 1.06]} rotation={[0, Math.PI, 0]}>
         <AssetModelLoader url="./models/tavern_chair.glb" targetHeightMeters={1.02} castShadow receiveShadow />
       </group>
       <SeatedMeshyCompanion
         glbUrl={PLAYER_ROSTER_CHARACTERS[2].targetGlbPath}
         name={language === 'az' ? 'Şən Elf Oxçu' : 'Jolly Elf Archer'}
         roleLabel={language === 'az' ? 'Oxçu' : 'Archer'}
-        position={[0.92, 0, -0.82]}
-        rotationY={-0.14}
+        position={[0.92, 0, 1.02]}
+        rotationY={Math.PI + 0.14}
         targetHeightMeters={1.42}
         animation="Idle"
+        seatedPose={localPosture === 'seated'}
+        talkingPulse={0}
         isSelected={false}
         onSelect={() => rightChar && setActiveCharacterId(rightChar.id)}
       />

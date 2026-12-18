@@ -310,7 +310,7 @@ export const useTavernLayoutStore = create<TavernLayoutState>((set) => ({
   hoveredItemId: null,
   isDraggingItem: false,
   showAddCatalog: false,
-  focusSingleTable: false,
+  focusSingleTable: true,
   openDoors: {
     Door_Entry_L: false,
     Door_Entry_R: false,
