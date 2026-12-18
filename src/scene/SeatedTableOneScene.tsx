@@ -1,20 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Sparkles } from '@react-three/drei';
+import { Html, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { useGameEngineStore } from '../store/useGameEngineStore';
 import { useLandingStore } from '../store/useLandingStore';
-import {
-  createSimpleMapTexture,
-  createTacticalMapTexture,
-} from './proceduralTextures';
+import { isWorldLayerVisible, useTabletopMapStore } from '../store/useTabletopMapStore';
 import { AssetModelLoader } from './AssetModelLoader';
-import { ModularPawn3D } from './ModularPawn3D';
 import { RollingDie3D } from './RollingDie3D';
 import { FirstPersonHeldCards3D } from './FirstPersonHeldCards3D';
 import { detectSoftwareWebGL } from './glPerf';
 import { TimberLobbyBuilding } from './TimberLobbyBuilding';
 import { TavernInteriorNpcs } from './TavernHall';
+import { TabletopLivingMap3D } from './tabletop/TabletopLivingMap3D';
+import { ScryWorld3D } from './tabletop/ScryWorld3D';
+import { CameraDirector } from './tabletop/CameraDirector';
+import { DEMO_HEROES, initializeDemoSession } from './tabletop/demoSession';
+import { MAP_DEPTH, MAP_ORIGIN, MAP_WIDTH } from './tabletop/tabletopConstants';
+import { DM_CHARACTER, PLAYER_ROSTER_CHARACTERS } from '../engine/characterRoster';
 
 /**
  * Buckshot Roulette / Liar's Bar First-Person Seated Camera at Table 01!
@@ -26,6 +28,10 @@ function SeatedFirstPersonCamera() {
   const currentLook = useRef(new THREE.Vector3(0, 1.15, -0.3));
 
   useFrame(({ clock }, delta) => {
+    const mapState = useTabletopMapStore.getState();
+    if (mapState.mapViewMode === 'scrying' || mapState.transitionPhase !== 'idle') {
+      return;
+    }
     const t = clock.getElapsedTime();
     const presets = {
       companions: { pos: [0, 1.66, 1.98], look: [0, 1.36, -1.15] },
@@ -52,64 +58,63 @@ function SeatedFirstPersonCamera() {
 }
 
 /**
- * Live Map placed directly onto Table 01 with smooth unroll animation & optional Fog of War!
+ * Seated rigged Meshy 3D character at Table One with clickable selection & nameplate.
  */
-function LiveTableOneMap() {
-  const activeMap = useGameEngineStore((s) => s.activeMap);
-  const fogOfWarEnabled = useGameEngineStore((s) => s.fogOfWarEnabled);
-  const activeRoleView = useGameEngineStore((s) => s.activeRoleView);
-
-  const parchmentTex = useMemo(() => createSimpleMapTexture(), []);
-  const tacticalTex = useMemo(() => createTacticalMapTexture(), []);
-  const [customImageTex, setCustomImageTex] = useState<THREE.Texture | null>(null);
-  const mapGroupRef = useRef<THREE.Group>(null);
-  const unrollProgress = useRef(0.05);
-
-  useEffect(() => {
-    unrollProgress.current = 0.08;
-    if ((activeMap.kind === 'night-road' || activeMap.kind === 'custom-image') && activeMap.imageUrl) {
-      const loader = new THREE.TextureLoader();
-      loader.load(activeMap.imageUrl, (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        setCustomImageTex(tex);
-      });
-    } else {
-      setCustomImageTex(null);
-    }
-  }, [activeMap.id, activeMap.kind, activeMap.imageUrl]);
-
-  useFrame((_, delta) => {
-    if (!mapGroupRef.current) return;
-    const target = activeMap.kind === 'none' ? 0.001 : 1;
-    unrollProgress.current = THREE.MathUtils.damp(unrollProgress.current, target, 5.5, delta);
-    mapGroupRef.current.scale.set(unrollProgress.current, 1, 1);
-    mapGroupRef.current.visible = unrollProgress.current > 0.02;
-  });
-
-  const mapTexture =
-    activeMap.kind === 'tactical'
-      ? tacticalTex
-      : (activeMap.kind === 'night-road' || activeMap.kind === 'custom-image') && customImageTex
-      ? customImageTex
-      : parchmentTex;
-
+function SeatedMeshyCompanion({
+  glbUrl,
+  name,
+  roleLabel,
+  position,
+  rotationY,
+  targetHeightMeters,
+  animation,
+  isSelected,
+  onSelect,
+}: {
+  glbUrl: string;
+  name: string;
+  roleLabel: string;
+  position: [number, number, number];
+  rotationY: number;
+  targetHeightMeters: number;
+  animation: string;
+  isSelected: boolean;
+  onSelect: () => void;
+}) {
   return (
-    <group ref={mapGroupRef} position={[0, 0.916, -0.02]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[1.08, 1.32]} />
-        <meshStandardMaterial map={mapTexture} roughness={0.82} />
-      </mesh>
-
-      {fogOfWarEnabled && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, -0.28]}>
-          <planeGeometry args={[1.04, 0.56]} />
-          <meshBasicMaterial
-            color="#0b101d"
-            transparent
-            opacity={activeRoleView === 'player' ? 0.92 : 0.48}
-          />
-        </mesh>
-      )}
+    <group
+      position={position}
+      rotation={[0, rotationY, 0]}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect();
+      }}
+    >
+      <AssetModelLoader
+        url={glbUrl}
+        targetHeightMeters={targetHeightMeters}
+        playAnimation={animation}
+        castShadow
+        receiveShadow
+      />
+      <Html position={[0, targetHeightMeters + 0.16, 0]} center distanceFactor={6} style={{ pointerEvents: 'none' }}>
+        <div
+          style={{
+            padding: '2px 8px',
+            borderRadius: 999,
+            background: isSelected ? 'rgba(212, 168, 75, 0.92)' : 'rgba(18, 12, 8, 0.78)',
+            border: isSelected ? '1px solid #fff3c4' : '1px solid rgba(212, 168, 75, 0.35)',
+            color: isSelected ? '#170f06' : '#f3e7d3',
+            fontSize: 10,
+            fontWeight: 700,
+            whiteSpace: 'nowrap',
+            textAlign: 'center',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
+          }}
+        >
+          {name} <span style={{ opacity: 0.75, fontWeight: 500 }}>· {roleLabel}</span>
+        </div>
+      </Html>
     </group>
   );
 }
@@ -121,7 +126,26 @@ export function SeatedTableOneScene() {
   const setActiveCharacterId = useGameEngineStore((s) => s.setActiveCharacterId);
   const active3DRoll = useGameEngineStore((s) => s.active3DRoll);
   const activeRoleView = useGameEngineStore((s) => s.activeRoleView);
+  const activeMap = useGameEngineStore((s) => s.activeMap);
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
+
+  const enterScryMode = useTabletopMapStore((s) => s.enterScryMode);
+  const playerStates = useTabletopMapStore((s) => s.playerStates);
+  const worldVisible = useTabletopMapStore(isWorldLayerVisible);
+
+  useEffect(() => {
+    if (!useTabletopMapStore.getState().activeBlueprint) {
+      initializeDemoSession();
+    }
+  }, []);
+
+  useEffect(() => {
+    useTabletopMapStore.getState().setLocale(language);
+  }, [language]);
+
+  const currentMapPlayerId = playerStates[activeCharacterId]
+    ? activeCharacterId
+    : Object.keys(playerStates)[0] ?? DEMO_HEROES[0].id;
 
   // Seats 0 (Head / DM end), 1 (Left), 2 (Right) are the 3 visible companions at the single long table
   const acrossChar = characters.find((c) => c.seatIndex === 0);
@@ -138,10 +162,14 @@ export function SeatedTableOneScene() {
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.08,
       }}
-      camera={{ position: [0, 1.74, 1.88], fov: 48, near: 0.08, far: 36 }}
+      camera={{ position: [0, 1.74, 1.88], fov: 48, near: 0.08, far: 3000 }}
     >
-      <color attach="background" args={['#140d0a']} />
-      <fog attach="fog" args={['#140d0a', 8.5, 22]} />
+      {!worldVisible && (
+        <>
+          <color attach="background" args={['#140d0a']} />
+          <fog attach="fog" args={['#140d0a', 8.5, 22]} />
+        </>
+      )}
 
       <hemisphereLight args={['#ffdcb8', '#2a1c28', 0.78]} />
       <directionalLight position={[-2.5, 5.2, 3.2]} intensity={1.15} color="#ffe2ba" castShadow={!isSoftwareGl} />
@@ -149,6 +177,8 @@ export function SeatedTableOneScene() {
       <pointLight position={[0, 2.8, -4.8]} color="#ffb766" intensity={7.5} distance={14} decay={1.8} />
 
       <SeatedFirstPersonCamera />
+      <CameraDirector />
+      <ScryWorld3D />
 
       {/* Real Cozy Tavern Hall Surrounding the Single Central Long Table (offset so bar & NPCs frame the background!) */}
       <group position={[0, 0, -1.65]}>
@@ -193,13 +223,14 @@ export function SeatedTableOneScene() {
           <group position={[0, 0, -1.86]} rotation={[0, 0, 0]}>
             <AssetModelLoader url="./models/tavern_dm_throne.glb" targetHeightMeters={1.72} castShadow receiveShadow />
           </group>
-          <ModularPawn3D
+          <SeatedMeshyCompanion
+            glbUrl={DM_CHARACTER.targetGlbPath}
             name={acrossChar.name}
             roleLabel={acrossChar.roleTitle[language]}
-            appearance={acrossChar.appearance}
-            position={[0, 0, -1.72]}
+            position={[0, 0, -1.56]}
             rotationY={0}
-            talkPhase={0}
+            targetHeightMeters={1.68}
+            animation="Chair Sit Idle Male"
             isSelected={activeCharacterId === acrossChar.id}
             onSelect={() => setActiveCharacterId(acrossChar.id)}
           />
@@ -212,13 +243,14 @@ export function SeatedTableOneScene() {
           <group position={[-1.18, 0, -0.28]} rotation={[0, Math.PI / 2 - 0.14, 0]}>
             <AssetModelLoader url="./models/tavern_chair.glb" targetHeightMeters={1.02} castShadow receiveShadow />
           </group>
-          <ModularPawn3D
+          <SeatedMeshyCompanion
+            glbUrl={PLAYER_ROSTER_CHARACTERS[0].targetGlbPath}
             name={leftChar.name}
             roleLabel={leftChar.roleTitle[language]}
-            appearance={leftChar.appearance}
-            position={[-1.14, 0, -0.28]}
+            position={[-1.08, 0, -0.28]}
             rotationY={Math.PI / 2 - 0.14}
-            talkPhase={2.2}
+            targetHeightMeters={1.45}
+            animation="Idle"
             isSelected={activeCharacterId === leftChar.id}
             onSelect={() => setActiveCharacterId(leftChar.id)}
           />
@@ -230,21 +262,31 @@ export function SeatedTableOneScene() {
           <group position={[1.18, 0, -0.28]} rotation={[0, -Math.PI / 2 + 0.14, 0]}>
             <AssetModelLoader url="./models/tavern_chair.glb" targetHeightMeters={1.02} castShadow receiveShadow />
           </group>
-          <ModularPawn3D
+          <SeatedMeshyCompanion
+            glbUrl={PLAYER_ROSTER_CHARACTERS[1].targetGlbPath}
             name={rightChar.name}
             roleLabel={rightChar.roleTitle[language]}
-            appearance={rightChar.appearance}
-            position={[1.14, 0, -0.28]}
+            position={[1.08, 0, -0.28]}
             rotationY={-Math.PI / 2 + 0.14}
-            talkPhase={4.1}
+            targetHeightMeters={1.64}
+            animation="Idle"
             isSelected={activeCharacterId === rightChar.id}
             onSelect={() => setActiveCharacterId(rightChar.id)}
           />
         </>
       )}
 
-      {/* Live Map Placed Onto the Long Table */}
-      <LiveTableOneMap />
+      {/* Enchanted Living 3D Tabletop Map synced with DM's Mode 3 World Builder */}
+      {activeMap.kind !== 'none' && (
+        <TabletopLivingMap3D
+          position={[MAP_ORIGIN[0], MAP_ORIGIN[1], MAP_ORIGIN[2]]}
+          width={MAP_WIDTH}
+          depth={MAP_DEPTH}
+          isDmView={activeRoleView === 'dm'}
+          currentPlayerId={currentMapPlayerId}
+          onEnterScry={(pid) => enterScryMode(pid)}
+        />
+      )}
 
       {/* First-Person 3D Held Enchanted Card Hand */}
       <FirstPersonHeldCards3D />

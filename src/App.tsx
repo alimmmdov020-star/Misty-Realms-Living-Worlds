@@ -1,15 +1,47 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { HeroTavernSection, StickyNavbar } from './components/LandingOverlay';
 import { ConceptGalleryModal } from './components/ConceptGalleryModal';
 import { RoadmapModal } from './components/RoadmapModal';
-import { TableOneWorkspace } from './components/TableOneWorkspace';
-import { TableTwoArenaView } from './components/TableTwoArenaView';
-import { BuildingStudioView } from './components/BuildingStudioView';
-import { WorldAtlasView } from './components/WorldAtlasView';
-import { WorldForgeView } from './components/WorldForgeView';
-import { MeshyShowcaseView } from './components/MeshyShowcaseView';
 import { useLandingStore } from './store/useLandingStore';
 import { initAudio, setAmbience } from './audio/soundEngine';
+
+const TableOneWorkspace = lazy(() =>
+  import('./components/TableOneWorkspace').then((m) => ({ default: m.TableOneWorkspace })),
+);
+const TableTwoArenaView = lazy(() =>
+  import('./components/TableTwoArenaView').then((m) => ({ default: m.TableTwoArenaView })),
+);
+const BuildingStudioView = lazy(() =>
+  import('./components/BuildingStudioView').then((m) => ({ default: m.BuildingStudioView })),
+);
+const WorldAtlasView = lazy(() =>
+  import('./components/WorldAtlasView').then((m) => ({ default: m.WorldAtlasView })),
+);
+const WorldForgeView = lazy(() =>
+  import('./components/WorldForgeView').then((m) => ({ default: m.WorldForgeView })),
+);
+const MeshyShowcaseView = lazy(() =>
+  import('./components/MeshyShowcaseView').then((m) => ({ default: m.MeshyShowcaseView })),
+);
+
+function ViewLoadingFallback() {
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        display: 'grid',
+        placeItems: 'center',
+        background: '#110c09',
+        color: '#f0d494',
+        fontWeight: 600,
+        letterSpacing: '0.04em',
+      }}
+    >
+      Misty Realms · Yüklənir...
+    </div>
+  );
+}
 
 export function App() {
   const activeView = useLandingStore((s) => s.activeView);
@@ -31,27 +63,51 @@ export function App() {
   }, [activeView]);
 
   if (activeView === 'table1-seat') {
-    return <TableOneWorkspace />;
+    return (
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <TableOneWorkspace />
+      </Suspense>
+    );
   }
 
   if (activeView === 'table2-arena') {
-    return <TableTwoArenaView />;
+    return (
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <TableTwoArenaView />
+      </Suspense>
+    );
   }
 
   if (activeView === 'building-studio') {
-    return <BuildingStudioView />;
+    return (
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <BuildingStudioView />
+      </Suspense>
+    );
   }
 
   if (activeView === 'world-atlas') {
-    return <WorldAtlasView />;
+    return (
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <WorldAtlasView />
+      </Suspense>
+    );
   }
 
   if (activeView === 'world-forge') {
-    return <WorldForgeView />;
+    return (
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <WorldForgeView />
+      </Suspense>
+    );
   }
 
   if (activeView === 'meshy-showcase') {
-    return <MeshyShowcaseView />;
+    return (
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <MeshyShowcaseView />
+      </Suspense>
+    );
   }
 
   return (

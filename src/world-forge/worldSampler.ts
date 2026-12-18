@@ -2,7 +2,13 @@ import type { WorldArchetypeId } from '../store/useTableSettingsStore';
 import { clamp, fbm, Noise2, ridged, sstep } from './noise';
 import { normalizeSeed, streamFor } from './rng';
 
-export type ForgeArchetypeId = WorldArchetypeId | 'fortress-plateau';
+export type ForgeArchetypeId =
+  | WorldArchetypeId
+  | 'fortress-plateau'
+  | 'emerald-valley'
+  | 'misty-highlands'
+  | 'ashen-wastes'
+  | 'frost-peaks';
 
 export interface ForgeArchetypeSpec {
   readonly id: ForgeArchetypeId;
@@ -66,6 +72,46 @@ export const FORGE_ARCHETYPES: Record<ForgeArchetypeId, ForgeArchetypeSpec> = {
     rockAltitude: 44,
     spawnElevationAboveSea: 11.0,
   },
+  'emerald-valley': {
+    id: 'emerald-valley',
+    labelAz: 'Zümrüd Vadi',
+    labelEn: 'Emerald Valley',
+    seaLevel: 0,
+    maxPeak: 96,
+    snowAltitude: 78,
+    rockAltitude: 42,
+    spawnElevationAboveSea: 7.0,
+  },
+  'misty-highlands': {
+    id: 'misty-highlands',
+    labelAz: 'Dumanlı Yaylalar',
+    labelEn: 'Misty Highlands',
+    seaLevel: 0,
+    maxPeak: 128,
+    snowAltitude: 80,
+    rockAltitude: 40,
+    spawnElevationAboveSea: 9.0,
+  },
+  'ashen-wastes': {
+    id: 'ashen-wastes',
+    labelAz: 'Kül Çöllüyü',
+    labelEn: 'Ashen Wastes',
+    seaLevel: -2,
+    maxPeak: 110,
+    snowAltitude: 99,
+    rockAltitude: 30,
+    spawnElevationAboveSea: 8.0,
+  },
+  'frost-peaks': {
+    id: 'frost-peaks',
+    labelAz: 'Buzlu Zirvələr',
+    labelEn: 'Frost Peaks',
+    seaLevel: 0,
+    maxPeak: 152,
+    snowAltitude: 42,
+    rockAltitude: 24,
+    spawnElevationAboveSea: 10.0,
+  },
 };
 
 export interface WorldSample {
@@ -110,9 +156,11 @@ export class InfiniteWorldSampler {
   private readonly roadAngleA: number;
   private readonly roadAngleB: number;
 
-  constructor(rawSeed: string, archetype: ForgeArchetypeId = 'alpine-valley') {
+  constructor(rawSeed: string, archetype: string = 'alpine-valley') {
     this.seed = normalizeSeed(rawSeed);
-    this.archetype = FORGE_ARCHETYPES[archetype] ? archetype : 'alpine-valley';
+    this.archetype = (FORGE_ARCHETYPES[archetype as ForgeArchetypeId]
+      ? archetype
+      : 'alpine-valley') as ForgeArchetypeId;
     this.spec = FORGE_ARCHETYPES[this.archetype];
     this.spawnHeight = this.spec.seaLevel + this.spec.spawnElevationAboveSea;
 
@@ -135,6 +183,10 @@ export class InfiniteWorldSampler {
   }
 
   /** Fast height-only evaluation for analytical normals & chunk collision checks. */
+  getWaterLevel(): number {
+    return this.spec.seaLevel;
+  }
+
   sampleHeight(wx: number, wz: number): number {
     return this.sampleInternal(wx, wz, false).height;
   }
