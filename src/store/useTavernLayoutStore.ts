@@ -1,5 +1,12 @@
 import { create } from 'zustand';
-import { GameModeId } from './useLandingStore';
+import { createStore } from 'zustand/vanilla';
+import type { StateCreator } from 'zustand';
+import { GameModeId, useLandingStore } from './useLandingStore';
+import {
+  TAVERN_DOOR_IDS,
+  type TavernLayoutStoreState,
+  type TimeOfDay,
+} from '../engine/tavernInteractionContract';
 
 export type TavernDoorId =
   | 'Door_Entry_L'
@@ -298,7 +305,11 @@ interface TavernLayoutState {
   addItemFromCatalog: (entry: AddableCatalogEntry) => void;
   resetDefaultLayout: () => void;
   toggleDoor: (doorId: TavernDoorId) => void;
+  setDoorOpen: (doorId: TavernDoorId, open: boolean) => void;
   setFrontDoorsOpen: (open: boolean) => void;
+  timeOfDay: TimeOfDay;
+  toggleTimeOfDay: () => void;
+  setTimeOfDay: (t: TimeOfDay) => void;
 }
 
 export const useTavernLayoutStore = create<TavernLayoutState>((set) => ({
@@ -318,6 +329,7 @@ export const useTavernLayoutStore = create<TavernLayoutState>((set) => ({
     Door_Room_04: false,
     Door_Room_05: false,
   },
+  timeOfDay: 'day',
   setEditMode: (editMode) =>
     set((s) => ({
       editMode,
@@ -424,6 +436,8 @@ export const useTavernLayoutStore = create<TavernLayoutState>((set) => ({
         [doorId]: !s.openDoors[doorId],
       },
     })),
+  setDoorOpen: (doorId, open) =>
+    set((s) => (s.openDoors[doorId] === open ? s : { openDoors: { ...s.openDoors, [doorId]: open } })),
   setFrontDoorsOpen: (open) =>
     set((s) => ({
       openDoors: {
@@ -432,4 +446,34 @@ export const useTavernLayoutStore = create<TavernLayoutState>((set) => ({
         Door_Entry_R: open,
       },
     })),
+  toggleTimeOfDay: () =>
+    set((s) => {
+      const next: TimeOfDay = s.timeOfDay === 'day' ? 'night' : 'day';
+      useLandingStore.getState().setTavernTimeOfDay?.(next);
+      return { timeOfDay: next };
+    }),
+  setTimeOfDay: (t) => {
+    useLandingStore.getState().setTavernTimeOfDay?.(t);
+    set({ timeOfDay: t });
+  },
 }));
+
+/** Isolated minimal layout store instance (used by physics unit tests and secondary scenes). */
+export function createTavernLayoutStore() {
+  const closedDoors = (): Record<TavernDoorId, boolean> => {
+    const out = {} as Record<TavernDoorId, boolean>;
+    for (const id of TAVERN_DOOR_IDS) out[id] = false;
+    return out;
+  };
+  const initializer: StateCreator<TavernLayoutStoreState> = (set) => ({
+    openDoors: closedDoors(),
+    timeOfDay: 'day',
+    toggleDoor: (doorId) =>
+      set((s) => ({ openDoors: { ...s.openDoors, [doorId]: !s.openDoors[doorId] } })),
+    setDoorOpen: (doorId, open) =>
+      set((s) => (s.openDoors[doorId] === open ? s : { openDoors: { ...s.openDoors, [doorId]: open } })),
+    toggleTimeOfDay: () => set((s) => ({ timeOfDay: s.timeOfDay === 'day' ? 'night' : 'day' })),
+    setTimeOfDay: (t) => set({ timeOfDay: t }),
+  });
+  return createStore<TavernLayoutStoreState>()(initializer);
+}
