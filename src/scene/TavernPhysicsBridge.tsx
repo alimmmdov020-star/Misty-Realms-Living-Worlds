@@ -43,6 +43,7 @@ export interface UseTavernPhysicsEngineOptions {
   /** SFX / VFX hook for every engine event (grab, throw, drink, door, pour, ...) */
   onEvent?: (event: TavernEvent) => void;
   engineOptions?: TavernEngineOptions;
+  enabled?: boolean;
 }
 
 /**
@@ -56,8 +57,13 @@ export function useTavernPhysicsEngine(options: UseTavernPhysicsEngineOptions = 
     onEventRef.current = options.onEvent;
   }, [options.onEvent]);
   const engineOptions = options.engineOptions;
+  const enabled = options.enabled ?? true;
 
   useEffect(() => {
+    if (!enabled) {
+      setEngine(null);
+      return;
+    }
     const e = new TavernPhysicsEngineImpl({
       ...engineOptions,
       hooks: { onEvent: (ev) => onEventRef.current?.(ev) },
@@ -67,7 +73,7 @@ export function useTavernPhysicsEngine(options: UseTavernPhysicsEngineOptions = 
       e.dispose();
       setEngine(null);
     };
-  }, [engineOptions]);
+  }, [enabled, engineOptions]);
 
   return engine;
 }
@@ -646,6 +652,8 @@ export interface TavernPhysicsBridgeProps {
   engine: TavernPhysicsEngineImpl | null;
   /** existing rigged `HumanoidAnimationController`, wrapped in the typed adapter */
   animator?: HumanoidAnimationAdapter | null;
+  /** optional rigged barkeeper, driven by the physics engine's service state */
+  barkeepAnimator?: HumanoidAnimationAdapter | null;
   /** render a placeholder avatar in third person (default: only when no animator is supplied) */
   showFallbackAvatar?: boolean;
   /** optional loaded `ale_tankard.glb` scene used for served mugs */
@@ -664,6 +672,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 function BridgeInner({
   engine,
   animator = null,
+  barkeepAnimator = null,
   showFallbackAvatar,
   tankardModel = null,
   onFrame,
@@ -680,6 +689,7 @@ function BridgeInner({
   const lastPropsVersion = useRef(-1);
   const doorNodes = useRef(new Map<TavernDoorId, { node: THREE.Object3D; baseYaw: number }>());
   const lastAnim = useRef<{ state: HumanoidAnimState | ''; scale: number }>({ state: '', scale: 1 });
+  const lastBarkeepAnim = useRef<HumanoidAnimState | ''>('');
 
   const barkeep = useMemo(() => createHumanoidProxy({ skin: '#d8a984', shirt: '#7a2e2e', pants: '#3a2c22', apron: '#e8dcc0' }), []);
   const avatar = useMemo(() => createHumanoidProxy({ skin: '#e0b48f', shirt: '#2f5d8a', pants: '#3b3b46' }), []);
@@ -824,7 +834,27 @@ function BridgeInner({
     }
 
     // barkeep
-    poseBarkeep(barkeep, frame.barkeep, t);
+    if (barkeepAnimator) {
+      const state: HumanoidAnimState =
+        frame.barkeep.anim === 'walk' || frame.barkeep.anim === 'carry' || frame.barkeep.anim === 'slide'
+          ? 'walk'
+          : frame.barkeep.anim === 'pour' || frame.barkeep.anim === 'greet'
+            ? 'interact'
+            : 'idle';
+      if (state !== lastBarkeepAnim.current) {
+        lastBarkeepAnim.current = state;
+        barkeepAnimator.setState(state, {
+          timeScale: 1,
+          loop: state !== 'interact',
+          fadeSeconds: 0.2,
+        });
+      }
+      barkeepAnimator.setRootPose?.(frame.barkeep.position, frame.barkeep.yaw, true);
+      barkeep.root.visible = false;
+    } else {
+      barkeep.root.visible = true;
+      poseBarkeep(barkeep, frame.barkeep, t);
+    }
 
     // pour stream
     updateStream(frame.barkeep, t);
@@ -959,17 +989,19 @@ function PromptPill({ prompt }: { prompt: PlayerInteractionPrompt }): ReactEleme
 
 export interface TavernPhysicsHudProps {
   engine: TavernPhysicsEngineImpl | null;
+  language?: 'en' | 'az';
   /** extra content (controls list) shown on the "click to enter" card */
   helpContent?: ReactNode;
 }
 
 /** Diegetic crosshair, contextual `[E] / [F]` prompt pill, throw charge bar, rest fade and pointer capture card. */
-export function TavernPhysicsHud({ engine, helpContent }: TavernPhysicsHudProps): ReactElement | null {
+export function TavernPhysicsHud({ engine, language = 'en', helpContent }: TavernPhysicsHudProps): ReactElement | null {
   const store = useMemo(() => (engine ? getTavernHudStore(engine) : null), [engine]);
   const hud = useSyncExternalStore(store ? store.subscribe : noopSubscribe, store ? store.getSnapshot : getEmptyHud);
   if (!engine || !store) return null;
 
   const playing = hud.locked || hud.dragLook;
+  const isAz = language === 'az';
   const prompt = hud.prompt;
   const secondary = prompt?.secondary ?? null;
 
@@ -1012,7 +1044,13 @@ export function TavernPhysicsHud({ engine, helpContent }: TavernPhysicsHudProps)
           {hud.holding && !hud.charging && (
             <div className="absolute bottom-32 left-1/2 -translate-x-1/2 rounded-md bg-stone-900/85 px-3 py-1 text-[11px] text-stone-200">
               Scroll or hold <b>R</b>/<b>Q</b> + move mouse to rotate · <b>F</b> set down · hold <b>RMB</b>/<b>G</b> to throw
-              {hud.drinking ? ' · drinking…' : ' · hold LMB to drink'}
+              {hud.drinking
+                ? isAz
+                  ? ' · içir…'
+                  : ' · drinking…'
+                : isAz
+                  ? ' · içmək üçün sol düyməni saxla'
+                  : ' · hold LMB to drink'}
             </div>
           )}
 
@@ -1026,7 +1064,13 @@ export function TavernPhysicsHud({ engine, helpContent }: TavernPhysicsHudProps)
 
           {hud.posture !== 'stand' && (
             <div className="absolute left-1/2 top-6 -translate-x-1/2 rounded-md bg-stone-900/85 px-3 py-1 text-xs text-stone-200">
-              {hud.posture === 'sleep' ? 'Resting…' : 'Seated'} — press W A S D, Space or E to get up
+              {hud.posture === 'sleep'
+                ? isAz
+                  ? 'Dincəlir…'
+                  : 'Resting…'
+                : isAz
+                  ? 'Oturub'
+                  : 'Seated'} — {isAz ? 'qalxmaq üçün W A S D, Space və ya E bas' : 'press W A S D, Space or E to get up'}
             </div>
           )}
         </>
@@ -1039,9 +1083,15 @@ export function TavernPhysicsHud({ engine, helpContent }: TavernPhysicsHudProps)
           onClick={() => store.requestLock()}
         >
           <span className="rounded-2xl border border-amber-200/30 bg-stone-900 px-8 py-6 text-center text-amber-50 shadow-2xl">
-            <span className="block text-2xl font-bold tracking-wide">Misty Realms · The Timber Lobby</span>
-            <span className="mt-2 block text-sm text-stone-300">Click to enter the tavern and capture the mouse</span>
-            <span className="mt-4 block text-xs text-stone-400">Esc releases the mouse</span>
+            <span className="block text-2xl font-bold tracking-wide">
+              {isAz ? 'Misty Realms · Taxta Lobbi' : 'Misty Realms · The Timber Lobby'}
+            </span>
+            <span className="mt-2 block text-sm text-stone-300">
+              {isAz ? 'Tavernaya daxil olmaq və idarəetməni başlamaq üçün kliklə' : 'Click to enter the tavern and capture the mouse'}
+            </span>
+            <span className="mt-4 block text-xs text-stone-400">
+              {isAz ? 'Esc siçan kilidini açır' : 'Esc releases the mouse'}
+            </span>
             {helpContent}
           </span>
         </button>

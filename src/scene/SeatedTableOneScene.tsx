@@ -4,6 +4,7 @@ import { Html, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { useGameEngineStore } from '../store/useGameEngineStore';
 import { useLandingStore } from '../store/useLandingStore';
+import { useTableSettingsStore, type StoryToneId } from '../store/useTableSettingsStore';
 import { useTableMapBoardStore } from '../store/useTableMapBoardStore';
 import { normalizedMapToTableLocal } from '../engine/tableMapBoardLogic';
 import { AssetModelLoader } from './AssetModelLoader';
@@ -17,6 +18,56 @@ import { DM_CHARACTER, PLAYER_ROSTER_CHARACTERS } from '../engine/characterRoste
 
 const MAP_PLANE_WIDTH = 1.34;
 const MAP_PLANE_DEPTH = 0.84;
+
+const TABLE_ONE_TONE_THEMES: Record<
+  StoryToneId,
+  {
+    background: string;
+    fog: string;
+    skyLight: string;
+    groundLight: string;
+    sunLight: string;
+    sunIntensity: number;
+    lantern: string;
+  }
+> = {
+  'classic-fantasy': {
+    background: '#140d0a',
+    fog: '#140d0a',
+    skyLight: '#ffdcb8',
+    groundLight: '#2a1c28',
+    sunLight: '#ffe2ba',
+    sunIntensity: 1.28,
+    lantern: '#ffbe6b',
+  },
+  'dark-mystery': {
+    background: '#100b18',
+    fog: '#100b18',
+    skyLight: '#c4b5fd',
+    groundLight: '#21162c',
+    sunLight: '#b8a2dc',
+    sunIntensity: 0.78,
+    lantern: '#a78bfa',
+  },
+  'tavern-comedy': {
+    background: '#17120a',
+    fog: '#17120a',
+    skyLight: '#fff0bd',
+    groundLight: '#34401e',
+    sunLight: '#ffe6a3',
+    sunIntensity: 1.55,
+    lantern: '#facc64',
+  },
+  'epic-war': {
+    background: '#1b0909',
+    fog: '#1b0909',
+    skyLight: '#ffc7a6',
+    groundLight: '#381313',
+    sunLight: '#ffb28e',
+    sunIntensity: 1.05,
+    lantern: '#fb704c',
+  },
+};
 
 /**
  * Role-Aware First-Person Seated Camera at Table 01:
@@ -245,6 +296,7 @@ function SeatedMeshyCompanion({
   targetHeightMeters,
   animation,
   seatedPose = false,
+  seatHeight,
   isSelected,
   hideLabel,
   onSelect,
@@ -257,6 +309,7 @@ function SeatedMeshyCompanion({
   targetHeightMeters: number;
   animation: string;
   seatedPose?: boolean;
+  seatHeight?: number;
   isSelected: boolean;
   hideLabel: boolean;
   onSelect: () => void;
@@ -275,6 +328,7 @@ function SeatedMeshyCompanion({
         targetHeightMeters={targetHeightMeters}
         playAnimation={animation}
         seatedPose={seatedPose}
+        seatHeight={seatHeight}
         castShadow
         receiveShadow
       />
@@ -304,12 +358,14 @@ function SeatedMeshyCompanion({
 
 export function SeatedTableOneScene({ hideTableHud = false }: { hideTableHud?: boolean }) {
   const language = useLandingStore((s) => s.language);
+  const tone = useTableSettingsStore((s) => s.table1.tone);
   const characters = useGameEngineStore((s) => s.characters);
   const activeCharacterId = useGameEngineStore((s) => s.activeCharacterId);
   const setActiveCharacterId = useGameEngineStore((s) => s.setActiveCharacterId);
   const active3DRoll = useGameEngineStore((s) => s.active3DRoll);
   const activeRoleView = useGameEngineStore((s) => s.activeRoleView);
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
+  const theme = TABLE_ONE_TONE_THEMES[tone];
 
   // Seats 0 (Head / DM end), 1 (Left), 2 (Right) are the 3 visible companions at the single long table
   const acrossChar = characters.find((c) => c.seatIndex === 0);
@@ -330,13 +386,13 @@ export function SeatedTableOneScene({ hideTableHud = false }: { hideTableHud?: b
       camera={{ position: [0, 1.74, 1.88], fov: 48, near: 0.08, far: 120 }}
     >
       <SoftwareGlFramePacer enabled={isSoftwareGl} idleGapMs={240} />
-      <color attach="background" args={['#140d0a']} />
-      <fog attach="fog" args={['#140d0a', 9.5, 24]} />
+      <color attach="background" args={[theme.background]} />
+      <fog attach="fog" args={[theme.fog, 9.5, 24]} />
 
-      <hemisphereLight args={['#ffdcb8', '#2a1c28', 0.85]} />
-      <directionalLight position={[-2.5, 5.2, 3.2]} intensity={1.28} color="#ffe2ba" castShadow={!isSoftwareGl} />
-      <pointLight position={[0, 2.45, -0.15]} color="#ffbe6b" intensity={7.8} distance={11} decay={1.75} />
-      <pointLight position={[0, 2.8, -4.8]} color="#ffb766" intensity={7.5} distance={14} decay={1.8} />
+      <hemisphereLight args={[theme.skyLight, theme.groundLight, 0.85]} />
+      <directionalLight position={[-2.5, 5.2, 3.2]} intensity={theme.sunIntensity} color={theme.sunLight} castShadow={!isSoftwareGl} />
+      <pointLight position={[0, 2.45, -0.15]} color={theme.lantern} intensity={7.8} distance={11} decay={1.75} />
+      <pointLight position={[0, 2.8, -4.8]} color={theme.lantern} intensity={7.5} distance={14} decay={1.8} />
 
       <SeatedFirstPersonCamera />
 
@@ -408,6 +464,7 @@ export function SeatedTableOneScene({ hideTableHud = false }: { hideTableHud?: b
         targetHeightMeters={1.42}
         animation="Idle"
         seatedPose
+        seatHeight={0.46}
         isSelected={Boolean(leftChar && activeCharacterId === leftChar.id)}
         hideLabel={hideTableHud}
         onSelect={() => leftChar && setActiveCharacterId(leftChar.id)}
@@ -427,6 +484,7 @@ export function SeatedTableOneScene({ hideTableHud = false }: { hideTableHud?: b
           targetHeightMeters={1.58}
           animation="Idle"
           seatedPose
+          seatHeight={0.46}
           isSelected={Boolean(rightChar && activeCharacterId === rightChar.id)}
           hideLabel={hideTableHud}
           onSelect={() => rightChar && setActiveCharacterId(rightChar.id)}
@@ -445,6 +503,7 @@ export function SeatedTableOneScene({ hideTableHud = false }: { hideTableHud?: b
         targetHeightMeters={1.40}
         animation="Idle"
         seatedPose
+        seatHeight={0.46}
         isSelected={false}
         hideLabel={hideTableHud}
         onSelect={() => rightChar && setActiveCharacterId(rightChar.id)}
@@ -465,7 +524,7 @@ export function SeatedTableOneScene({ hideTableHud = false }: { hideTableHud?: b
           count={5}
           speed={0.55}
           size={1.4}
-          color="#ffca6a"
+          color={theme.lantern}
           opacity={0.85}
         />
         <pointLight position={[0, 0.34, 0]} color="#ffaf45" intensity={3.4} distance={4.5} decay={2} />
@@ -488,7 +547,7 @@ export function SeatedTableOneScene({ hideTableHud = false }: { hideTableHud?: b
       )}
 
       {/* Warm floating tavern embers */}
-      <Sparkles count={40} scale={[8, 3.2, 8]} position={[0, 2.0, -1.2]} size={1.9} speed={0.2} opacity={0.4} color="#ffd085" />
+      <Sparkles count={40} scale={[8, 3.2, 8]} position={[0, 2.0, -1.2]} size={1.9} speed={0.2} opacity={0.4} color={theme.lantern} />
     </Canvas>
   );
 }

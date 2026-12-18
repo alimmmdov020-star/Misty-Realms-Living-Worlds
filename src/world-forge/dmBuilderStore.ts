@@ -38,7 +38,7 @@ export interface DmBuilderStore {
 }
 
 export const useDmBuilderStore = create<DmBuilderStore>((set) => ({
-  builder: createInitialBuilderState('misty-realms', 'emerald-valley'),
+  builder: createInitialBuilderState('misty-realms', 'alpine-valley'),
   tool: 'select',
   previewMode: false,
   selectedId: null,

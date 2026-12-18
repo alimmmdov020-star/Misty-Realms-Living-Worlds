@@ -214,7 +214,13 @@ function DraggablePropItem({
   );
 }
 
-export function EditableTavernPropsLayer({ readOnly = false }: { readOnly?: boolean }) {
+export function EditableTavernPropsLayer({
+  readOnly = false,
+  physicsMode = false,
+}: {
+  readOnly?: boolean;
+  physicsMode?: boolean;
+}) {
   const items = useTavernLayoutStore((s) => s.items);
   const storeEditMode = useTavernLayoutStore((s) => s.editMode);
   const editMode = readOnly ? false : storeEditMode;
@@ -331,6 +337,9 @@ export function EditableTavernPropsLayer({ readOnly = false }: { readOnly?: bool
   // Keep all 3 tables visible by default; hide upper-floor/ceiling props when 2F cutaway is active
   const visibleItems = useMemo(() => {
     return items.filter((it) => {
+      if (physicsMode && (it.tableGroup || it.parentTableMode)) {
+        return false;
+      }
       if (hideUpperFloorProps && it.position[1] >= 3.2) {
         return false;
       }
@@ -340,7 +349,7 @@ export function EditableTavernPropsLayer({ readOnly = false }: { readOnly?: bool
       }
       return true;
     });
-  }, [items, readOnly, editMode, focusSingleTable, selectedMode, hideUpperFloorProps]);
+  }, [items, readOnly, editMode, focusSingleTable, selectedMode, hideUpperFloorProps, physicsMode]);
 
   return (
     <group name="EditableTavernFurnitureLayer">

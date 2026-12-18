@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -9,7 +9,19 @@ import { translations } from '../i18n/translations';
 import { TavernExteriorShowcase, TavernHall } from './TavernHall';
 import { EditableTavernPropsLayer } from './EditableTavernPropsLayer';
 import { CameraRig } from './CameraRig';
-import { LobbyWalkExplorer } from './LobbyWalkExplorer';
+import { AssetModelLoader } from './AssetModelLoader';
+import {
+  TavernPhysicsBridge,
+  TavernPhysicsHud,
+  useTavernPhysicsEngine,
+} from './TavernPhysicsBridge';
+import type { CharacterAnimationController } from './animation/CharacterAnimationController';
+import {
+  BARKEEP_CHARACTER,
+  PLAYER_ROSTER_CHARACTERS,
+} from '../engine/characterRoster';
+import type { HumanoidAnimationAdapter } from '../engine/tavernInteractionContract';
+import { useTableSettingsStore } from '../store/useTableSettingsStore';
 import { detectSoftwareWebGL } from './glPerf';
 import { SoftwareGlFramePacer } from './SoftwareGlFramePacer';
 
@@ -305,6 +317,7 @@ function TableFloatingPin({
 }
 
 export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () => void }) {
+  const language = useLandingStore((s) => s.language);
   const lobbyStage = useLandingStore((s) => s.lobbyStage);
   const setLobbyStage = useLandingStore((s) => s.setLobbyStage);
   const tavernTimeOfDay = useLandingStore((s) => s.tavernTimeOfDay);
@@ -320,6 +333,7 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
 
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
   const isExterior = lobbyStage === 'exterior';
+  const physicsEngine = useTavernPhysicsEngine({ enabled: walkMode && !isExterior });
 
   // Ensure R3F ResizeObserver measures cleanly after switching back from another full-screen WebGL view (e.g. 3D Vitrin)
   useEffect(() => {
@@ -350,7 +364,7 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
   return (
     <div className={`canvas-stage ${hideLobbyHud ? 'is-clean-view' : ''}`}>
       <Canvas
-        frameloop={isSoftwareGl ? 'demand' : 'always'}
+        frameloop={isSoftwareGl && !walkMode ? 'demand' : 'always'}
         shadows={!isSoftwareGl}
         dpr={isSoftwareGl ? 0.7 : [1, 1.75]}
         gl={{
@@ -369,7 +383,7 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
           }
         }}
       >
-        <SoftwareGlFramePacer enabled={isSoftwareGl} idleGapMs={240} />
+        <SoftwareGlFramePacer enabled={isSoftwareGl && !walkMode} idleGapMs={240} />
         <TavernDynamicLighting
           isExterior={isExterior}
           timeOfDay={tavernTimeOfDay}
@@ -385,9 +399,9 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
           </>
         ) : (
           <>
-            {walkMode ? <LobbyWalkExplorer /> : <CameraRig />}
+            {walkMode ? <TavernPhysicsSession engine={physicsEngine} /> : <CameraRig />}
             <TavernHall />
-            <EditableTavernPropsLayer />
+            <EditableTavernPropsLayer readOnly={walkMode} physicsMode={walkMode} />
 
             {/* Spotlight ALL 3 interactive tables in the tavern hall when Play Picker is open! */}
             {!walkMode && !hideLobbyHud && !editMode && selectedMode === null && showPlayPicker
@@ -420,6 +434,74 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
           </>
         )}
       </Canvas>
+      {walkMode && !isExterior && (
+        <TavernPhysicsHud
+          engine={physicsEngine}
+          language={language}
+          helpContent={
+            <span className="mt-4 block text-xs text-stone-400">
+              {language === 'az'
+                ? 'WASD hərəkət · Shift qaç · E qarşılıqlı · F götür/qoy · Space tullan'
+                : 'WASD move · Shift run · E interact · F grab/drop · Space jump'}
+            </span>
+          }
+        />
+      )}
     </div>
   );
+}
+
+function TavernPhysicsSession({ engine }: { engine: ReturnType<typeof useTavernPhysicsEngine> }) {
+  const avatarId = useTableSettingsStore((state) => state.table1.playerAvatarId);
+  const [playerController, setPlayerController] = useState<CharacterAnimationController | null>(null);
+  const [barkeepController, setBarkeepController] = useState<CharacterAnimationController | null>(null);
+  const player = PLAYER_ROSTER_CHARACTERS.find((character) => character.id === avatarId) ?? PLAYER_ROSTER_CHARACTERS[1];
+  const playerAnimator = useMemo(() => toPhysicsAnimator(playerController), [playerController]);
+  const barkeeperAnimator = useMemo(() => toPhysicsAnimator(barkeepController), [barkeepController]);
+
+  if (!engine) return null;
+
+  return (
+    <>
+      <AssetModelLoader
+        url={player.targetGlbPath}
+        targetHeightMeters={player.targetHeightMeters}
+        onControllerReady={setPlayerController}
+      />
+      <AssetModelLoader
+        url={BARKEEP_CHARACTER.targetGlbPath}
+        targetHeightMeters={BARKEEP_CHARACTER.targetHeightMeters}
+        onControllerReady={setBarkeepController}
+      />
+      <TavernPhysicsBridge
+        engine={engine}
+        animator={playerAnimator}
+        barkeepAnimator={barkeeperAnimator}
+        showFallbackAvatar={!playerAnimator}
+      />
+    </>
+  );
+}
+
+function toPhysicsAnimator(controller: CharacterAnimationController | null): HumanoidAnimationAdapter | null {
+  if (!controller) return null;
+  return {
+    setState: (state, options) => {
+      const animationState =
+        state === 'sleep'
+          ? 'sit'
+          : state === 'hold_prop' || state === 'drink'
+            ? 'interact'
+            : state === 'throw'
+              ? 'attack'
+              : state;
+      controller.setState(animationState);
+      controller.mixer.timeScale = options.timeScale;
+    },
+    setRootPose: (position, yaw, visible) => {
+      controller.root.position.set(position.x, position.y, position.z);
+      controller.root.rotation.y = yaw;
+      controller.root.visible = visible;
+    },
+  };
 }

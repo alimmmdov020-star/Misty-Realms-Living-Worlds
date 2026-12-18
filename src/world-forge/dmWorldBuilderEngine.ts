@@ -1,3 +1,5 @@
+import type { WorldArchetypeId } from '../store/useTableSettingsStore';
+
 /**
  * DM World Builder Engine — pure TypeScript, zero React, zero three.js.
  *
@@ -21,7 +23,12 @@
 
 export type HeightFn = (x: number, z: number) => number;
 
-export const DM_ARCHETYPES = ['emerald-valley', 'misty-highlands', 'ashen-wastes', 'frost-peaks'] as const;
+export const DM_ARCHETYPES = [
+  'alpine-valley',
+  'coastal-peninsula',
+  'twin-river-basin',
+  'highland-archipelago',
+] as const satisfies readonly WorldArchetypeId[];
 export type DmArchetypeId = (typeof DM_ARCHETYPES)[number];
 
 export type DmItemKind =

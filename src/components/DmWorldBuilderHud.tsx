@@ -113,7 +113,12 @@ const I18N: Record<'az' | 'en', Dict> = {
     apply: 'Tətbiq et',
     randomize: 'Təsadüfi',
     archetype: 'Biom arxetipi',
-    archetypes: { 'emerald-valley': 'Zümrüd Vadi', 'misty-highlands': 'Dumanlı Yaylalar', 'ashen-wastes': 'Kül Çölləri', 'frost-peaks': 'Buz Zirvələri' },
+    archetypes: {
+      'alpine-valley': 'Alp Dərəsi',
+      'coastal-peninsula': 'Sahil Yarımadası',
+      'twin-river-basin': 'Qoşa Çay Hövzəsi',
+      'highland-archipelago': 'Dağlıq Adalar',
+    },
     seedWarn: 'Toxum/arxetip dəyişəndə yerləşdirmələr təmizlənir (Geri qaytarmaq mümkündür).',
     stampVillage: '1-Klik Kənd Yarat',
     stampLair: 'Boss Zonası Yarat',
@@ -165,7 +170,12 @@ const I18N: Record<'az' | 'en', Dict> = {
     apply: 'Apply',
     randomize: 'Randomize',
     archetype: 'Biome archetype',
-    archetypes: { 'emerald-valley': 'Emerald Valley', 'misty-highlands': 'Misty Highlands', 'ashen-wastes': 'Ashen Wastes', 'frost-peaks': 'Frost Peaks' },
+    archetypes: {
+      'alpine-valley': 'Alpine Valley',
+      'coastal-peninsula': 'Coastal Peninsula',
+      'twin-river-basin': 'Twin-River Basin',
+      'highland-archipelago': 'Highland Isles',
+    },
     seedWarn: 'Changing seed/archetype clears placements (undo available).',
     stampVillage: 'Stamp Village',
     stampLair: 'Stamp Boss Lair',
@@ -399,7 +409,7 @@ export function DmWorldBuilderHud({
   const bp = builder.blueprint;
   const currentArchetype: DmArchetypeId = (DM_ARCHETYPES as readonly string[]).includes(bp.archetype)
     ? (bp.archetype as DmArchetypeId)
-    : 'emerald-valley';
+    : 'alpine-valley';
   const [collapsed, setCollapsed] = useState(false);
   const [tab, setTab] = useState<TabId>('world');
   const [seedDraft, setSeedDraft] = useState<string | null>(null);
