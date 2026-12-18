@@ -6,6 +6,8 @@ import {
   Box,
   Camera,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Copy,
   DoorOpen,
@@ -283,6 +285,36 @@ export function HeroTavernSection() {
   const t = translations[language];
   const isAz = language === 'az';
   const isExterior = lobbyStage === 'exterior';
+  const stepFocusedTable = (delta: -1 | 1) => {
+    if (!selectedMode) {
+      selectMode(MODE_ORDER[0]);
+      return;
+    }
+    const idx = MODE_ORDER.indexOf(selectedMode);
+    const nextIdx = (idx + delta + MODE_ORDER.length) % MODE_ORDER.length;
+    selectMode(MODE_ORDER[nextIdx]);
+  };
+
+  // Keyboard Left / Right arrow smooth glide between the 3 tables when focused
+  useEffect(() => {
+    if (lobbyStage !== 'interior' || !selectedMode || editMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepFocusedTable(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepFocusedTable(1);
+      } else if (e.key === 'Escape') {
+        selectMode(null);
+        setCameraAngle('overview');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lobbyStage, selectedMode, editMode]);
+
   const activeModeInfo = selectedMode ? t.modes[selectedMode] : null;
   const selectedItem = selectedItemId ? items.find((it) => it.id === selectedItemId) ?? null : null;
 
@@ -749,7 +781,60 @@ export function HeroTavernSection() {
                 </div>
               </div>
             ) : selectedMode && activeModeInfo && tourStep === null ? (
-              <div className={`table-focus-bar mode-${selectedMode}`} data-testid={`table-focus-bar-${selectedMode}`}>
+              <>
+                <button
+                  type="button"
+                  onClick={() => stepFocusedTable(-1)}
+                  title={isAz ? 'Əvvəlki Stola Yavaş Keçid (←)' : 'Glide to Previous Table (←)'}
+                  aria-label="Previous table glide"
+                  style={{
+                    position: 'fixed',
+                    left: 18,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    zIndex: 32,
+                    width: 46,
+                    height: 46,
+                    borderRadius: 999,
+                    border: '1px solid rgba(212, 168, 75, 0.5)',
+                    background: 'rgba(18, 13, 10, 0.8)',
+                    color: '#f5d68a',
+                    display: 'grid',
+                    placeItems: 'center',
+                    cursor: 'pointer',
+                    backdropFilter: 'blur(8px)',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.48)',
+                  }}
+                >
+                  <ChevronLeft size={22} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepFocusedTable(1)}
+                  title={isAz ? 'Növbəti Stola Yavaş Keçid (→)' : 'Glide to Next Table (→)'}
+                  aria-label="Next table glide"
+                  style={{
+                    position: 'fixed',
+                    right: 18,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    zIndex: 32,
+                    width: 46,
+                    height: 46,
+                    borderRadius: 999,
+                    border: '1px solid rgba(212, 168, 75, 0.5)',
+                    background: 'rgba(18, 13, 10, 0.8)',
+                    color: '#f5d68a',
+                    display: 'grid',
+                    placeItems: 'center',
+                    cursor: 'pointer',
+                    backdropFilter: 'blur(8px)',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.48)',
+                  }}
+                >
+                  <ChevronRight size={22} />
+                </button>
+                <div className={`table-focus-bar mode-${selectedMode}`} data-testid={`table-focus-bar-${selectedMode}`}>
                 <button
                   type="button"
                   className="lobby-back-btn"
@@ -763,6 +848,17 @@ export function HeroTavernSection() {
                 </button>
 
                 <div className="table-focus-summary">
+                  <button
+                    type="button"
+                    className="detail-trigger-btn"
+                    style={{ padding: '6px 9px' }}
+                    onClick={() => stepFocusedTable(-1)}
+                    title={isAz ? 'Əvvəlki Stola Keç (←)' : 'Glide to Previous Table (←)'}
+                    aria-label="Previous table"
+                  >
+                    <ChevronLeft size={14} />
+                  </button>
+
                   <span className="table-focus-badge">
                     <ModeIcon id={selectedMode} size={13} />
                     <span>{activeModeInfo.roman}</span>
@@ -771,6 +867,17 @@ export function HeroTavernSection() {
                     <strong>{activeModeInfo.title}</strong>
                     <span>{activeModeInfo.tableLabel}</span>
                   </div>
+
+                  <button
+                    type="button"
+                    className="detail-trigger-btn"
+                    style={{ padding: '6px 9px' }}
+                    onClick={() => stepFocusedTable(1)}
+                    title={isAz ? 'Növbəti Stola Keç (→)' : 'Glide to Next Table (→)'}
+                    aria-label="Next table"
+                  >
+                    <ChevronRight size={14} />
+                  </button>
                 </div>
 
                 <div className="table-focus-actions">
@@ -842,6 +949,7 @@ export function HeroTavernSection() {
                   </button>
                 </div>
               </div>
+              </>
             ) : tourStep !== null ? null : (
               <div className="lobby-idle-dock">
                 <div className="dock-group">
@@ -884,11 +992,11 @@ export function HeroTavernSection() {
                               : 'Story'
                             : id === 'figurine-map'
                               ? isAz
-                                ? 'Fiqur & VS'
-                                : 'Figurine VS'
+                                ? 'Arena & VS'
+                                : 'Arena VS'
                               : isAz
-                                ? 'Açıq Dünya'
-                                : 'Open World'}
+                                ? 'DM Dünya'
+                                : 'DM World'}
                         </span>
                       </button>
                     );

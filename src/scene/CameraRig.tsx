@@ -27,9 +27,9 @@ const STATIC_PRESETS: Record<'exterior' | LobbyCameraAngle, CameraPreset> = {
     maxPolarAngle: Math.PI * 0.485,
   },
   overview: {
-    position: [0.15, 2.96, 8.95],
-    lookAt: [-0.28, 2.12, -1.55],
-    fov: 58,
+    position: [0.0, 4.35, 8.85],
+    lookAt: [0.0, 0.95, 1.55],
+    fov: 56,
     minDistance: 1.4,
     maxDistance: 16.5,
     minPolarAngle: 0.24,
@@ -90,16 +90,37 @@ export function CameraRig() {
     if (selectedMode) {
       const tableItem = items.find((it) => it.tableMode === selectedMode);
       const [tx, ty, tz] = tableItem ? tableItem.position : [0, 0, 2.0];
-      const zOffset = selectedMode === 'figurine-map' ? 1.85 : 1.55;
-      const yOffset = selectedMode === 'figurine-map' ? 2.02 : 1.84;
+      if (selectedMode === 'story-cards') {
+        return {
+          position: [tx + 2.05, ty + 1.92, Math.min(9.0, tz + 1.95)],
+          lookAt: [tx, ty + 0.88, tz],
+          fov: 45,
+          minDistance: 0.85,
+          maxDistance: 7.5,
+          minPolarAngle: 0.2,
+          maxPolarAngle: Math.PI * 0.54,
+        };
+      }
+      if (selectedMode === 'living-world') {
+        return {
+          position: [tx - 2.05, ty + 1.92, Math.min(9.0, tz + 1.95)],
+          lookAt: [tx, ty + 0.88, tz],
+          fov: 45,
+          minDistance: 0.85,
+          maxDistance: 7.5,
+          minPolarAngle: 0.2,
+          maxPolarAngle: Math.PI * 0.54,
+        };
+      }
+      // Center Grand Table (DM Throne + 3 Heroes side-by-side)
       return {
-        position: [tx, ty + yOffset, Math.min(9.1, tz + zOffset)],
-        lookAt: [tx, ty + 0.84, tz],
-        fov: 44,
+        position: [tx, ty + 2.02, Math.min(9.0, tz + 3.05)],
+        lookAt: [tx, ty + 0.96, tz - 0.12],
+        fov: 45,
         minDistance: 0.85,
         maxDistance: 7.5,
         minPolarAngle: 0.2,
-        maxPolarAngle: Math.PI * 0.52,
+        maxPolarAngle: Math.PI * 0.54,
       };
     }
     return STATIC_PRESETS[cameraAngle];
@@ -138,7 +159,8 @@ export function CameraRig() {
     const controls = controlsRef.current;
 
     if (isTransitioning.current && !isUserInteracting.current && !isDraggingItem) {
-      const smooth = 4.2;
+      // Silky slow cinematic glide when panning smoothly between the 3 tables
+      const smooth = selectedMode ? 2.05 : 2.65;
       camera.position.x = THREE.MathUtils.damp(camera.position.x, goalPos.current.x, smooth, delta);
       camera.position.y = THREE.MathUtils.damp(camera.position.y, goalPos.current.y, smooth, delta);
       camera.position.z = THREE.MathUtils.damp(camera.position.z, goalPos.current.z, smooth, delta);
