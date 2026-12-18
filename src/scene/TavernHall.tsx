@@ -20,11 +20,11 @@ export function TavernInteriorNpcs() {
     <group name="TavernInteriorAnimatedNpcs">
       {/* Barkeep standing behind the front L-bar counter facing guests */}
       <AssetModelLoader
-        url={BARKEEP_CHARACTER.fallbackGlbPath}
+        url={BARKEEP_CHARACTER.targetGlbPath}
         position={[0.12, 0, -3.72]}
         rotation={[0, 0, 0]}
         targetHeightMeters={1.58}
-        playAnimation="Interact"
+        playAnimation="Talk with Hands Open"
         castShadow
         receiveShadow
       />
@@ -64,6 +64,16 @@ export function TavernInteriorNpcs() {
         position={[-5.05, 0, -1.68]}
         rotation={[0, -Math.PI * 0.48, 0]}
         targetHeightMeters={DM_CHARACTER.targetHeightMeters}
+        playAnimation="Idle"
+        castShadow
+        receiveShadow
+      />
+      {/* Starcloak Wizard studying near the hearth */}
+      <AssetModelLoader
+        url="./models/external/hero_starcloak_wizard_rigged.glb"
+        position={[-2.95, 0, 2.25]}
+        rotation={[0, Math.PI * 0.25, 0]}
+        targetHeightMeters={1.76}
         playAnimation="Idle"
         castShadow
         receiveShadow

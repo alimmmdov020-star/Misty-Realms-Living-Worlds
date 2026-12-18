@@ -37,9 +37,9 @@ export const BARKEEP_CHARACTER: RosterCharacterSpec = {
   portraitFrontUrl: './concept-3d/characters/roster/barkeep_front.png',
   portraitBackUrl: './concept-3d/characters/roster/barkeep_back.png',
   targetGlbPath: './models/external/npc_barkeep_rigged.glb',
-  fallbackGlbPath: './models/kits/kaykit-adventurers/Barbarian.glb',
+  fallbackGlbPath: './models/external/npc_barkeep_rigged.glb',
   targetHeightMeters: 1.38,
-  recommendedAnimations: ['Idle', 'Wave', 'Talk', 'Walk'],
+  recommendedAnimations: ['Idle', 'Talk with Hands Open', 'Chair Sit Idle Male', 'Walking', 'Running', 'Attack'],
   accent: '#d49b3e',
 };
 
@@ -54,7 +54,7 @@ export const DM_CHARACTER: RosterCharacterSpec = {
   targetGlbPath: './models/external/dm_dice_master_rigged.glb',
   fallbackGlbPath: './models/external/dm_dice_master_rigged.glb',
   targetHeightMeters: 1.72,
-  recommendedAnimations: ['Idle', 'Walking', 'Running'],
+  recommendedAnimations: ['Idle', 'Talk with Hands Open', 'Chair Sit Idle Male', 'Over Shoulder Throw', 'Walking', 'Running', 'Attack'],
   accent: '#a855f7',
 };
 
@@ -70,7 +70,7 @@ export const PLAYER_ROSTER_CHARACTERS: readonly RosterCharacterSpec[] = [
     targetGlbPath: './models/external/hero_dwarf_warrior_rigged.glb',
     fallbackGlbPath: './models/external/hero_dwarf_warrior_rigged.glb',
     targetHeightMeters: 1.42,
-    recommendedAnimations: ['Idle', 'Walking', 'Running'],
+    recommendedAnimations: ['Idle', 'Talk with Hands Open', 'Chair Sit Idle Male', 'Over Shoulder Throw', 'Walking', 'Running', 'Attack'],
     accent: '#f59e0b',
   },
   {
@@ -84,7 +84,7 @@ export const PLAYER_ROSTER_CHARACTERS: readonly RosterCharacterSpec[] = [
     targetGlbPath: './models/external/hero_fryingpan_adventurer_rigged.glb',
     fallbackGlbPath: './models/external/hero_fryingpan_adventurer_rigged.glb',
     targetHeightMeters: 1.74,
-    recommendedAnimations: ['Idle', 'Walking', 'Running'],
+    recommendedAnimations: ['Idle', 'Talk with Hands Open', 'Chair Sit Idle Male', 'Over Shoulder Throw', 'Walking', 'Running', 'Attack'],
     accent: '#38bdf8',
   },
   {
@@ -98,7 +98,7 @@ export const PLAYER_ROSTER_CHARACTERS: readonly RosterCharacterSpec[] = [
     targetGlbPath: './models/external/hero_jolly_elf_archer_rigged.glb',
     fallbackGlbPath: './models/external/hero_jolly_elf_archer_rigged.glb',
     targetHeightMeters: 1.36,
-    recommendedAnimations: ['Idle', 'Walking', 'Running'],
+    recommendedAnimations: ['Idle', 'Talk with Hands Open', 'Chair Sit Idle Male', 'Over Shoulder Throw', 'Walking', 'Running', 'Attack'],
     accent: '#4ade80',
   },
 ];
