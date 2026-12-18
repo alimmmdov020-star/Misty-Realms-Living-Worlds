@@ -451,7 +451,7 @@ export function AssetModelLoader({
       ctrl.update(dt, {
         speed: movementSpeedRef.current,
         seatHeight: seatHeightRef.current,
-        forceProceduralSit: forceProceduralSitRef.current || (seatedPoseRef.current && !ctrl.hasClip('sit')),
+        forceProceduralSit: forceProceduralSitRef.current || seatedPoseRef.current,
       });
       const headSnap = ctrl.rig.getSnapshot('head');
       if (headSnap) {
