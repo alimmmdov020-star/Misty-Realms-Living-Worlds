@@ -106,12 +106,12 @@ export function RollingDie3D({
         // FAST_TRAYLESS: Instant airborne 3D polyhedron spin suspended above the center!
         dieGroupRef.current.position.set(0.02, 1.32 + Math.sin(now * 3.2) * 0.03, 0.22);
       } else {
-        // CINEMATIC_TRAY: Multi-bounce toss onto the oak table map!
+        // CINEMATIC_TRAY: Multi-bounce toss onto the clear oak rolling zone beside the map!
         const easeOut = 1 - Math.pow(1 - p, 3);
-        const x = THREE.MathUtils.lerp(0.28, 0.04, easeOut);
-        const z = THREE.MathUtils.lerp(0.68, 0.08, easeOut);
-        const bounce = p < 1 ? Math.abs(Math.sin(p * Math.PI * 3.1)) * Math.pow(1 - p, 1.55) * 0.56 : 0;
-        dieGroupRef.current.position.set(x, 1.01 + bounce, z);
+        const x = THREE.MathUtils.lerp(1.18, 0.84, easeOut);
+        const z = THREE.MathUtils.lerp(0.62, 0.24, easeOut);
+        const bounce = p < 1 ? Math.abs(Math.sin(p * Math.PI * 3.1)) * Math.pow(1 - p, 1.55) * 0.46 : 0;
+        dieGroupRef.current.position.set(x, 0.99 + bounce, z);
       }
 
       if (p < 1) {
@@ -140,13 +140,13 @@ export function RollingDie3D({
 
   return (
     <group>
-      {/* Glowing landing ring on Table 01 */}
-      <mesh ref={haloRef} rotation={[-Math.PI / 2, 0, 0]} position={[0.04, 0.922, 0.08]}>
+      {/* Glowing landing ring on Table 01 clear dice zone */}
+      <mesh ref={haloRef} rotation={[-Math.PI / 2, 0, 0]} position={[0.84, 0.922, 0.24]}>
         <ringGeometry args={[0.13, 0.21, 28]} />
         <meshBasicMaterial color={haloColor} transparent opacity={0} />
       </mesh>
 
-      <group ref={dieGroupRef} position={[0.04, 1.01, 0.08]}>
+      <group ref={dieGroupRef} position={[0.84, 0.99, 0.24]}>
         {die.renderMode === 'custom-glb' && loadedGlb ? (
           <primitive object={loadedGlb} />
         ) : (

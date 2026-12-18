@@ -3,9 +3,9 @@
 /** Top surface of the long oak tavern table. */
 export const TABLE_SURFACE_Y = 0.91;
 /** Local origin of the tabletop map group (flush above oak tabletop, leaving room in front for dice). */
-export const MAP_ORIGIN: readonly [number, number, number] = [0, 0.922, -0.22];
-export const MAP_WIDTH = 0.94;
-export const MAP_DEPTH = 0.62;
+export const MAP_ORIGIN: readonly [number, number, number] = [0, 0.922, -0.02];
+export const MAP_WIDTH = 1.18;
+export const MAP_DEPTH = 0.68;
 /** Maximum miniature relief height (meters). */
 export const MAX_RELIEF = 0.085;
 /** Thickness of the diorama base slab under relief zero. */

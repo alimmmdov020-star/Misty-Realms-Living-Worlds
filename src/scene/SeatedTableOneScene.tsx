@@ -180,10 +180,10 @@ export function SeatedTableOneScene() {
       <CameraDirector />
       <ScryWorld3D />
 
-      {/* Real Cozy Tavern Hall Surrounding the Single Central Long Table (offset so bar & NPCs frame the background!) */}
+      {/* Real Cozy Tavern Hall Surrounding the Single Central Long Table (barkeep only behind bar, zero duplicate heroes!) */}
       <group position={[0, 0, -1.65]}>
         <TimberLobbyBuilding />
-        <TavernInteriorNpcs />
+        <TavernInteriorNpcs barkeepOnly />
         {/* L-Bar Counter & Fireplace in the background hall */}
         <AssetModelLoader
           url="./models/tavern_bar_counter.glb"
@@ -207,8 +207,8 @@ export function SeatedTableOneScene() {
         />
       </group>
 
-      {/* ONLY ONE Grand Long Oak Table centered in the middle of the Tavern! */}
-      <group position={[0, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+      {/* Grand Long Oak Table oriented wide (X: -1.4..+1.4, Z: -0.52..+0.52) with zero overlap */}
+      <group position={[0, 0, 0]} rotation={[0, 0, 0]}>
         <AssetModelLoader
           url="./models/tavern_table_long.glb"
           targetHeightMeters={0.91}
@@ -217,18 +217,18 @@ export function SeatedTableOneScene() {
         />
       </group>
 
-      {/* Grand DM Throne positioned strictly at the HEAD of the Long Table! */}
+      {/* DM Seated in Grand DM Throne at the Head (Left-Head / Center-Head facing the party) */}
       {acrossChar && (
         <>
-          <group position={[0, 0, -1.86]} rotation={[0, 0, 0]}>
+          <group position={[-1.78, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
             <AssetModelLoader url="./models/tavern_dm_throne.glb" targetHeightMeters={1.72} castShadow receiveShadow />
           </group>
           <SeatedMeshyCompanion
             glbUrl={DM_CHARACTER.targetGlbPath}
             name={acrossChar.name}
             roleLabel={acrossChar.roleTitle[language]}
-            position={[0, 0, -1.56]}
-            rotationY={0}
+            position={[-1.56, 0, 0]}
+            rotationY={Math.PI / 2}
             targetHeightMeters={1.68}
             animation="Chair Sit Idle Male"
             isSelected={activeCharacterId === acrossChar.id}
@@ -237,44 +237,51 @@ export function SeatedTableOneScene() {
         </>
       )}
 
-      {/* Left & Right Companions along the Long Table flanks */}
-      {leftChar && (
-        <>
-          <group position={[-1.18, 0, -0.28]} rotation={[0, Math.PI / 2 - 0.14, 0]}>
-            <AssetModelLoader url="./models/tavern_chair.glb" targetHeightMeters={1.02} castShadow receiveShadow />
-          </group>
-          <SeatedMeshyCompanion
-            glbUrl={PLAYER_ROSTER_CHARACTERS[0].targetGlbPath}
-            name={leftChar.name}
-            roleLabel={leftChar.roleTitle[language]}
-            position={[-1.08, 0, -0.28]}
-            rotationY={Math.PI / 2 - 0.14}
-            targetHeightMeters={1.45}
-            animation="Idle"
-            isSelected={activeCharacterId === leftChar.id}
-            onSelect={() => setActiveCharacterId(leftChar.id)}
-          />
-        </>
-      )}
+      {/* 3 Main Heroes cleanly seated side-by-side across the Grand Long Table */}
+      <group position={[-0.92, 0, -1.04]} rotation={[0, 0, 0]}>
+        <AssetModelLoader url="./models/tavern_chair.glb" targetHeightMeters={1.02} castShadow receiveShadow />
+      </group>
+      <SeatedMeshyCompanion
+        glbUrl={PLAYER_ROSTER_CHARACTERS[0].targetGlbPath}
+        name={leftChar?.name ?? (language === 'az' ? 'Cücə Döyüşçü' : 'Dwarf Warrior')}
+        roleLabel={leftChar?.roleTitle[language] ?? (language === 'az' ? 'Tank' : 'Tank')}
+        position={[-0.92, 0, -0.82]}
+        rotationY={0.14}
+        targetHeightMeters={1.45}
+        animation="Idle"
+        isSelected={Boolean(leftChar && activeCharacterId === leftChar.id)}
+        onSelect={() => leftChar && setActiveCharacterId(leftChar.id)}
+      />
 
-      {rightChar && (
-        <>
-          <group position={[1.18, 0, -0.28]} rotation={[0, -Math.PI / 2 + 0.14, 0]}>
-            <AssetModelLoader url="./models/tavern_chair.glb" targetHeightMeters={1.02} castShadow receiveShadow />
-          </group>
-          <SeatedMeshyCompanion
-            glbUrl={PLAYER_ROSTER_CHARACTERS[1].targetGlbPath}
-            name={rightChar.name}
-            roleLabel={rightChar.roleTitle[language]}
-            position={[1.08, 0, -0.28]}
-            rotationY={-Math.PI / 2 + 0.14}
-            targetHeightMeters={1.64}
-            animation="Idle"
-            isSelected={activeCharacterId === rightChar.id}
-            onSelect={() => setActiveCharacterId(rightChar.id)}
-          />
-        </>
-      )}
+      <group position={[0.0, 0, -1.04]} rotation={[0, 0, 0]}>
+        <AssetModelLoader url="./models/tavern_chair.glb" targetHeightMeters={1.02} castShadow receiveShadow />
+      </group>
+      <SeatedMeshyCompanion
+        glbUrl={PLAYER_ROSTER_CHARACTERS[1].targetGlbPath}
+        name={rightChar?.name ?? (language === 'az' ? 'Tavalı Səyyah' : 'Skillet Adventurer')}
+        roleLabel={rightChar?.roleTitle[language] ?? (language === 'az' ? 'Səyyah' : 'Adventurer')}
+        position={[0.0, 0, -0.82]}
+        rotationY={0}
+        targetHeightMeters={1.64}
+        animation="Idle"
+        isSelected={Boolean(rightChar && activeCharacterId === rightChar.id)}
+        onSelect={() => rightChar && setActiveCharacterId(rightChar.id)}
+      />
+
+      <group position={[0.92, 0, -1.04]} rotation={[0, 0, 0]}>
+        <AssetModelLoader url="./models/tavern_chair.glb" targetHeightMeters={1.02} castShadow receiveShadow />
+      </group>
+      <SeatedMeshyCompanion
+        glbUrl={PLAYER_ROSTER_CHARACTERS[2].targetGlbPath}
+        name={language === 'az' ? 'Şən Elf Oxçu' : 'Jolly Elf Archer'}
+        roleLabel={language === 'az' ? 'Oxçu' : 'Archer'}
+        position={[0.92, 0, -0.82]}
+        rotationY={-0.14}
+        targetHeightMeters={1.42}
+        animation="Idle"
+        isSelected={false}
+        onSelect={() => rightChar && setActiveCharacterId(rightChar.id)}
+      />
 
       {/* Enchanted Living 3D Tabletop Map synced with DM's Mode 3 World Builder */}
       {activeMap.kind !== 'none' && (
@@ -291,8 +298,8 @@ export function SeatedTableOneScene() {
       {/* First-Person 3D Held Enchanted Card Hand */}
       <FirstPersonHeldCards3D />
 
-      {/* Brass Candlestick & Ale Tankard flush on the Long Table surface */}
-      <group position={[0.48, 0.91, 0.56]}>
+      {/* Brass Candlestick & Ale Tankard neatly at table flanks (clear of map & dice landing zone!) */}
+      <group position={[1.08, 0.91, -0.18]}>
         <AssetModelLoader url="./models/tavern_candlestick.glb" targetHeightMeters={0.26} castShadow />
         <Sparkles
           position={[0, 0.27, 0]}
@@ -305,7 +312,7 @@ export function SeatedTableOneScene() {
         />
         <pointLight position={[0, 0.34, 0]} color="#ffaf45" intensity={3.4} distance={4.5} decay={2} />
       </group>
-      <group position={[-0.48, 0.91, 0.62]} rotation={[0, 0.65, 0]}>
+      <group position={[-1.06, 0.91, 0.22]} rotation={[0, 0.65, 0]}>
         <AssetModelLoader url="./models/ale_tankard.glb" targetHeightMeters={0.22} castShadow />
       </group>
 
