@@ -14,9 +14,12 @@ import {
   Eye,
   EyeOff,
   Flame,
+  Footprints,
   Globe,
   Home,
   Info,
+  Layers,
+  Moon,
   Move,
   Play,
   Plus,
@@ -25,6 +28,7 @@ import {
   ScrollText,
   Sliders,
   Sparkles,
+  Sun,
   Swords,
   Trash2,
   Volume2,
@@ -101,6 +105,8 @@ export function StickyNavbar() {
   const setActiveView = useLandingStore((s) => s.setActiveView);
   const lobbyStage = useLandingStore((s) => s.lobbyStage);
   const setLobbyStage = useLandingStore((s) => s.setLobbyStage);
+  const tavernTimeOfDay = useLandingStore((s) => s.tavernTimeOfDay);
+  const toggleTavernTimeOfDay = useLandingStore((s) => s.toggleTavernTimeOfDay);
   const setCameraAngle = useLandingStore((s) => s.setCameraAngle);
   const selectMode = useLandingStore((s) => s.selectMode);
   const setShowTableDetails = useLandingStore((s) => s.setShowTableDetails);
@@ -110,6 +116,7 @@ export function StickyNavbar() {
   const tourStep = useLandingStore((s) => s.tourStep);
   const startModeTour = useLandingStore((s) => s.startModeTour);
   const setShowRoadmapModal = useLandingStore((s) => s.setShowRoadmapModal);
+  const setWalkMode = useLandingStore((s) => s.setWalkMode);
   const setFrontDoorsOpen = useTavernLayoutStore((s) => s.setFrontDoorsOpen);
   const setEditMode = useTavernLayoutStore((s) => s.setEditMode);
   const { muted, toggleMute } = useSoundSettings();
@@ -118,6 +125,7 @@ export function StickyNavbar() {
 
   const handleSmartEnterGame = () => {
     setEditMode(false);
+    setWalkMode(false);
     if (lobbyStage === 'exterior') {
       setFrontDoorsOpen(true);
       window.setTimeout(() => {
@@ -180,6 +188,33 @@ export function StickyNavbar() {
           >
             <Compass size={14} />
             <span>{isAz ? 'Yol Xəritəsi' : 'Roadmap'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-pill-btn"
+            onClick={toggleTavernTimeOfDay}
+            title={
+              tavernTimeOfDay === 'day'
+                ? isAz
+                  ? 'Gecə işıqlandırmasına keç'
+                  : 'Switch to Nighttime lighting'
+                : isAz
+                  ? 'Gündüz işıqlandırmasına keç'
+                  : 'Switch to Daytime lighting'
+            }
+            data-testid="tavern-day-night-toggle"
+          >
+            {tavernTimeOfDay === 'day' ? <Sun size={14} /> : <Moon size={14} />}
+            <span>
+              {tavernTimeOfDay === 'day'
+                ? isAz
+                  ? 'Gündüz'
+                  : 'Day'
+                : isAz
+                  ? 'Gecə'
+                  : 'Night'}
+            </span>
           </button>
 
           <button
@@ -258,6 +293,10 @@ export function HeroTavernSection() {
   const setTablePlayStyle = useLandingStore((s) => s.setTablePlayStyle);
   const setCustomDieSides = useLandingStore((s) => s.setCustomDieSides);
   const setActiveView = useLandingStore((s) => s.setActiveView);
+  const lobbyCutaway = useLandingStore((s) => s.lobbyCutaway);
+  const toggleLobbyCutaway = useLandingStore((s) => s.toggleLobbyCutaway);
+  const walkMode = useLandingStore((s) => s.walkMode);
+  const setWalkMode = useLandingStore((s) => s.setWalkMode);
 
   const table1 = useTableSettingsStore((s) => s.table1);
   const setActiveRoleView = useGameEngineStore((s) => s.setActiveRoleView);
@@ -275,8 +314,6 @@ export function HeroTavernSection() {
   const addItemFromCatalog = useTavernLayoutStore((s) => s.addItemFromCatalog);
   const resetDefaultLayout = useTavernLayoutStore((s) => s.resetDefaultLayout);
   const setFrontDoorsOpen = useTavernLayoutStore((s) => s.setFrontDoorsOpen);
-  const focusSingleTable = useTavernLayoutStore((s) => s.focusSingleTable);
-  const setFocusSingleTable = useTavernLayoutStore((s) => s.setFocusSingleTable);
 
   const [doorTransitioning, setDoorTransitioning] = useState(false);
   const [catalogFilter, setCatalogFilter] = useState<CatalogFilterTab>('all');
@@ -297,7 +334,7 @@ export function HeroTavernSection() {
 
   // Keyboard Left / Right arrow smooth glide between the 3 tables when focused
   useEffect(() => {
-    if (lobbyStage !== 'interior' || !selectedMode || editMode) return;
+    if (lobbyStage !== 'interior' || !selectedMode || editMode || walkMode) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'ArrowLeft') {
@@ -313,7 +350,7 @@ export function HeroTavernSection() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lobbyStage, selectedMode, editMode]);
+  }, [lobbyStage, selectedMode, editMode, walkMode]);
 
   const activeModeInfo = selectedMode ? t.modes[selectedMode] : null;
   const selectedItem = selectedItemId ? items.find((it) => it.id === selectedItemId) ?? null : null;
@@ -330,9 +367,25 @@ export function HeroTavernSection() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target;
+      const isTyping =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement;
+
+      if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'h' || e.key === 'H')) {
+        e.preventDefault();
+        setHideLobbyHud(!hideLobbyHud);
+        return;
+      }
+
       if (e.key !== 'Escape') return;
-      if (showAddCatalog) {
+      if (walkMode) {
+        setWalkMode(false);
+      } else if (showAddCatalog) {
         setShowAddCatalog(false);
+      } else if (editMode) {
+        setEditMode(false);
       } else if (tourStep !== null) {
         finishModeTour(true);
       } else if (activeInfoMode) {
@@ -348,6 +401,12 @@ export function HeroTavernSection() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    hideLobbyHud,
+    setHideLobbyHud,
+    walkMode,
+    setWalkMode,
+    editMode,
+    setEditMode,
     selectedMode,
     selectMode,
     showTableDetails,
@@ -366,6 +425,7 @@ export function HeroTavernSection() {
     if (targetStage === lobbyStage) return;
     if (targetStage === 'exterior') {
       setEditMode(false);
+      setWalkMode(false);
     }
     setDoorTransitioning(true);
     window.setTimeout(() => {
@@ -389,6 +449,7 @@ export function HeroTavernSection() {
   };
 
   const handlePrimaryModeLaunch = (modeId: GameModeId) => {
+    setWalkMode(false);
     if (modeId === 'story-cards') {
       setTablePlayStyle(table1.playStyle);
       setCustomDieSides(table1.dieSides);
@@ -404,11 +465,24 @@ export function HeroTavernSection() {
   const toggleEditLayout = () => {
     const next = !editMode;
     if (next) {
+      setWalkMode(false);
       selectMode(null);
       setShowTableDetails(false);
       setShowPlayPicker(false);
     }
     setEditMode(next);
+  };
+
+  const handleToggleWalkMode = () => {
+    const next = !walkMode;
+    if (next) {
+      setEditMode(false);
+      selectMode(null);
+      setShowTableDetails(false);
+      setShowPlayPicker(false);
+      setActiveInfoMode(null);
+    }
+    setWalkMode(next);
   };
 
   return (
@@ -430,23 +504,74 @@ export function HeroTavernSection() {
 
           <div className="lobby-top-actions">
             {!isExterior && (
-              <button
-                type="button"
-                className={`lobby-edit-toggle-btn ${editMode ? 'is-active' : ''}`}
-                onClick={toggleEditLayout}
-                title={isAz ? 'Əşyaların yerini mausla tutub dəyiş' : 'Drag & arrange furniture'}
-              >
-                {editMode ? <Check size={13} /> : <Move size={13} />}
-                <span>
-                  {editMode
-                    ? isAz
-                      ? 'Düzəlişi Bitir'
-                      : 'Done Editing'
-                    : isAz
-                      ? 'Əşyaları Düzənlə'
-                      : 'Edit Furniture'}
-                </span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  className={`lobby-edit-toggle-btn ${walkMode ? 'is-active' : ''}`}
+                  onClick={handleToggleWalkMode}
+                  data-testid="lobby-walk-toggle"
+                  title={
+                    isAz
+                      ? 'Xarakterlə WASD + Siçan ilə tavernanın içində gəz və əşyaları yoxla'
+                      : 'Walk inside the tavern with WASD + Mouse to inspect props'
+                  }
+                >
+                  <Footprints size={13} />
+                  <span>
+                    {walkMode
+                      ? isAz
+                        ? 'Gəzintidən Çıx'
+                        : 'Exit Walk'
+                      : isAz
+                        ? 'Gəz (WASD)'
+                        : 'Walk (WASD)'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`lobby-edit-toggle-btn ${lobbyCutaway && !walkMode ? 'is-active' : ''}`}
+                  onClick={() => {
+                    if (walkMode) setWalkMode(false);
+                    toggleLobbyCutaway();
+                  }}
+                  data-testid="lobby-cutaway-toggle"
+                  title={
+                    isAz
+                      ? '2-ci mərtəbəni gizlət / göstər (yuxarıdan 3 masaya baxış)'
+                      : 'Hide / show 2nd floor cutaway for top-down table overview'
+                  }
+                >
+                  <Layers size={13} />
+                  <span>
+                    {lobbyCutaway
+                      ? isAz
+                        ? '2F Gizli'
+                        : '2F Cutaway'
+                      : isAz
+                        ? 'Tam Bina'
+                        : 'Full Roof'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`lobby-edit-toggle-btn ${editMode ? 'is-active' : ''}`}
+                  onClick={toggleEditLayout}
+                  title={isAz ? 'Əşyaların yerini mausla tutub dəyiş' : 'Drag & arrange furniture'}
+                >
+                  {editMode ? <Check size={13} /> : <Move size={13} />}
+                  <span>
+                    {editMode
+                      ? isAz
+                        ? 'Düzəlişi Bitir'
+                        : 'Done Editing'
+                      : isAz
+                        ? 'Əşyaları Düzənlə'
+                        : 'Edit Furniture'}
+                  </span>
+                </button>
+              </>
             )}
 
             <div className="lobby-glass-pill-group">
@@ -481,7 +606,8 @@ export function HeroTavernSection() {
               type="button"
               className={`lobby-icon-btn ${hideLobbyHud ? 'is-active' : ''}`}
               onClick={() => setHideLobbyHud(!hideLobbyHud)}
-              title={isAz ? 'HUD-u Gizlət / Göstər' : 'Toggle Clean 3D View'}
+              data-testid="lobby-hud-toggle"
+              title={isAz ? 'HUD-u Gizlət / Göstər (H)' : 'Toggle Clean 3D View (H)'}
             >
               {hideLobbyHud ? <Eye size={14} /> : <EyeOff size={14} />}
             </button>
@@ -645,6 +771,24 @@ export function HeroTavernSection() {
                   <span>{isAz ? 'Qoşa Qapını Aç & İçəri Gir' : 'Open Double Doors & Enter'}</span>
                 </button>
               </div>
+            ) : walkMode ? (
+              <div className="tavern-edit-dock" data-testid="lobby-walk-dock">
+                <span className="edit-hint-text">
+                  {isAz
+                    ? 'WASD / Oxlar: Gəz · Shift: Qaç · Siçan sürüşdür / Q-E: Bax · Scroll: 1P/3P · H: HUD'
+                    : 'WASD / Arrows: Walk · Shift: Sprint · Drag Mouse / Q-E: Look · Scroll: 1P/3P · H: HUD'}
+                </span>
+                <span className="dock-sep" />
+                <button
+                  type="button"
+                  className="lobby-chip is-active"
+                  onClick={() => setWalkMode(false)}
+                  data-testid="lobby-walk-exit"
+                >
+                  <X size={12} />
+                  <span>{isAz ? 'Çıx (Esc)' : 'Exit (Esc)'}</span>
+                </button>
+              </div>
             ) : editMode ? (
               /* Live Drag-and-Drop Furniture Editor Bar */
               <div className="tavern-edit-dock">
@@ -797,12 +941,11 @@ export function HeroTavernSection() {
                     height: 46,
                     borderRadius: 999,
                     border: '1px solid rgba(212, 168, 75, 0.5)',
-                    background: 'rgba(18, 13, 10, 0.8)',
+                    background: 'rgba(18, 13, 10, 0.92)',
                     color: '#f5d68a',
                     display: 'grid',
                     placeItems: 'center',
                     cursor: 'pointer',
-                    backdropFilter: 'blur(8px)',
                     boxShadow: '0 8px 24px rgba(0,0,0,0.48)',
                   }}
                 >
@@ -823,12 +966,11 @@ export function HeroTavernSection() {
                     height: 46,
                     borderRadius: 999,
                     border: '1px solid rgba(212, 168, 75, 0.5)',
-                    background: 'rgba(18, 13, 10, 0.8)',
+                    background: 'rgba(18, 13, 10, 0.92)',
                     color: '#f5d68a',
                     display: 'grid',
                     placeItems: 'center',
                     cursor: 'pointer',
-                    backdropFilter: 'blur(8px)',
                     boxShadow: '0 8px 24px rgba(0,0,0,0.48)',
                   }}
                 >
@@ -892,29 +1034,6 @@ export function HeroTavernSection() {
                     <Info size={14} />
                     <span>{isAz ? 'Info' : 'Info'}</span>
                   </button>
-
-                  {selectedMode !== 'story-cards' && (
-                    <button
-                      type="button"
-                      className={`detail-trigger-btn ${focusSingleTable ? 'is-open' : ''}`}
-                      onClick={() => setFocusSingleTable(!focusSingleTable)}
-                      title={
-                        isAz
-                          ? 'Seçilmiş moda görə zalda yalnız 1 əsas stolu və DM taxtını saxla'
-                          : 'Focus only the selected mode table & DM throne inside the hall'
-                      }
-                    >
-                      <span>
-                        {focusSingleTable
-                          ? isAz
-                            ? '1 Stol'
-                            : '1 Table'
-                          : isAz
-                            ? '3 Stol'
-                            : '3 Tables'}
-                      </span>
-                    </button>
-                  )}
 
                   <button
                     type="button"

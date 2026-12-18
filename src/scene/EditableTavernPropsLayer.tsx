@@ -324,17 +324,23 @@ export function EditableTavernPropsLayer({ readOnly = false }: { readOnly?: bool
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [editMode, selectedItemId, rotateItem, deleteItem, selectItem]);
 
-  // Clean mode separation: whenever ANY mode (1, 2, or 3) is focused, show ONLY that mode's table!
+  const lobbyCutaway = useLandingStore((s) => s.lobbyCutaway);
+  const walkMode = useLandingStore((s) => s.walkMode);
+  const hideUpperFloorProps = !readOnly && !editMode && lobbyCutaway && !walkMode;
+
+  // Keep all 3 tables visible by default; hide upper-floor/ceiling props when 2F cutaway is active
   const visibleItems = useMemo(() => {
-    if (readOnly || editMode || !focusSingleTable || !selectedMode) {
-      return items;
-    }
     return items.filter((it) => {
-      const grp = it.tableMode ?? it.parentTableMode ?? it.tableGroup;
-      if (!grp) return true;
-      return grp === selectedMode;
+      if (hideUpperFloorProps && it.position[1] >= 3.2) {
+        return false;
+      }
+      if (!readOnly && !editMode && focusSingleTable && selectedMode) {
+        const grp = it.tableMode ?? it.parentTableMode ?? it.tableGroup;
+        if (grp && grp !== selectedMode) return false;
+      }
+      return true;
     });
-  }, [items, readOnly, editMode, focusSingleTable, selectedMode]);
+  }, [items, readOnly, editMode, focusSingleTable, selectedMode, hideUpperFloorProps]);
 
   return (
     <group name="EditableTavernFurnitureLayer">

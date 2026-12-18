@@ -1,32 +1,270 @@
-import { useEffect, useMemo } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { GameModeId, useLandingStore } from '../store/useLandingStore';
+import { GameModeId, TavernTimeOfDay, useLandingStore } from '../store/useLandingStore';
 import { useTavernLayoutStore } from '../store/useTavernLayoutStore';
 import { translations } from '../i18n/translations';
 import { TavernExteriorShowcase, TavernHall } from './TavernHall';
 import { EditableTavernPropsLayer } from './EditableTavernPropsLayer';
 import { CameraRig } from './CameraRig';
+import { LobbyWalkExplorer } from './LobbyWalkExplorer';
 import { detectSoftwareWebGL } from './glPerf';
 
-function WarmPbrEnvironment({ intensity = 0.45 }: { intensity?: number }) {
+function WarmPbrEnvironment({
+  isExterior,
+  timeOfDay,
+}: {
+  isExterior: boolean;
+  timeOfDay: TavernTimeOfDay;
+}) {
   const { gl, scene } = useThree();
+  const targetIntensity = isExterior
+    ? timeOfDay === 'day'
+      ? 0.78
+      : 0.34
+    : timeOfDay === 'day'
+      ? 0.56
+      : 0.24;
+
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
     const envScene = new RoomEnvironment();
     const rt = pmrem.fromScene(envScene, 0.04);
     scene.environment = rt.texture;
-    scene.environmentIntensity = intensity;
+    scene.environmentIntensity = targetIntensity;
     return () => {
       scene.environment = null;
       rt.dispose();
       envScene.dispose();
       pmrem.dispose();
     };
-  }, [gl, scene, intensity]);
+    // Create PMREM once per renderer mount; intensity is smoothly damped in useFrame below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gl, scene]);
+
+  useFrame((_, delta) => {
+    scene.environmentIntensity = THREE.MathUtils.damp(
+      scene.environmentIntensity,
+      targetIntensity,
+      4.0,
+      Math.min(delta, 0.1)
+    );
+  });
+
   return null;
+}
+
+interface LightingPreset {
+  bg: string;
+  fogColor: string;
+  fogNear: number;
+  fogFar: number;
+  ambientColor: string;
+  ambientIntensity: number;
+  hemiSky: string;
+  hemiGround: string;
+  hemiIntensity: number;
+  keyPos: [number, number, number];
+  keyColor: string;
+  keyIntensity: number;
+  rimColor: string;
+  rimIntensity: number;
+}
+
+const LIGHTING_PRESETS: Record<'exterior' | 'interior', Record<TavernTimeOfDay, LightingPreset>> = {
+  exterior: {
+    day: {
+      bg: '#7fb3e2',
+      fogColor: '#a6cbe8',
+      fogNear: 30,
+      fogFar: 78,
+      ambientColor: '#fff5e0',
+      ambientIntensity: 0.38,
+      hemiSky: '#cfe8ff',
+      hemiGround: '#594835',
+      hemiIntensity: 0.92,
+      keyPos: [16, 22, 14],
+      keyColor: '#fff0cc',
+      keyIntensity: 2.75,
+      rimColor: '#93c5fd',
+      rimIntensity: 0.45,
+    },
+    night: {
+      bg: '#0c1324',
+      fogColor: '#121b30',
+      fogNear: 22,
+      fogFar: 60,
+      ambientColor: '#3b4f78',
+      ambientIntensity: 0.24,
+      hemiSky: '#3b5998',
+      hemiGround: '#15121d',
+      hemiIntensity: 0.45,
+      keyPos: [-14, 19, -10],
+      keyColor: '#93bbfc',
+      keyIntensity: 1.05,
+      rimColor: '#60a5fa',
+      rimIntensity: 0.55,
+    },
+  },
+  interior: {
+    day: {
+      bg: '#1c1510',
+      fogColor: '#251a12',
+      fogNear: 18,
+      fogFar: 40,
+      ambientColor: '#ffecd1',
+      ambientIntensity: 0.68,
+      hemiSky: '#fff0d4',
+      hemiGround: '#422918',
+      hemiIntensity: 0.64,
+      keyPos: [-7.2, 9.2, 4.2],
+      keyColor: '#fff0c8',
+      keyIntensity: 2.15,
+      rimColor: '#fde68a',
+      rimIntensity: 0.35,
+    },
+    night: {
+      bg: '#0d090b',
+      fogColor: '#110c11',
+      fogNear: 13,
+      fogFar: 30,
+      ambientColor: '#2c3352',
+      ambientIntensity: 0.22,
+      hemiSky: '#4f6aa0',
+      hemiGround: '#1a0e09',
+      hemiIntensity: 0.28,
+      keyPos: [-7.0, 8.4, 3.6],
+      keyColor: '#7ea8eb',
+      keyIntensity: 0.52,
+      rimColor: '#5b82cc',
+      rimIntensity: 0.28,
+    },
+  },
+};
+
+function TavernDynamicLighting({
+  isExterior,
+  timeOfDay,
+  isSoftwareGl,
+}: {
+  isExterior: boolean;
+  timeOfDay: TavernTimeOfDay;
+  isSoftwareGl: boolean;
+}) {
+  const { scene } = useThree();
+  const ambientRef = useRef<THREE.AmbientLight>(null);
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const keyRef = useRef<THREE.DirectionalLight>(null);
+  const rimRef = useRef<THREE.DirectionalLight>(null);
+
+  const tmpColor = useMemo(() => new THREE.Color(), []);
+  const tmpPos = useMemo(() => new THREE.Vector3(), []);
+
+  const stageKey = isExterior ? 'exterior' : 'interior';
+  const target = LIGHTING_PRESETS[stageKey][timeOfDay];
+  const initialRef = useRef(target);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.1);
+    const lerpAlpha = 1 - Math.exp(-3.8 * dt);
+
+    if (scene.background instanceof THREE.Color) {
+      tmpColor.set(target.bg);
+      scene.background.lerp(tmpColor, lerpAlpha);
+    }
+
+    if (scene.fog instanceof THREE.Fog) {
+      tmpColor.set(target.fogColor);
+      scene.fog.color.lerp(tmpColor, lerpAlpha);
+      scene.fog.near = THREE.MathUtils.damp(scene.fog.near, target.fogNear, 3.8, dt);
+      scene.fog.far = THREE.MathUtils.damp(scene.fog.far, target.fogFar, 3.8, dt);
+    }
+
+    if (ambientRef.current) {
+      tmpColor.set(target.ambientColor);
+      ambientRef.current.color.lerp(tmpColor, lerpAlpha);
+      const swBoost = isSoftwareGl ? 0.16 : 0;
+      ambientRef.current.intensity = THREE.MathUtils.damp(
+        ambientRef.current.intensity,
+        target.ambientIntensity + swBoost,
+        3.8,
+        dt
+      );
+    }
+
+    if (hemiRef.current) {
+      tmpColor.set(target.hemiSky);
+      hemiRef.current.color.lerp(tmpColor, lerpAlpha);
+      tmpColor.set(target.hemiGround);
+      hemiRef.current.groundColor.lerp(tmpColor, lerpAlpha);
+      hemiRef.current.intensity = THREE.MathUtils.damp(
+        hemiRef.current.intensity,
+        target.hemiIntensity,
+        3.8,
+        dt
+      );
+    }
+
+    if (keyRef.current) {
+      tmpColor.set(target.keyColor);
+      keyRef.current.color.lerp(tmpColor, lerpAlpha);
+      keyRef.current.intensity = THREE.MathUtils.damp(
+        keyRef.current.intensity,
+        target.keyIntensity,
+        3.8,
+        dt
+      );
+      tmpPos.set(target.keyPos[0], target.keyPos[1], target.keyPos[2]);
+      keyRef.current.position.lerp(tmpPos, lerpAlpha);
+    }
+
+    if (rimRef.current) {
+      tmpColor.set(target.rimColor);
+      rimRef.current.color.lerp(tmpColor, lerpAlpha);
+      rimRef.current.intensity = THREE.MathUtils.damp(
+        rimRef.current.intensity,
+        target.rimIntensity,
+        3.8,
+        dt
+      );
+    }
+  });
+
+  const initial = initialRef.current;
+
+  return (
+    <>
+      <color attach="background" args={[initial.bg]} />
+      <fog attach="fog" args={[initial.fogColor, initial.fogNear, initial.fogFar]} />
+      <ambientLight ref={ambientRef} color={initial.ambientColor} intensity={initial.ambientIntensity} />
+      <hemisphereLight
+        ref={hemiRef}
+        args={[initial.hemiSky, initial.hemiGround, initial.hemiIntensity]}
+      />
+      <directionalLight
+        ref={keyRef}
+        position={initial.keyPos}
+        intensity={initial.keyIntensity}
+        color={initial.keyColor}
+        castShadow={!isSoftwareGl}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-camera-left={isExterior ? -18 : -11}
+        shadow-camera-right={isExterior ? 18 : 11}
+        shadow-camera-top={isExterior ? 18 : 11}
+        shadow-camera-bottom={isExterior ? -18 : -11}
+        shadow-bias={-0.0004}
+      />
+      <directionalLight
+        ref={rimRef}
+        position={isExterior ? [-12, 9, -11] : [7, 5.5, -5]}
+        intensity={initial.rimIntensity}
+        color={initial.rimColor}
+      />
+    </>
+  );
 }
 
 function TableFloatingPin({
@@ -68,10 +306,12 @@ function TableFloatingPin({
 export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () => void }) {
   const lobbyStage = useLandingStore((s) => s.lobbyStage);
   const setLobbyStage = useLandingStore((s) => s.setLobbyStage);
+  const tavernTimeOfDay = useLandingStore((s) => s.tavernTimeOfDay);
   const hideLobbyHud = useLandingStore((s) => s.hideLobbyHud);
   const selectedMode = useLandingStore((s) => s.selectedMode);
   const hoveredMode = useLandingStore((s) => s.hoveredMode);
   const showPlayPicker = useLandingStore((s) => s.showPlayPicker);
+  const walkMode = useLandingStore((s) => s.walkMode);
 
   const editMode = useTavernLayoutStore((s) => s.editMode);
   const selectItem = useTavernLayoutStore((s) => s.selectItem);
@@ -117,6 +357,9 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: isExterior ? 1.14 : 1.1,
         }}
+        onCreated={({ gl }) => {
+          gl.localClippingEnabled = true;
+        }}
         camera={{ position: [0.15, 2.96, 8.95], fov: 58, near: 0.1, far: 95 }}
         onPointerMissed={() => {
           if (editMode) {
@@ -124,54 +367,29 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
           }
         }}
       >
-        <color attach="background" args={[isExterior ? '#141923' : '#130c08']} />
-        <fog
-          attach="fog"
-          args={isExterior ? ['#18202c', 28, 68] : ['#180f0a', 15, 34]}
+        <TavernDynamicLighting
+          isExterior={isExterior}
+          timeOfDay={tavernTimeOfDay}
+          isSoftwareGl={isSoftwareGl}
         />
 
-        {!isSoftwareGl && <WarmPbrEnvironment intensity={isExterior ? 0.65 : 0.44} />}
-        {isSoftwareGl && <ambientLight intensity={0.45} color="#ffdfb8" />}
+        {!isSoftwareGl && (
+          <WarmPbrEnvironment isExterior={isExterior} timeOfDay={tavernTimeOfDay} />
+        )}
 
         {isExterior ? (
           <>
-            <hemisphereLight args={['#bcd4ff', '#3a2b1f', 0.75]} />
-            <directionalLight
-              position={[14, 19, 15]}
-              intensity={2.35}
-              color="#ffe4b8"
-              castShadow={!isSoftwareGl}
-              shadow-mapSize-width={1024}
-              shadow-mapSize-height={1024}
-              shadow-camera-left={-18}
-              shadow-camera-right={18}
-              shadow-camera-top={18}
-              shadow-camera-bottom={-18}
-            />
-            <directionalLight position={[-12, 9, -11]} intensity={0.65} color="#7dd3fc" />
             <CameraRig />
             <TavernExteriorShowcase onEnterTavern={handleEnter} />
           </>
         ) : (
           <>
-            <ambientLight intensity={0.52} color="#ffe2c2" />
-            <hemisphereLight args={['#ffd9a8', '#2c1910', 0.46]} />
-            <directionalLight
-              position={[-6.8, 8.2, 3.6]}
-              intensity={1.35}
-              color="#ffe6bd"
-              castShadow={!isSoftwareGl}
-              shadow-mapSize-width={1024}
-              shadow-mapSize-height={1024}
-              shadow-bias={-0.0004}
-            />
-
-            <CameraRig />
+            {walkMode ? <LobbyWalkExplorer /> : <CameraRig />}
             <TavernHall />
             <EditableTavernPropsLayer />
 
             {/* Spotlight ALL 3 interactive tables in the tavern hall when Play Picker is open! */}
-            {!hideLobbyHud && !editMode && selectedMode === null && showPlayPicker
+            {!walkMode && !hideLobbyHud && !editMode && selectedMode === null && showPlayPicker
               ? tableItems.map((tableItem) => (
                   <TableFloatingPin
                     key={tableItem.id}
@@ -183,7 +401,12 @@ export function TavernSceneCanvas({ onEnterInterior }: { onEnterInterior?: () =>
                     ]}
                   />
                 ))
-              : !hideLobbyHud && !editMode && selectedMode === null && hoveredMode && hoveredTableItem && (
+              : !walkMode &&
+                !hideLobbyHud &&
+                !editMode &&
+                selectedMode === null &&
+                hoveredMode &&
+                hoveredTableItem && (
                   <TableFloatingPin
                     mode={hoveredMode}
                     position={[

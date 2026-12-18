@@ -1,4 +1,4 @@
-﻿import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
@@ -305,7 +305,7 @@ export function HeroPin({ player, position, locale, isSelf, canScry, onScry }: H
             style={{ borderColor: player.color, background: 'rgba(12,10,20,0.82)' }}
           >
             {player.name}
-            {isSelf ? ` Â· ${strings.you}` : ''}
+            {isSelf ? ` · ${strings.you}` : ''}
           </div>
           {hovered && canScry && (
             <div className="whitespace-nowrap rounded bg-violet-900/90 px-2 py-0.5 text-[10px] text-violet-100">{strings.doubleClickPin}</div>

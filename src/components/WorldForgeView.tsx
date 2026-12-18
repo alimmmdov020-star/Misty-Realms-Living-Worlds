@@ -212,12 +212,11 @@ export function WorldForgeView(): ReactElement | null {
           padding: '9px 14px',
           borderRadius: 10,
           border: '1px solid rgba(212, 168, 75, 0.5)',
-          background: 'rgba(20, 16, 12, 0.88)',
+          background: 'rgba(20, 16, 12, 0.94)',
           color: '#f5d68a',
           fontWeight: 600,
           fontSize: 13,
           cursor: 'pointer',
-          backdropFilter: 'blur(10px)',
           boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
         }}
       >

@@ -27,17 +27,17 @@ const STATIC_PRESETS: Record<'exterior' | LobbyCameraAngle, CameraPreset> = {
     maxPolarAngle: Math.PI * 0.485,
   },
   overview: {
-    position: [0.0, 4.35, 8.85],
-    lookAt: [0.0, 0.95, 1.55],
-    fov: 56,
+    position: [-0.25, 3.95, 6.38],
+    lookAt: [-0.25, 0.82, 0.10],
+    fov: 60,
     minDistance: 1.4,
     maxDistance: 16.5,
     minPolarAngle: 0.24,
     maxPolarAngle: Math.PI * 0.68,
   },
   hearth: {
-    position: [1.15, 2.18, 5.45],
-    lookAt: [-6.25, 1.45, 2.15],
+    position: [0.65, 2.25, 5.15],
+    lookAt: [-6.85, 1.35, 1.85],
     fov: 50,
     minDistance: 1.4,
     maxDistance: 15.0,
@@ -45,8 +45,8 @@ const STATIC_PRESETS: Record<'exterior' | LobbyCameraAngle, CameraPreset> = {
     maxPolarAngle: Math.PI * 0.66,
   },
   bar: {
-    position: [-0.15, 2.15, 2.45],
-    lookAt: [-0.20, 1.72, -4.85],
+    position: [-0.75, 2.25, 0.45],
+    lookAt: [-0.75, 1.55, -6.35],
     fov: 50,
     minDistance: 1.4,
     maxDistance: 15.0,
@@ -64,8 +64,19 @@ const STATIC_PRESETS: Record<'exterior' | LobbyCameraAngle, CameraPreset> = {
   },
 };
 
+const CUTAWAY_OVERVIEW_PRESET: CameraPreset = {
+  position: [-0.25, 9.8, 8.6],
+  lookAt: [-0.25, 0.65, 0.45],
+  fov: 46,
+  minDistance: 2.2,
+  maxDistance: 21.0,
+  minPolarAngle: 0.12,
+  maxPolarAngle: Math.PI * 0.48,
+};
+
 export function CameraRig() {
   const lobbyStage = useLandingStore((s) => s.lobbyStage);
+  const lobbyCutaway = useLandingStore((s) => s.lobbyCutaway);
   const cameraAngle = useLandingStore((s) => s.cameraAngle);
   const selectedMode = useLandingStore((s) => s.selectedMode);
   const cameraResetNonce = useLandingStore((s) => s.cameraResetNonce);
@@ -90,44 +101,50 @@ export function CameraRig() {
     if (selectedMode) {
       const tableItem = items.find((it) => it.tableMode === selectedMode);
       const [tx, ty, tz] = tableItem ? tableItem.position : [0, 0, 2.0];
+      const elevBoost = lobbyCutaway ? 1.15 : 0;
       if (selectedMode === 'story-cards') {
         return {
-          position: [tx + 2.05, ty + 1.92, Math.min(9.0, tz + 1.95)],
-          lookAt: [tx, ty + 0.88, tz],
+          position: [tx + 2.15, ty + 2.15 + elevBoost, Math.min(8.8, tz + 2.15)],
+          lookAt: [tx, ty + 0.85, tz],
           fov: 45,
           minDistance: 0.85,
-          maxDistance: 7.5,
-          minPolarAngle: 0.2,
+          maxDistance: 12.0,
+          minPolarAngle: 0.16,
           maxPolarAngle: Math.PI * 0.54,
         };
       }
       if (selectedMode === 'living-world') {
         return {
-          position: [tx - 2.05, ty + 1.92, Math.min(9.0, tz + 1.95)],
-          lookAt: [tx, ty + 0.88, tz],
+          position: [tx - 2.15, ty + 2.15 + elevBoost, Math.min(8.8, tz + 2.15)],
+          lookAt: [tx, ty + 0.85, tz],
           fov: 45,
           minDistance: 0.85,
-          maxDistance: 7.5,
-          minPolarAngle: 0.2,
+          maxDistance: 12.0,
+          minPolarAngle: 0.16,
           maxPolarAngle: Math.PI * 0.54,
         };
       }
       // Center Grand Table (DM Throne + 3 Heroes side-by-side)
       return {
-        position: [tx, ty + 2.02, Math.min(9.0, tz + 3.05)],
-        lookAt: [tx, ty + 0.96, tz - 0.12],
+        position: [tx, ty + 2.25 + elevBoost, Math.min(8.8, tz + 3.15)],
+        lookAt: [tx, ty + 0.92, tz - 0.12],
         fov: 45,
         minDistance: 0.85,
-        maxDistance: 7.5,
-        minPolarAngle: 0.2,
+        maxDistance: 12.0,
+        minPolarAngle: 0.16,
         maxPolarAngle: Math.PI * 0.54,
       };
     }
+    if (cameraAngle === 'overview' && lobbyCutaway) {
+      return CUTAWAY_OVERVIEW_PRESET;
+    }
     return STATIC_PRESETS[cameraAngle];
-  }, [lobbyStage, selectedMode, cameraAngle, items]);
+  }, [lobbyStage, lobbyCutaway, selectedMode, cameraAngle, items]);
 
-  const activeKey: 'exterior' | LobbyCameraAngle | GameModeId =
-    lobbyStage === 'exterior' ? 'exterior' : selectedMode ?? cameraAngle;
+  const activeKey: string =
+    lobbyStage === 'exterior'
+      ? 'exterior'
+      : `${selectedMode ?? cameraAngle}-${lobbyCutaway ? 'cut' : 'full'}`;
 
   useEffect(() => {
     goalPos.current.set(...preset.position);
@@ -160,7 +177,7 @@ export function CameraRig() {
 
     if (isTransitioning.current && !isUserInteracting.current && !isDraggingItem) {
       // Silky slow cinematic glide when panning smoothly between the 3 tables
-      const smooth = selectedMode ? 2.05 : 2.65;
+      const smooth = selectedMode ? 2.15 : 2.75;
       camera.position.x = THREE.MathUtils.damp(camera.position.x, goalPos.current.x, smooth, delta);
       camera.position.y = THREE.MathUtils.damp(camera.position.y, goalPos.current.y, smooth, delta);
       camera.position.z = THREE.MathUtils.damp(camera.position.z, goalPos.current.z, smooth, delta);
@@ -189,15 +206,20 @@ export function CameraRig() {
     if (controls) {
       controls.update();
 
-      // Allow exploring the main hall AND looking inside opened Guest_Rooms (Z down to -9.5)!
       if (lobbyStage === 'interior') {
-        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -6.95, 6.95);
-        camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.82, 6.35);
-        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -9.45, 9.25);
+        if (lobbyCutaway) {
+          camera.position.x = THREE.MathUtils.clamp(camera.position.x, -13.5, 13.5);
+          camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.1, 15.5);
+          camera.position.z = THREE.MathUtils.clamp(camera.position.z, -12.0, 14.5);
+        } else {
+          camera.position.x = THREE.MathUtils.clamp(camera.position.x, -7.25, 7.25);
+          camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.82, 6.35);
+          camera.position.z = THREE.MathUtils.clamp(camera.position.z, -6.55, 6.65);
+        }
 
-        controls.target.x = THREE.MathUtils.clamp(controls.target.x, -6.7, 6.7);
-        controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.45, 5.6);
-        controls.target.z = THREE.MathUtils.clamp(controls.target.z, -9.5, 8.6);
+        controls.target.x = THREE.MathUtils.clamp(controls.target.x, -7.0, 7.0);
+        controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.35, 5.2);
+        controls.target.z = THREE.MathUtils.clamp(controls.target.z, -6.8, 6.5);
       } else {
         camera.position.y = Math.max(1.2, camera.position.y);
       }

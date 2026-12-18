@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { TimberLobbyBuilding } from './TimberLobbyBuilding';
 import { AssetModelLoader } from './AssetModelLoader';
+import { useLandingStore } from '../store/useLandingStore';
 import {
   BARKEEP_CHARACTER,
   DM_CHARACTER,
@@ -82,29 +84,91 @@ export function TavernInteriorNpcs({ barkeepOnly = false }: { barkeepOnly?: bool
 /**
  * Clean, Authentic Interior Grand Lobby Tavern:
  * - Zero procedural rugs, zero diagonal beam cones, zero geometric cone flames.
- * - Renders `TimberLobbyBuilding` (100% original `timber_lobby_master.glb` with 7 interactive hinged doors)
- *   plus balanced warm tavern lighting, subtle floating dust motes, and animated KayKit Tavern NPCs.
+ * - Renders `TimberLobbyBuilding` plus dynamic Day/Night warm lantern lighting,
+ *   subtle floating dust motes, and animated rigged Meshy tavern characters.
  */
 export function TavernHall() {
+  const timeOfDay = useLandingStore((s) => s.tavernTimeOfDay);
+  const lobbyCutaway = useLandingStore((s) => s.lobbyCutaway);
+  const walkMode = useLandingStore((s) => s.walkMode);
+  const isNight = timeOfDay === 'night';
+  const initialNight = useRef(isNight).current;
+  const barLightRef = useRef<THREE.PointLight>(null);
+  const sideLightRef = useRef<THREE.PointLight>(null);
+  const entryLightRef = useRef<THREE.PointLight>(null);
+  const tmpColor = useRef(new THREE.Color()).current;
+
+  useFrame((_, delta) => {
+    const d = Math.min(delta, 0.1);
+    const alpha = 1 - Math.exp(-3.8 * d);
+    if (barLightRef.current) {
+      barLightRef.current.intensity = THREE.MathUtils.damp(
+        barLightRef.current.intensity,
+        isNight ? 13.5 : 5.6,
+        3.8,
+        d
+      );
+      barLightRef.current.color.lerp(tmpColor.set(isNight ? '#ff9c38' : '#ffc278'), alpha);
+    }
+    if (sideLightRef.current) {
+      sideLightRef.current.intensity = THREE.MathUtils.damp(
+        sideLightRef.current.intensity,
+        isNight ? 10.5 : 4.6,
+        3.8,
+        d
+      );
+      sideLightRef.current.color.lerp(tmpColor.set(isNight ? '#ffa84c' : '#ffd59c'), alpha);
+    }
+    if (entryLightRef.current) {
+      entryLightRef.current.intensity = THREE.MathUtils.damp(
+        entryLightRef.current.intensity,
+        isNight ? 9.2 : 4.2,
+        3.8,
+        d
+      );
+      entryLightRef.current.color.lerp(tmpColor.set(isNight ? '#ffae54' : '#ffdfad'), alpha);
+    }
+  });
+
   return (
     <group name="GrandLobbyTavernInterior">
-      <TimberLobbyBuilding />
-      <TavernInteriorNpcs />
+      <TimberLobbyBuilding cutawayEnabled={lobbyCutaway && !walkMode} />
 
-      {/* Balanced Warm Interior Fill Lights */}
-      <pointLight position={[0.0, 2.5, -3.6]} color="#ffae52" intensity={8.0} distance={13} decay={1.75} />
-      <pointLight position={[5.1, 3.3, 0.5]} color="#ffc275" intensity={6.5} distance={13} decay={1.75} />
-      <pointLight position={[0.0, 3.4, 6.4]} color="#ffd296" intensity={6.0} distance={14} decay={1.8} />
+      {/* Dynamic Warm Interior Fill Lights — balanced in sunlit day, rich lantern glow at night */}
+      <pointLight
+        ref={barLightRef}
+        position={[0.0, 2.5, -3.6]}
+        color={initialNight ? '#ff9c38' : '#ffc278'}
+        intensity={initialNight ? 13.5 : 5.6}
+        distance={15}
+        decay={1.7}
+      />
+      <pointLight
+        ref={sideLightRef}
+        position={[5.1, 3.3, 0.5]}
+        color={initialNight ? '#ffa84c' : '#ffd59c'}
+        intensity={initialNight ? 10.5 : 4.6}
+        distance={14}
+        decay={1.75}
+      />
+      <pointLight
+        ref={entryLightRef}
+        position={[0.0, 3.4, 6.4]}
+        color={initialNight ? '#ffae54' : '#ffdfad'}
+        intensity={initialNight ? 9.2 : 4.2}
+        distance={14}
+        decay={1.8}
+      />
 
-      {/* Subtle Warm Dust Motes */}
+      {/* Subtle Warm Dust Motes / Firelight Embers */}
       <Sparkles
         position={[0.0, 2.8, 1.8]}
         scale={[11.5, 4.0, 11.5]}
-        count={60}
-        speed={0.16}
-        size={1.5}
-        color="#ffe5ad"
-        opacity={0.38}
+        count={isNight ? 75 : 55}
+        speed={isNight ? 0.22 : 0.15}
+        size={isNight ? 1.8 : 1.45}
+        color={isNight ? '#ffcb73' : '#ffe5ad'}
+        opacity={isNight ? 0.5 : 0.36}
       />
     </group>
   );
@@ -114,8 +178,13 @@ export function TavernHall() {
  * Exterior Grand Lobby Tavern Showcase:
  * Clicking the actual front double doors (`Door_Entry_L` / `Door_Entry_R`) swings both doors open on their
  * real iron hinges and transitions smoothly inside!
+ * Reacts smoothly to the dynamic Day / Night switcher (porch lantern boost + starry night sky).
  */
 export function TavernExteriorShowcase({ onEnterTavern }: { onEnterTavern: () => void }) {
+  const timeOfDay = useLandingStore((s) => s.tavernTimeOfDay);
+  const isNight = timeOfDay === 'night';
+  const initialNight = useRef(isNight).current;
+  const porchLightRef = useRef<THREE.PointLight>(null);
   const [grassTex, setGrassTex] = useState<THREE.Texture | null>(null);
   const [roadTex, setRoadTex] = useState<THREE.Texture | null>(null);
 
@@ -152,6 +221,16 @@ export function TavernExteriorShowcase({ onEnterTavern }: { onEnterTavern: () =>
     };
   }, []);
 
+  useFrame((_, delta) => {
+    if (!porchLightRef.current) return;
+    porchLightRef.current.intensity = THREE.MathUtils.damp(
+      porchLightRef.current.intensity,
+      isNight ? 16.5 : 3.2,
+      3.8,
+      Math.min(delta, 0.1)
+    );
+  });
+
   return (
     <group name="GrandLobbyTavernExterior">
       {/* PolyHaven PBR Ground Courtyard & Gravel Entry Path */}
@@ -159,7 +238,7 @@ export function TavernExteriorShowcase({ onEnterTavern }: { onEnterTavern: () =>
         <circleGeometry args={[38, 64]} />
         <meshStandardMaterial
           map={grassTex}
-          color={grassTex ? '#7f8c6f' : '#2d3b27'}
+          color={grassTex ? (isNight ? '#4d5c4e' : '#8da376') : isNight ? '#1b2620' : '#3a4f30'}
           roughness={0.94}
         />
       </mesh>
@@ -167,7 +246,7 @@ export function TavernExteriorShowcase({ onEnterTavern }: { onEnterTavern: () =>
         <planeGeometry args={[4.2, 8.8]} />
         <meshStandardMaterial
           map={roadTex}
-          color={roadTex ? '#c8baa6' : '#5f574d'}
+          color={roadTex ? (isNight ? '#7c7874' : '#d6c8b2') : '#5f574d'}
           roughness={0.9}
         />
       </mesh>
@@ -175,12 +254,26 @@ export function TavernExteriorShowcase({ onEnterTavern }: { onEnterTavern: () =>
       <TimberLobbyBuilding onEnterFromExterior={onEnterTavern} />
 
       <pointLight
+        ref={porchLightRef}
         position={[0, 2.5, 11.6]}
         color="#ffaa44"
-        intensity={8.5}
-        distance={11}
-        decay={1.75}
+        intensity={initialNight ? 16.5 : 3.2}
+        distance={16}
+        decay={1.65}
       />
+
+      {/* Starry Night Fireflies & Sky Glints when Nighttime is active */}
+      {isNight && (
+        <Sparkles
+          position={[0, 14, -6]}
+          scale={[42, 16, 36]}
+          count={90}
+          speed={0.12}
+          size={2.1}
+          color="#dbeafe"
+          opacity={0.72}
+        />
+      )}
 
       {/* Gentle Chimney Smoke */}
       <Sparkles
@@ -189,7 +282,7 @@ export function TavernExteriorShowcase({ onEnterTavern }: { onEnterTavern: () =>
         count={22}
         speed={0.42}
         size={3.0}
-        color="#e2e8f0"
+        color={isNight ? '#cbd5e1' : '#f1f5f9'}
         opacity={0.38}
       />
     </group>

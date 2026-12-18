@@ -1,4 +1,4 @@
-﻿/**
+/**
  * DM World Builder Engine (Mode 3)
  * --------------------------------
  * Data model + height evaluation for DM-crafted worlds (`WorldBlueprintV2`).
@@ -247,7 +247,7 @@ export function createDemoBlueprint(): WorldBlueprintV2 {
   return {
     version: 2,
     id: 'demo-misty-hollow',
-    name: { az: 'DumanlÄ± Vadi', en: 'Misty Hollow' },
+    name: { az: 'Dumanlı Vadi', en: 'Misty Hollow' },
     seed: 1337,
     regionCenterX: 20,
     regionCenterZ: -20,
@@ -270,8 +270,8 @@ export function createDemoBlueprint(): WorldBlueprintV2 {
         kind: 'village',
         x: 0,
         z: 0,
-        name: { az: 'DumanlÄ± KÉ™nd', en: 'Misty Hollow Village' },
-        description: { az: 'SÉ™ssiz kÉ™nd â€” macÉ™ranÄ±n baÅŸlanÄŸÄ±c nÃ¶qtÉ™si.', en: 'A quiet hamlet â€” the starting point of the adventure.' },
+        name: { az: 'Dumanlı Kənd', en: 'Misty Hollow Village' },
+        description: { az: 'Səssiz kənd — macəranın başlanğıc nöqtəsi.', en: 'A quiet hamlet — the starting point of the adventure.' },
         active: true,
       },
       {
@@ -279,8 +279,8 @@ export function createDemoBlueprint(): WorldBlueprintV2 {
         kind: 'tavern',
         x: -11,
         z: 12,
-        name: { az: 'PalÄ±d QÉ™dÉ™h MeyxanasÄ±', en: 'The Oaken Goblet Tavern' },
-        description: { az: 'Ä°sti od, soyuq pivÉ™ vÉ™ qÉ™ribÉ™ ÅŸayiÉ™lÉ™r.', en: 'Warm fire, cold ale and strange rumours.' },
+        name: { az: 'Palıd Qədəh Meyxanası', en: 'The Oaken Goblet Tavern' },
+        description: { az: 'İsti od, soyuq pivə və qəribə şayiələr.', en: 'Warm fire, cold ale and strange rumours.' },
         active: true,
       },
       {
@@ -288,8 +288,8 @@ export function createDemoBlueprint(): WorldBlueprintV2 {
         kind: 'forge',
         x: 22,
         z: -9,
-        name: { az: 'DÉ™mirÃ§i HÃ¶rÃ¼k', en: 'HÃ¶rÃ¼k the Smith' },
-        description: { az: 'QÄ±lÄ±nc, zireh vÉ™ sehrli dÉ™mir.', en: 'Blades, armor and enchanted iron.' },
+        name: { az: 'Dəmirçi Hörük', en: 'Hörük the Smith' },
+        description: { az: 'Qılınc, zireh və sehrli dəmir.', en: 'Blades, armor and enchanted iron.' },
         active: true,
       },
       {
@@ -297,8 +297,8 @@ export function createDemoBlueprint(): WorldBlueprintV2 {
         kind: 'arena',
         x: 150,
         z: -90,
-        name: { az: 'QÄ±zÄ±l Qum ArenasÄ±', en: 'Goldensand Arena' },
-        description: { az: 'QÉ™hrÉ™manlarÄ±n sÄ±naq meydanÄ±.', en: 'The proving ground of heroes.' },
+        name: { az: 'Qızıl Qum Arenası', en: 'Goldensand Arena' },
+        description: { az: 'Qəhrəmanların sınaq meydanı.', en: 'The proving ground of heroes.' },
         active: true,
       },
       {
@@ -306,8 +306,8 @@ export function createDemoBlueprint(): WorldBlueprintV2 {
         kind: 'bossLair',
         x: -170,
         z: -140,
-        name: { az: 'KÃ¶lgÉ™ HÃ¶kmdarÄ±nÄ±n YuvasÄ±', en: "Shadow Lord's Lair" },
-        description: { az: 'Aktiv boss! QaranlÄ±q qÃ¼vvÉ™lÉ™r oyanÄ±b.', en: 'Active boss! Dark powers have awakened.' },
+        name: { az: 'Kölgə Hökmdarının Yuvası', en: "Shadow Lord's Lair" },
+        description: { az: 'Aktiv boss! Qaranlıq qüvvələr oyanıb.', en: 'Active boss! Dark powers have awakened.' },
         active: true,
       },
       {
@@ -315,20 +315,20 @@ export function createDemoBlueprint(): WorldBlueprintV2 {
         kind: 'bossLair',
         x: 215,
         z: 105,
-        name: { az: 'YatmÄ±ÅŸ Yuva', en: 'Dormant Lair' },
-        description: { az: 'HÉ™lÉ™lik yatÄ±r.', en: 'Still asleep.' },
+        name: { az: 'Yatmış Yuva', en: 'Dormant Lair' },
+        description: { az: 'Hələlik yatır.', en: 'Still asleep.' },
         active: false,
       },
     ],
     buildings,
     npcs: [
-      { id: 'npc-innkeeper', name: { az: 'GÃ¼lnar', en: 'Gulnar' }, role: { az: 'MeyxanaÃ§Ä±', en: 'Innkeeper' }, x: -5, z: 19, color: '#b4553c' },
-      { id: 'npc-smith', name: { az: 'HÃ¶rÃ¼k', en: 'HÃ¶rÃ¼k' }, role: { az: 'DÉ™mirÃ§i', en: 'Blacksmith' }, x: 26, z: -4, color: '#4a4f5a' },
-      { id: 'npc-elder', name: { az: 'AÄŸsaqqal BabÉ™k', en: 'Elder Babek' }, role: { az: 'KÉ™nd aÄŸsaqqalÄ±', en: 'Village Elder' }, x: 4, z: 6, color: '#6e5aa8' },
-      { id: 'npc-guard', name: { az: 'GÃ¶zÉ™tÃ§i SÉ™mÉ™d', en: 'Guard Samad' }, role: { az: 'GÃ¶zÉ™tÃ§i', en: 'Guard' }, x: -22, z: -6, color: '#3f6a8f' },
-      { id: 'npc-child', name: { az: 'Aysel', en: 'Aysel' }, role: { az: 'UÅŸaq', en: 'Child' }, x: 12, z: 18, color: '#c98a3a' },
-      { id: 'npc-fisher', name: { az: 'BalÄ±qÃ§Ä± ElÃ§in', en: 'Fisher Elchin' }, role: { az: 'BalÄ±qÃ§Ä±', en: 'Fisherman' }, x: -58, z: 38, color: '#3d7f74' },
-      { id: 'npc-gladiator', name: { az: 'Qladiator Tahir', en: 'Gladiator Tahir' }, role: { az: 'Arena dÃ¶yÃ¼ÅŸÃ§Ã¼sÃ¼', en: 'Arena fighter' }, x: 144, z: -82, color: '#a8452f' },
+      { id: 'npc-innkeeper', name: { az: 'Gülnar', en: 'Gulnar' }, role: { az: 'Meyxanaçı', en: 'Innkeeper' }, x: -5, z: 19, color: '#b4553c' },
+      { id: 'npc-smith', name: { az: 'Hörük', en: 'Hörük' }, role: { az: 'Dəmirçi', en: 'Blacksmith' }, x: 26, z: -4, color: '#4a4f5a' },
+      { id: 'npc-elder', name: { az: 'Ağsaqqal Babək', en: 'Elder Babek' }, role: { az: 'Kənd ağsaqqalı', en: 'Village Elder' }, x: 4, z: 6, color: '#6e5aa8' },
+      { id: 'npc-guard', name: { az: 'Gözətçi Səməd', en: 'Guard Samad' }, role: { az: 'Gözətçi', en: 'Guard' }, x: -22, z: -6, color: '#3f6a8f' },
+      { id: 'npc-child', name: { az: 'Aysel', en: 'Aysel' }, role: { az: 'Uşaq', en: 'Child' }, x: 12, z: 18, color: '#c98a3a' },
+      { id: 'npc-fisher', name: { az: 'Balıqçı Elçin', en: 'Fisher Elchin' }, role: { az: 'Balıqçı', en: 'Fisherman' }, x: -58, z: 38, color: '#3d7f74' },
+      { id: 'npc-gladiator', name: { az: 'Qladiator Tahir', en: 'Gladiator Tahir' }, role: { az: 'Arena döyüşçüsü', en: 'Arena fighter' }, x: 144, z: -82, color: '#a8452f' },
     ],
   };
 }

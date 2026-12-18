@@ -499,7 +499,14 @@ export function DmWorldBuilderHud({ onStampVillage, onStampBossLair, exitView = 
       <style>{CSS}</style>
       <aside className="dmh-root" aria-label={t.title}>
         <div className="dmh-head">
-          <button type="button" className="dmh-icon" title={t.back} aria-label={t.back} onClick={() => setActiveView(exitView)}>
+          <button
+            type="button"
+            className="dmh-icon"
+            title={t.back}
+            aria-label={t.back}
+            data-testid="world-forge-back-btn"
+            onClick={() => setActiveView(exitView)}
+          >
             <ChevronLeft size={17} />
           </button>
           <div className="dmh-title"><Hammer size={16} />{t.title}</div>

@@ -96,14 +96,19 @@ async function loadBestTimberLobby(preferExteriorFallback: boolean): Promise<{ s
  * Falls back seamlessly to `tavern_lobby_interior_shell.glb` / `tavern_lobby_exterior_hero.glb` when the
  * 34 MB master file is omitted from web preview builds.
  */
+const CUTAWAY_PLANE = new THREE.Plane(new THREE.Vector3(0, -1, 0), 3.35);
+
 export function TimberLobbyBuilding({
   onEnterFromExterior,
   worldMode = false,
+  cutawayEnabled = false,
   onFallbackStateChange,
 }: {
   onEnterFromExterior?: () => void;
   /** When true (inside World Forge open world), clicking doors swings them open in-place without switching scenes */
   worldMode?: boolean;
+  /** When true, slices off the 2nd floor & ceiling cleanly above Y=3.35m for unobstructed top-down 3-table viewing */
+  cutawayEnabled?: boolean;
   /** Reports whether the closed exterior hero fallback is active instead of the full enterable master `.glb` */
   onFallbackStateChange?: (isFallback: boolean) => void;
 }) {
@@ -153,6 +158,12 @@ export function TimberLobbyBuilding({
           if (child instanceof THREE.Mesh) {
             child.castShadow = true;
             child.receiveShadow = true;
+            // Clone materials so local clipping planes only affect this building instance
+            if (Array.isArray(child.material)) {
+              child.material = child.material.map((m) => m.clone());
+            } else if (child.material) {
+              child.material = child.material.clone();
+            }
           }
         });
 
@@ -170,6 +181,22 @@ export function TimberLobbyBuilding({
       cancelled = true;
     };
   }, [preferExteriorFallback, onFallbackStateChange]);
+
+  // Apply or remove the clean horizontal 2nd-floor cutaway clipping plane whenever cutawayEnabled changes
+  useEffect(() => {
+    if (!sceneClone) return;
+    const planes = cutawayEnabled && !preferExteriorFallback ? [CUTAWAY_PLANE] : [];
+    sceneClone.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        mat.clippingPlanes = planes;
+        mat.clipShadows = planes.length > 0;
+        mat.needsUpdate = true;
+      }
+    });
+  }, [sceneClone, cutawayEnabled, preferExteriorFallback]);
 
   useFrame((_, delta) => {
     const nodes = doorNodesRef.current;

@@ -14,6 +14,7 @@ export type AppWorkspaceView =
   | 'meshy-showcase';
 export type LobbyStageView = 'interior' | 'exterior';
 export type LobbyCameraAngle = 'overview' | 'hearth' | 'bar' | 'balcony';
+export type TavernTimeOfDay = 'day' | 'night';
 
 export interface ModularMechanicsState {
   hpEnabled: boolean;
@@ -53,9 +54,32 @@ function saveHasSeenTour(seen: boolean): void {
   }
 }
 
+const TIME_STORAGE_KEY = 'misty_realms_tavern_time_v1';
+
+function loadSavedTimeOfDay(): TavernTimeOfDay {
+  if (typeof window === 'undefined') return 'day';
+  try {
+    return window.localStorage.getItem(TIME_STORAGE_KEY) === 'night' ? 'night' : 'day';
+  } catch {
+    return 'day';
+  }
+}
+
+function saveTimeOfDay(mode: TavernTimeOfDay): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(TIME_STORAGE_KEY, mode);
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 interface LandingState {
   activeView: AppWorkspaceView;
   lobbyStage: LobbyStageView;
+  tavernTimeOfDay: TavernTimeOfDay;
+  lobbyCutaway: boolean;
+  walkMode: boolean;
   cameraAngle: LobbyCameraAngle;
   cameraResetNonce: number;
   hideLobbyHud: boolean;
@@ -73,6 +97,12 @@ interface LandingState {
   mechanics: ModularMechanicsState;
   setActiveView: (view: AppWorkspaceView) => void;
   setLobbyStage: (stage: LobbyStageView) => void;
+  setTavernTimeOfDay: (mode: TavernTimeOfDay) => void;
+  toggleTavernTimeOfDay: () => void;
+  setLobbyCutaway: (cutaway: boolean) => void;
+  toggleLobbyCutaway: () => void;
+  setWalkMode: (walk: boolean) => void;
+  toggleWalkMode: () => void;
   setCameraAngle: (angle: LobbyCameraAngle) => void;
   resetCamera: () => void;
   setHideLobbyHud: (hide: boolean) => void;
@@ -139,6 +169,9 @@ const initialSelected = getInitialSelectedMode();
 export const useLandingStore = create<LandingState>((set) => ({
   activeView: getInitialActiveView(),
   lobbyStage: getInitialLobbyStage(),
+  tavernTimeOfDay: loadSavedTimeOfDay(),
+  lobbyCutaway: false,
+  walkMode: false,
   cameraAngle: 'overview',
   cameraResetNonce: 0,
   hideLobbyHud: getInitialHideLobbyHud(),
@@ -161,10 +194,26 @@ export const useLandingStore = create<LandingState>((set) => ({
     progression: 'sequence',
     customDieSides: 20,
   },
-  setActiveView: (activeView) => set({ activeView }),
+  setActiveView: (activeView) =>
+    set((state) =>
+      activeView === 'landing'
+        ? {
+            activeView,
+            selectedMode: null,
+            activeInfoMode: null,
+            showTableDetails: false,
+            showPlayPicker: false,
+            tourStep: null,
+            walkMode: false,
+            cameraAngle: 'overview',
+            cameraResetNonce: state.cameraResetNonce + 1,
+          }
+        : { activeView, walkMode: false }
+    ),
   setLobbyStage: (lobbyStage) =>
     set((state) => ({
       lobbyStage,
+      walkMode: lobbyStage === 'exterior' ? false : state.walkMode,
       selectedMode: lobbyStage === 'exterior' ? null : state.selectedMode,
       showTableDetails: false,
       activeInfoMode: null,
@@ -172,9 +221,55 @@ export const useLandingStore = create<LandingState>((set) => ({
       showPlayPicker: lobbyStage === 'exterior' ? false : state.showPlayPicker,
       cameraResetNonce: state.cameraResetNonce + 1,
     })),
+  setTavernTimeOfDay: (tavernTimeOfDay) => {
+    saveTimeOfDay(tavernTimeOfDay);
+    set({ tavernTimeOfDay });
+  },
+  toggleTavernTimeOfDay: () =>
+    set((state) => {
+      const next: TavernTimeOfDay = state.tavernTimeOfDay === 'day' ? 'night' : 'day';
+      saveTimeOfDay(next);
+      return { tavernTimeOfDay: next };
+    }),
+  setLobbyCutaway: (lobbyCutaway) =>
+    set((state) => ({
+      lobbyCutaway,
+      cameraResetNonce: state.cameraResetNonce + 1,
+    })),
+  toggleLobbyCutaway: () =>
+    set((state) => ({
+      lobbyCutaway: !state.lobbyCutaway,
+      cameraResetNonce: state.cameraResetNonce + 1,
+    })),
+  setWalkMode: (walkMode) =>
+    set((state) => ({
+      walkMode,
+      lobbyStage: walkMode ? 'interior' : state.lobbyStage,
+      selectedMode: walkMode ? null : state.selectedMode,
+      activeInfoMode: walkMode ? null : state.activeInfoMode,
+      showTableDetails: walkMode ? false : state.showTableDetails,
+      showPlayPicker: walkMode ? false : state.showPlayPicker,
+      tourStep: walkMode ? null : state.tourStep,
+      cameraResetNonce: walkMode ? state.cameraResetNonce : state.cameraResetNonce + 1,
+    })),
+  toggleWalkMode: () =>
+    set((state) => {
+      const next = !state.walkMode;
+      return {
+        walkMode: next,
+        lobbyStage: next ? 'interior' : state.lobbyStage,
+        selectedMode: next ? null : state.selectedMode,
+        activeInfoMode: next ? null : state.activeInfoMode,
+        showTableDetails: next ? false : state.showTableDetails,
+        showPlayPicker: next ? false : state.showPlayPicker,
+        tourStep: next ? null : state.tourStep,
+        cameraResetNonce: next ? state.cameraResetNonce : state.cameraResetNonce + 1,
+      };
+    }),
   setCameraAngle: (cameraAngle) =>
     set((state) => ({
       lobbyStage: 'interior',
+      walkMode: false,
       cameraAngle,
       selectedMode: null,
       showTableDetails: false,

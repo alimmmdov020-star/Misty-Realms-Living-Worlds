@@ -90,23 +90,23 @@ export const ADDABLE_TAVERN_CATALOG: readonly AddableCatalogEntry[] = [
   { key: 'enemy-skeleton', url: './models/external/enemy_chained_skeleton_rigged.glb', labelAz: 'Zəncirli Skelet (Mini)', labelEn: 'Chained Skeleton Mini', targetHeightMeters: 0.31, defaultY: 0.86, playAnimation: 'Idle' },
 ];
 
-const STORAGE_KEY = 'misty_realms_timber_lobby_layout_v7';
+const STORAGE_KEY = 'misty_realms_timber_lobby_layout_v9';
 
 /**
- * Rich, zero-clutter, millimeter-grounded Grand Lobby Tavern arrangement:
- * - Measured directly from actual `.glb` bounding boxes so ZERO props float or clip through walls/railings.
- * - All 3 gameplay stations use the grand Long Table (`tavern_table_long.glb`) with the DM Throne at the head.
- * - All bar drinks/potions sit flush on the front L-bar countertop (`z = -2.84`, `y = 1.12`).
- * - Zero exterior-poking rear beds or balcony-beam-clipping crates.
+ * Millimeter-aligned Grand Lobby Tavern arrangement matching `tavern_lobby_interior_shell.glb` (`tavernShellSpec.ts`):
+ * - Interior footprint: X = [-7.85 .. +7.85], Z = [-6.85 (flat back wall) .. +6.85 (front entry wall)].
+ * - Flat back wall between WC (x=-3.8) and Kitchen (x=+2.4) is centered at X = -0.75, Z = -6.85.
+ * - Right staircase runs at X = [+5.6 .. +7.8], Z = [-1.5 .. +5.5] — kept completely clear!
+ * - All 3 gameplay tables stay visible in a clean, spacious formation.
  */
 export const DEFAULT_TAVERN_ITEMS: TavernPlacedItem[] = [
-  // --- Hearth, Full L-Bar & Flat Backbar Wall Centerpiece ---
+  // --- Hearth (flush on left stone wall X = -7.85), Full L-Bar & Flat Backbar Wall (Z = -6.85) ---
   {
     id: 'fireplace',
     url: './models/tavern_fireplace.glb',
     labelAz: 'Daş Kamin',
     labelEn: 'Stone Fireplace',
-    position: [-6.82, 0, 2.05],
+    position: [-7.32, 0, 1.85],
     rotationY: Math.PI / 2,
     targetHeightMeters: 3.05,
   },
@@ -115,7 +115,7 @@ export const DEFAULT_TAVERN_ITEMS: TavernPlacedItem[] = [
     url: './models/tavern_bar_counter.glb',
     labelAz: 'L-Bar Stolu',
     labelEn: 'L-Bar Counter',
-    position: [0.0, 0, -3.72],
+    position: [-0.75, 0, -5.05],
     rotationY: 0,
     targetHeightMeters: 1.14,
   },
@@ -124,70 +124,70 @@ export const DEFAULT_TAVERN_ITEMS: TavernPlacedItem[] = [
     url: './models/external/tavern_alchemist_shelf.glb',
     labelAz: 'Arxa Bar İçki & İksir Rəfi',
     labelEn: 'Backbar Alchemist & Drinks Shelf',
-    position: [0.0, 1.45, -4.90],
+    position: [-0.75, 1.52, -6.70],
     rotationY: 0,
-    targetHeightMeters: 0.86,
+    targetHeightMeters: 0.88,
   },
-  // Bar stools cleanly in front of the bar brass footrail (z = -1.96, zero clipping)
-  { id: 'bar-stool-1', url: './models/external/prop_wooden_bar_stool.glb', labelAz: 'Bar Stulu 1', labelEn: 'Bar Stool 1', position: [-0.96, 0, -1.96], rotationY: 0.15, targetHeightMeters: 0.72 },
-  { id: 'bar-stool-2', url: './models/external/prop_wooden_bar_stool.glb', labelAz: 'Bar Stulu 2', labelEn: 'Bar Stool 2', position: [0.02, 0, -1.96], rotationY: -0.1, targetHeightMeters: 0.72 },
-  { id: 'bar-stool-3', url: './models/external/prop_wooden_bar_stool.glb', labelAz: 'Bar Stulu 3', labelEn: 'Bar Stool 3', position: [0.98, 0, -1.96], rotationY: 0.2, targetHeightMeters: 0.72 },
-  // Bar drinks & potions flush on the actual front wooden countertop (z = -2.84, y = 1.12)
-  { id: 'bar-chalice', url: './models/external/prop_jeweled_chalice.glb', labelAz: 'Bar Zümrüd Qədəhi', labelEn: 'Bar Jeweled Chalice', position: [-1.06, 1.12, -2.84], rotationY: 0.25, targetHeightMeters: 0.21 },
-  { id: 'bar-tankard-1', url: './models/ale_tankard.glb', labelAz: 'Bar Parçı 1', labelEn: 'Bar Tankard 1', position: [-0.58, 1.12, -2.82], rotationY: 0.5, targetHeightMeters: 0.22 },
-  { id: 'bar-crimson-elixir', url: './models/external/prop_crimson_elixir.glb', labelAz: 'Qırmızı Sağlamlıq İksiri', labelEn: 'Crimson Elixir Flask', position: [-0.14, 1.12, -2.86], rotationY: 0.35, targetHeightMeters: 0.25 },
-  { id: 'bar-tankard-2', url: './models/ale_tankard.glb', labelAz: 'Bar Parçı 2', labelEn: 'Bar Tankard 2', position: [0.32, 1.12, -2.82], rotationY: -0.7, targetHeightMeters: 0.22 },
-  { id: 'bar-ornate-potion', url: './models/external/prop_potion_bottle_ornate.glb', labelAz: 'Nadir İksir Şüşəsi', labelEn: 'Ornate Potion Bottle', position: [0.76, 1.12, -2.86], rotationY: -0.35, targetHeightMeters: 0.25 },
-  { id: 'bar-candlestick', url: './models/tavern_candlestick.glb', labelAz: 'Bar Şamdanı', labelEn: 'Bar Candlestick', position: [1.16, 1.12, -2.84], rotationY: 0.2, targetHeightMeters: 0.24 },
-  { id: 'bar-barrel-l', url: './models/wooden_barrel.glb', labelAz: 'Bar Çəlləyi (Sol)', labelEn: 'Bar Barrel (Left)', position: [-2.18, 0, -4.42], rotationY: 0.3, targetHeightMeters: 0.94 },
-  { id: 'bar-barrel-r', url: './models/wooden_barrel.glb', labelAz: 'Bar Çəlləyi (Sağ)', labelEn: 'Bar Barrel (Right)', position: [2.18, 0, -4.42], rotationY: -0.4, targetHeightMeters: 0.94 },
-  { id: 'hearth-cauldron', url: './models/external/prop_iron_cauldron.glb', labelAz: 'Kamin Dəmir Qazanı', labelEn: 'Hearth Iron Cauldron', position: [-6.05, 0, 0.92], rotationY: 0.4, targetHeightMeters: 0.64 },
-  { id: 'alchemist-corner-bench', url: './models/external/prop_alchemist_workbench.glb', labelAz: 'Əlkimya & İçki Dəzgahı', labelEn: 'Alchemist Corner Bench', position: [-6.18, 0, -1.75], rotationY: Math.PI / 2, targetHeightMeters: 1.52 },
+  // Bar stools cleanly in front of the bar brass footrail (z = -3.45, zero clipping)
+  { id: 'bar-stool-1', url: './models/external/prop_wooden_bar_stool.glb', labelAz: 'Bar Stulu 1', labelEn: 'Bar Stool 1', position: [-1.72, 0, -3.45], rotationY: 0.12, targetHeightMeters: 0.72 },
+  { id: 'bar-stool-2', url: './models/external/prop_wooden_bar_stool.glb', labelAz: 'Bar Stulu 2', labelEn: 'Bar Stool 2', position: [-0.75, 0, -3.45], rotationY: -0.08, targetHeightMeters: 0.72 },
+  { id: 'bar-stool-3', url: './models/external/prop_wooden_bar_stool.glb', labelAz: 'Bar Stulu 3', labelEn: 'Bar Stool 3', position: [0.22, 0, -3.45], rotationY: 0.18, targetHeightMeters: 0.72 },
+  // Bar drinks & potions flush on the front wooden countertop (z = -4.18, y = 1.12)
+  { id: 'bar-chalice', url: './models/external/prop_jeweled_chalice.glb', labelAz: 'Bar Zümrüd Qədəhi', labelEn: 'Bar Jeweled Chalice', position: [-1.72, 1.12, -4.18], rotationY: 0.25, targetHeightMeters: 0.21 },
+  { id: 'bar-tankard-1', url: './models/ale_tankard.glb', labelAz: 'Bar Parçı 1', labelEn: 'Bar Tankard 1', position: [-1.26, 1.12, -4.16], rotationY: 0.5, targetHeightMeters: 0.22 },
+  { id: 'bar-crimson-elixir', url: './models/external/prop_crimson_elixir.glb', labelAz: 'Qırmızı Sağlamlıq İksiri', labelEn: 'Crimson Elixir Flask', position: [-0.82, 1.12, -4.20], rotationY: 0.35, targetHeightMeters: 0.25 },
+  { id: 'bar-tankard-2', url: './models/ale_tankard.glb', labelAz: 'Bar Parçı 2', labelEn: 'Bar Tankard 2', position: [-0.36, 1.12, -4.16], rotationY: -0.7, targetHeightMeters: 0.22 },
+  { id: 'bar-ornate-potion', url: './models/external/prop_potion_bottle_ornate.glb', labelAz: 'Nadir İksir Şüşəsi', labelEn: 'Ornate Potion Bottle', position: [0.08, 1.12, -4.20], rotationY: -0.35, targetHeightMeters: 0.25 },
+  { id: 'bar-candlestick', url: './models/tavern_candlestick.glb', labelAz: 'Bar Şamdanı', labelEn: 'Bar Candlestick', position: [0.46, 1.12, -4.18], rotationY: 0.2, targetHeightMeters: 0.24 },
+  { id: 'bar-barrel-l', url: './models/wooden_barrel.glb', labelAz: 'Bar Çəlləyi (Sol)', labelEn: 'Bar Barrel (Left)', position: [-2.72, 0, -5.72], rotationY: 0.3, targetHeightMeters: 0.94 },
+  { id: 'bar-barrel-r', url: './models/wooden_barrel.glb', labelAz: 'Bar Çəlləyi (Sağ)', labelEn: 'Bar Barrel (Right)', position: [1.18, 0, -5.72], rotationY: -0.4, targetHeightMeters: 0.94 },
+  { id: 'hearth-cauldron', url: './models/external/prop_iron_cauldron.glb', labelAz: 'Kamin Dəmir Qazanı', labelEn: 'Hearth Iron Cauldron', position: [-6.58, 0, 0.72], rotationY: 0.4, targetHeightMeters: 0.64 },
+  { id: 'alchemist-corner-bench', url: './models/external/prop_alchemist_workbench.glb', labelAz: 'Əlkimya & İçki Dəzgahı', labelEn: 'Alchemist Corner Bench', position: [-7.08, 0, -2.15], rotationY: Math.PI / 2, targetHeightMeters: 1.52 },
 
-  // --- Chandelier & Mounted Wall Lanterns (1F & 2F Balcony) ---
+  // --- Chandelier & Mounted Wall Lanterns (Flush on real walls; 2F items auto-hide in cutaway mode) ---
   {
     id: 'chandelier',
     url: './models/tavern_iron_chandelier.glb',
     labelAz: 'Dəmir Çilçıraq',
     labelEn: 'Iron Chandelier',
-    position: [0.0, 5.18, 1.35],
+    position: [0.0, 5.18, 1.15],
     rotationY: 0,
     targetHeightMeters: 2.20,
   },
-  { id: 'lantern-back-l', url: './models/tavern_wall_lantern.glb', labelAz: 'Divar Fənəri (Bar Sol)', labelEn: 'Wall Lantern (Bar Left)', position: [-1.88, 2.48, -4.98], rotationY: 0, targetHeightMeters: 0.52 },
-  { id: 'lantern-back-r', url: './models/tavern_wall_lantern.glb', labelAz: 'Divar Fənəri (Bar Sağ)', labelEn: 'Wall Lantern (Bar Right)', position: [1.88, 2.48, -4.98], rotationY: 0, targetHeightMeters: 0.52 },
-  { id: 'lantern-left-1', url: './models/tavern_wall_lantern.glb', labelAz: 'Divar Fənəri (Sol Sütun)', labelEn: 'Wall Lantern (Left Pillar)', position: [-7.12, 2.55, -2.85], rotationY: Math.PI / 2, targetHeightMeters: 0.52 },
-  { id: 'lantern-left-2', url: './models/tavern_wall_lantern.glb', labelAz: 'Divar Fənəri (Kamin Yanı)', labelEn: 'Wall Lantern (Hearth Pillar)', position: [-7.12, 2.55, 0.35], rotationY: Math.PI / 2, targetHeightMeters: 0.52 },
-  { id: 'lantern-2f-l', url: './models/tavern_wall_lantern.glb', labelAz: '2F Balkon Fənəri (Sol)', labelEn: '2F Balcony Lantern (Left)', position: [-2.35, 5.45, -4.96], rotationY: 0, targetHeightMeters: 0.54 },
-  { id: 'lantern-2f-r', url: './models/tavern_wall_lantern.glb', labelAz: '2F Balkon Fənəri (Sağ)', labelEn: '2F Balcony Lantern (Right)', position: [2.35, 5.45, -4.96], rotationY: 0, targetHeightMeters: 0.54 },
+  { id: 'lantern-back-l', url: './models/tavern_wall_lantern.glb', labelAz: 'Divar Fənəri (Bar Sol)', labelEn: 'Wall Lantern (Bar Left)', position: [-2.35, 2.48, -6.76], rotationY: 0, targetHeightMeters: 0.52 },
+  { id: 'lantern-back-r', url: './models/tavern_wall_lantern.glb', labelAz: 'Divar Fənəri (Bar Sağ)', labelEn: 'Wall Lantern (Bar Right)', position: [0.85, 2.48, -6.76], rotationY: 0, targetHeightMeters: 0.52 },
+  { id: 'lantern-left-1', url: './models/tavern_wall_lantern.glb', labelAz: 'Divar Fənəri (Sol Sütun)', labelEn: 'Wall Lantern (Left Pillar)', position: [-7.72, 2.55, -3.45], rotationY: Math.PI / 2, targetHeightMeters: 0.52 },
+  { id: 'lantern-left-2', url: './models/tavern_wall_lantern.glb', labelAz: 'Divar Fənəri (Kamin Yanı)', labelEn: 'Wall Lantern (Hearth Pillar)', position: [-7.72, 2.55, 0.15], rotationY: Math.PI / 2, targetHeightMeters: 0.52 },
+  { id: 'lantern-2f-l', url: './models/tavern_wall_lantern.glb', labelAz: '2F Balkon Fənəri (Sol)', labelEn: '2F Balcony Lantern (Left)', position: [-2.35, 5.45, -6.76], rotationY: 0, targetHeightMeters: 0.54 },
+  { id: 'lantern-2f-r', url: './models/tavern_wall_lantern.glb', labelAz: '2F Balkon Fənəri (Sağ)', labelEn: '2F Balcony Lantern (Right)', position: [2.35, 5.45, -6.76], rotationY: 0, targetHeightMeters: 0.54 },
 
-  // --- Table 01: Fireside Story & Cards Long Table (Clean spacing, zero chair/prop overlap) ---
+  // --- Table 01: Fireside Story & Cards Long Table (Left Wing, Clean Spacing) ---
   {
     id: 'table-1',
     url: './models/tavern_table_long.glb',
     labelAz: '1-ci Stol (Hekayə və Kartlar)',
     labelEn: 'Table 01 (Story & Cards)',
-    position: [-4.10, 0, 2.95],
+    position: [-3.65, 0, 1.65],
     rotationY: Math.PI / 2,
     targetHeightMeters: 0.86,
     tableMode: 'story-cards',
   },
-  { id: 't1-chair-w1', url: './models/tavern_chair.glb', labelAz: 'Stul (1-ci Stol)', labelEn: 'Chair (Table 1)', position: [-5.12, 0, 2.32], rotationY: Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'story-cards' },
-  { id: 't1-chair-w2', url: './models/tavern_chair.glb', labelAz: 'Stul (1-ci Stol)', labelEn: 'Chair (Table 1)', position: [-5.12, 0, 3.58], rotationY: Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'story-cards' },
-  { id: 't1-chair-e1', url: './models/tavern_chair.glb', labelAz: 'Stul (1-ci Stol)', labelEn: 'Chair (Table 1)', position: [-3.08, 0, 2.32], rotationY: -Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'story-cards' },
-  { id: 't1-chair-e2', url: './models/tavern_chair.glb', labelAz: 'Stul (1-ci Stol)', labelEn: 'Chair (Table 1)', position: [-3.08, 0, 3.58], rotationY: -Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'story-cards' },
-  { id: 't1-candlestick', url: './models/tavern_candlestick.glb', labelAz: '1-ci Stol Şamdanı', labelEn: 'Table 1 Candlestick', position: [-4.10, 0.855, 2.95], rotationY: 0.15, targetHeightMeters: 0.24, parentTableMode: 'story-cards' },
-  { id: 't1-scroll', url: './models/external/prop_ancient_scroll.glb', labelAz: 'Hekayə Parşömeni', labelEn: 'Story Scroll', position: [-4.02, 0.855, 3.58], rotationY: 0.45, targetHeightMeters: 0.11, parentTableMode: 'story-cards' },
-  { id: 't1-hourglass', url: './models/external/prop_tabletop_hourglass.glb', labelAz: 'Növbə Qum Saatı', labelEn: 'Turn Hourglass', position: [-4.22, 0.855, 2.30], rotationY: 0.3, targetHeightMeters: 0.23, parentTableMode: 'story-cards' },
-  { id: 't1-tankard', url: './models/ale_tankard.glb', labelAz: '1-ci Stol Parçı', labelEn: 'Table 1 Tankard', position: [-3.82, 0.855, 2.35], rotationY: -0.6, targetHeightMeters: 0.21, parentTableMode: 'story-cards' },
+  { id: 't1-chair-w1', url: './models/tavern_chair.glb', labelAz: 'Stul (1-ci Stol)', labelEn: 'Chair (Table 1)', position: [-4.68, 0, 1.02], rotationY: Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'story-cards' },
+  { id: 't1-chair-w2', url: './models/tavern_chair.glb', labelAz: 'Stul (1-ci Stol)', labelEn: 'Chair (Table 1)', position: [-4.68, 0, 2.28], rotationY: Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'story-cards' },
+  { id: 't1-chair-e1', url: './models/tavern_chair.glb', labelAz: 'Stul (1-ci Stol)', labelEn: 'Chair (Table 1)', position: [-2.62, 0, 1.02], rotationY: -Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'story-cards' },
+  { id: 't1-chair-e2', url: './models/tavern_chair.glb', labelAz: 'Stul (1-ci Stol)', labelEn: 'Chair (Table 1)', position: [-2.62, 0, 2.28], rotationY: -Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'story-cards' },
+  { id: 't1-candlestick', url: './models/tavern_candlestick.glb', labelAz: '1-ci Stol Şamdanı', labelEn: 'Table 1 Candlestick', position: [-3.65, 0.855, 1.65], rotationY: 0.15, targetHeightMeters: 0.24, parentTableMode: 'story-cards' },
+  { id: 't1-scroll', url: './models/external/prop_ancient_scroll.glb', labelAz: 'Hekayə Parşömeni', labelEn: 'Story Scroll', position: [-3.58, 0.855, 2.28], rotationY: 0.45, targetHeightMeters: 0.11, parentTableMode: 'story-cards' },
+  { id: 't1-hourglass', url: './models/external/prop_tabletop_hourglass.glb', labelAz: 'Növbə Qum Saatı', labelEn: 'Turn Hourglass', position: [-3.76, 0.855, 1.00], rotationY: 0.3, targetHeightMeters: 0.23, parentTableMode: 'story-cards' },
+  { id: 't1-tankard', url: './models/ale_tankard.glb', labelAz: '1-ci Stol Parçı', labelEn: 'Table 1 Tankard', position: [-3.36, 0.855, 1.05], rotationY: -0.6, targetHeightMeters: 0.21, parentTableMode: 'story-cards' },
 
-  // --- Table 02: Center Grand Long Table (DM Throne at Head + 3 Hero Chairs Side-by-Side!) ---
+  // --- Table 02: Center Grand Long Table (DM Throne at Head + 3 Hero Chairs Side-by-Side) ---
   {
     id: 'table-2',
     url: './models/tavern_table_long.glb',
-    labelAz: '2-ci Stol (Baş Oyun & Arena Masası)',
-    labelEn: 'Table 02 (Grand Battle & DM Table)',
-    position: [0.0, 0, 1.22],
+    labelAz: '2-ci Stol (Arena & Döyüş Masası)',
+    labelEn: 'Table 02 (Arena & Combat Table)',
+    position: [-0.25, 0, 0.52],
     rotationY: 0,
     targetHeightMeters: 0.86,
     tableMode: 'figurine-map',
@@ -197,58 +197,55 @@ export const DEFAULT_TAVERN_ITEMS: TavernPlacedItem[] = [
     url: './models/tavern_dm_throne.glb',
     labelAz: 'DM Taxtı',
     labelEn: 'DM Throne',
-    position: [0.0, 0, 0.12],
+    position: [-0.25, 0, -0.58],
     rotationY: 0,
     targetHeightMeters: 1.72,
   },
-  // 3 Hero chairs lined up cleanly side-by-side facing the DM Throne!
-  { id: 't2-chair-1', url: './models/tavern_chair.glb', labelAz: 'Qəhrəman Stulu 1', labelEn: 'Hero Chair 1', position: [-0.90, 0, 2.26], rotationY: Math.PI, targetHeightMeters: 0.96, tableGroup: 'figurine-map' },
-  { id: 't2-chair-2', url: './models/tavern_chair.glb', labelAz: 'Qəhrəman Stulu 2', labelEn: 'Hero Chair 2', position: [0.0, 0, 2.26], rotationY: Math.PI, targetHeightMeters: 0.96, tableGroup: 'figurine-map' },
-  { id: 't2-chair-3', url: './models/tavern_chair.glb', labelAz: 'Qəhrəman Stulu 3', labelEn: 'Hero Chair 3', position: [0.90, 0, 2.26], rotationY: Math.PI, targetHeightMeters: 0.96, tableGroup: 'figurine-map' },
-  // Clean, uncluttered tabletop accents on Table II (zero plastic-base miniature clutter)
-  { id: 't2-scroll-map', url: './models/external/prop_ancient_scroll.glb', labelAz: 'Taktiki Döyüş Xəritəsi', labelEn: 'Tactical Map Scroll', position: [0.0, 0.855, 1.22], rotationY: 0.04, targetHeightMeters: 0.10, parentTableMode: 'figurine-map' },
-  { id: 't2-crystals-terrain', url: './models/external/prop_arcane_crystals.glb', labelAz: 'Sehrli Kristallar', labelEn: 'Arcane Crystals', position: [-0.95, 0.855, 1.12], rotationY: 0.4, targetHeightMeters: 0.21, parentTableMode: 'figurine-map' },
-  { id: 't2-potion', url: './models/external/prop_purple_potion_flask.glb', labelAz: 'DM İksiri', labelEn: 'DM Elixir Flask', position: [-0.72, 0.855, 1.38], rotationY: 0.2, targetHeightMeters: 0.17, parentTableMode: 'figurine-map' },
-  { id: 't2-candlestick', url: './models/tavern_candlestick.glb', labelAz: '2-ci Stol Şamdanı', labelEn: 'Table 2 Candlestick', position: [0.96, 0.855, 1.14], rotationY: 0, targetHeightMeters: 0.23, parentTableMode: 'figurine-map' },
-  { id: 't2-chalice', url: './models/external/prop_jeweled_chalice.glb', labelAz: 'Qədəh', labelEn: 'Jeweled Chalice', position: [0.76, 0.855, 1.40], rotationY: -0.35, targetHeightMeters: 0.19, parentTableMode: 'figurine-map' },
+  { id: 't2-chair-1', url: './models/tavern_chair.glb', labelAz: 'Qəhrəman Stulu 1', labelEn: 'Hero Chair 1', position: [-1.15, 0, 1.56], rotationY: Math.PI, targetHeightMeters: 0.96, tableGroup: 'figurine-map' },
+  { id: 't2-chair-2', url: './models/tavern_chair.glb', labelAz: 'Qəhrəman Stulu 2', labelEn: 'Hero Chair 2', position: [-0.25, 0, 1.56], rotationY: Math.PI, targetHeightMeters: 0.96, tableGroup: 'figurine-map' },
+  { id: 't2-chair-3', url: './models/tavern_chair.glb', labelAz: 'Qəhrəman Stulu 3', labelEn: 'Hero Chair 3', position: [0.65, 0, 1.56], rotationY: Math.PI, targetHeightMeters: 0.96, tableGroup: 'figurine-map' },
+  { id: 't2-scroll-map', url: './models/external/prop_ancient_scroll.glb', labelAz: 'Taktiki Döyüş Xəritəsi', labelEn: 'Tactical Map Scroll', position: [-0.25, 0.855, 0.52], rotationY: 0.04, targetHeightMeters: 0.10, parentTableMode: 'figurine-map' },
+  { id: 't2-crystals-terrain', url: './models/external/prop_arcane_crystals.glb', labelAz: 'Sehrli Kristallar', labelEn: 'Arcane Crystals', position: [-1.20, 0.855, 0.42], rotationY: 0.4, targetHeightMeters: 0.21, parentTableMode: 'figurine-map' },
+  { id: 't2-potion', url: './models/external/prop_purple_potion_flask.glb', labelAz: 'DM İksiri', labelEn: 'DM Elixir Flask', position: [-0.96, 0.855, 0.68], rotationY: 0.2, targetHeightMeters: 0.17, parentTableMode: 'figurine-map' },
+  { id: 't2-candlestick', url: './models/tavern_candlestick.glb', labelAz: '2-ci Stol Şamdanı', labelEn: 'Table 2 Candlestick', position: [0.72, 0.855, 0.44], rotationY: 0, targetHeightMeters: 0.23, parentTableMode: 'figurine-map' },
+  { id: 't2-chalice', url: './models/external/prop_jeweled_chalice.glb', labelAz: 'Qədəh', labelEn: 'Jeweled Chalice', position: [0.50, 0.855, 0.70], rotationY: -0.35, targetHeightMeters: 0.19, parentTableMode: 'figurine-map' },
 
-  // --- Table 03: Right Wing DM Seed World Builder Long Table (Clean spacing) ---
+  // --- Table 03: Right Wing DM Seed World Builder Long Table (Clear of Staircase at X >= 5.5) ---
   {
     id: 'table-3',
     url: './models/tavern_table_long.glb',
     labelAz: '3-cü Stol (DM Dünya Qurucusu)',
     labelEn: 'Table 03 (DM World Builder)',
-    position: [3.95, 0, 3.05],
+    position: [3.15, 0, 1.65],
     rotationY: Math.PI / 2,
     targetHeightMeters: 0.86,
     tableMode: 'living-world',
   },
-  { id: 't3-chair-w1', url: './models/tavern_chair.glb', labelAz: 'Stul (3-cü Stol)', labelEn: 'Chair (Table 3)', position: [2.92, 0, 2.42], rotationY: Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'living-world' },
-  { id: 't3-chair-w2', url: './models/tavern_chair.glb', labelAz: 'Stul (3-cü Stol)', labelEn: 'Chair (Table 3)', position: [2.92, 0, 3.68], rotationY: Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'living-world' },
-  { id: 't3-chair-e1', url: './models/tavern_chair.glb', labelAz: 'Stul (3-cü Stol)', labelEn: 'Chair (Table 3)', position: [4.98, 0, 3.05], rotationY: -Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'living-world' },
-  { id: 't3-tome', url: './models/external/prop_spellbook_leather_tome.glb', labelAz: 'Dəri Sehr Kitabı', labelEn: 'Leather Spellbook', position: [3.90, 0.855, 2.55], rotationY: -0.45, targetHeightMeters: 0.15, parentTableMode: 'living-world' },
-  { id: 't3-crystals', url: './models/external/prop_arcane_crystals.glb', labelAz: 'Portal Kristalları', labelEn: 'World Portal Crystals', position: [4.00, 0.855, 3.12], rotationY: 0.7, targetHeightMeters: 0.25, parentTableMode: 'living-world' },
-  { id: 't3-hourglass', url: './models/external/prop_tabletop_hourglass.glb', labelAz: 'Dünya Qum Saatı', labelEn: 'World Chronometer', position: [3.86, 0.855, 3.65], rotationY: 0.4, targetHeightMeters: 0.22, parentTableMode: 'living-world' },
+  { id: 't3-chair-w1', url: './models/tavern_chair.glb', labelAz: 'Stul (3-cü Stol)', labelEn: 'Chair (Table 3)', position: [2.12, 0, 1.02], rotationY: Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'living-world' },
+  { id: 't3-chair-w2', url: './models/tavern_chair.glb', labelAz: 'Stul (3-cü Stol)', labelEn: 'Chair (Table 3)', position: [2.12, 0, 2.28], rotationY: Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'living-world' },
+  { id: 't3-chair-e1', url: './models/tavern_chair.glb', labelAz: 'Stul (3-cü Stol)', labelEn: 'Chair (Table 3)', position: [4.18, 0, 1.65], rotationY: -Math.PI / 2, targetHeightMeters: 0.96, tableGroup: 'living-world' },
+  { id: 't3-tome', url: './models/external/prop_spellbook_leather_tome.glb', labelAz: 'Dəri Sehr Kitabı', labelEn: 'Leather Spellbook', position: [3.10, 0.855, 1.15], rotationY: -0.45, targetHeightMeters: 0.15, parentTableMode: 'living-world' },
+  { id: 't3-crystals', url: './models/external/prop_arcane_crystals.glb', labelAz: 'Portal Kristalları', labelEn: 'World Portal Crystals', position: [3.20, 0.855, 1.72], rotationY: 0.7, targetHeightMeters: 0.25, parentTableMode: 'living-world' },
+  { id: 't3-hourglass', url: './models/external/prop_tabletop_hourglass.glb', labelAz: 'Dünya Qum Saatı', labelEn: 'World Chronometer', position: [3.06, 0.855, 2.25], rotationY: 0.4, targetHeightMeters: 0.22, parentTableMode: 'living-world' },
 
-  // --- Rich Tavern Corners (Strictly Inside Interior Wall Footprint: X ±7.0, Z -4.8 .. +6.3) ---
-  // NW Cellar Corner (Barrels & Stacked Crates)
-  { id: 'barrel-nw-1', url: './models/wooden_barrel.glb', labelAz: 'Çəllək', labelEn: 'Barrel', position: [-6.65, 0, -4.45], rotationY: 0.35, targetHeightMeters: 0.94 },
-  { id: 'barrel-nw-2', url: './models/wooden_barrel.glb', labelAz: 'Çəllək', labelEn: 'Barrel', position: [-5.78, 0, -4.55], rotationY: -0.25, targetHeightMeters: 0.94 },
-  { id: 'crate-nw-1', url: './models/wooden_crate.glb', labelAz: 'Anbar Yeşiyi', labelEn: 'Supply Crate', position: [-6.55, 0, -3.45], rotationY: 0.22, targetHeightMeters: 0.78 },
-  { id: 'crate-nw-2', url: './models/wooden_crate.glb', labelAz: 'Üst Yeşik', labelEn: 'Stacked Crate', position: [-6.52, 0.78, -3.48], rotationY: -0.35, targetHeightMeters: 0.60 },
+  // --- Grounded Tavern Corners (Flush against real walls X ±7.85, Z ±6.85; clear of doors & staircase) ---
+  // NW Cellar Corner (left of WC doorway at x = -3.8)
+  { id: 'barrel-nw-1', url: './models/wooden_barrel.glb', labelAz: 'Çəllək', labelEn: 'Barrel', position: [-7.12, 0, -6.15], rotationY: 0.35, targetHeightMeters: 0.94 },
+  { id: 'barrel-nw-2', url: './models/wooden_barrel.glb', labelAz: 'Çəllək', labelEn: 'Barrel', position: [-6.22, 0, -6.22], rotationY: -0.25, targetHeightMeters: 0.94 },
+  { id: 'crate-nw-1', url: './models/wooden_crate.glb', labelAz: 'Anbar Yeşiyi', labelEn: 'Supply Crate', position: [-7.10, 0, -5.12], rotationY: 0.22, targetHeightMeters: 0.78 },
+  { id: 'crate-nw-2', url: './models/wooden_crate.glb', labelAz: 'Üst Yeşik', labelEn: 'Stacked Crate', position: [-7.08, 0.78, -5.15], rotationY: -0.35, targetHeightMeters: 0.60 },
 
-  // NE Armory & Gold Loot Alcove
-  { id: 'armor-ne', url: './models/tavern_armor_stand.glb', labelAz: 'Cəngavər Zirehi', labelEn: 'Armor Stand', position: [6.15, 0, -4.45], rotationY: -0.42, targetHeightMeters: 1.90 },
-  { id: 'gold-chest-ne', url: './models/external/prop_treasure_chest_gold.glb', labelAz: 'Qızıl Xəzinə Sandığı', labelEn: 'Gold Treasure Chest', position: [6.48, 0, -3.45], rotationY: -Math.PI / 2, targetHeightMeters: 0.74 },
-  { id: 'weapon-rack-ne', url: './models/tavern_weapon_rack.glb', labelAz: 'Silah Stendi (Şimal-Şərq)', labelEn: 'Weapon Rack (NE)', position: [5.25, 0, -4.72], rotationY: 0, targetHeightMeters: 1.52 },
+  // NE Armory Alcove (right of Kitchen doorway at x = +2.4, behind staircase top)
+  { id: 'armor-ne', url: './models/tavern_armor_stand.glb', labelAz: 'Cəngavər Zirehi', labelEn: 'Armor Stand', position: [6.85, 0, -6.05], rotationY: -0.45, targetHeightMeters: 1.90 },
+  { id: 'gold-chest-ne', url: './models/external/prop_treasure_chest_gold.glb', labelAz: 'Qızıl Xəzinə Sandığı', labelEn: 'Gold Treasure Chest', position: [7.02, 0, -4.85], rotationY: -Math.PI / 2, targetHeightMeters: 0.74 },
+  { id: 'weapon-rack-ne', url: './models/tavern_weapon_rack.glb', labelAz: 'Silah Stendi (Şimal-Şərq)', labelEn: 'Weapon Rack (NE)', position: [5.55, 0, -6.38], rotationY: 0, targetHeightMeters: 1.52 },
 
-  // SE & SW Entrance / Hearth Guard Corners (safely inside front wall z <= 6.2)
-  { id: 'barrel-se-1', url: './models/wooden_barrel.glb', labelAz: 'Giriş Çəlləyi', labelEn: 'Entry Barrel', position: [6.45, 0, 5.25], rotationY: 0.4, targetHeightMeters: 0.94 },
-  { id: 'crate-se-1', url: './models/wooden_crate.glb', labelAz: 'Giriş Yeşiyi', labelEn: 'Entry Crate', position: [6.35, 0, 6.15], rotationY: -0.2, targetHeightMeters: 0.80 },
-  { id: 'chest-se', url: './models/wooden_chest.glb', labelAz: 'Səyyah Sandığı', labelEn: 'Traveler Chest', position: [5.35, 0, 6.25], rotationY: Math.PI - 0.2, targetHeightMeters: 0.66 },
-  { id: 'weapon-rack-sw', url: './models/tavern_weapon_rack.glb', labelAz: 'Silah Stendi', labelEn: 'Weapon Rack', position: [-5.55, 0, 6.25], rotationY: Math.PI, targetHeightMeters: 1.52 },
-  { id: 'armor-sw', url: './models/tavern_armor_stand.glb', labelAz: 'Giriş Zirehi', labelEn: 'Entry Armor Stand', position: [-6.55, 0, 5.55], rotationY: Math.PI / 3, targetHeightMeters: 1.90 },
-  { id: 'barrel-hearth', url: './models/wooden_barrel.glb', labelAz: 'Kamin Çəlləyi', labelEn: 'Hearthside Barrel', position: [-6.55, 0, 4.15], rotationY: 0.15, targetHeightMeters: 0.90 },
+  // SE & SW Entrance / Hearth Guard Corners (clear of entry door X=-1.2..+1.2 & staircase X>=5.6)
+  { id: 'barrel-se-1', url: './models/wooden_barrel.glb', labelAz: 'Giriş Çəlləyi', labelEn: 'Entry Barrel', position: [4.65, 0, 6.12], rotationY: 0.4, targetHeightMeters: 0.94 },
+  { id: 'chest-se', url: './models/wooden_chest.glb', labelAz: 'Səyyah Sandığı', labelEn: 'Traveler Chest', position: [3.62, 0, 6.18], rotationY: Math.PI - 0.15, targetHeightMeters: 0.66 },
+  { id: 'weapon-rack-sw', url: './models/tavern_weapon_rack.glb', labelAz: 'Silah Stendi', labelEn: 'Weapon Rack', position: [-5.65, 0, 6.22], rotationY: Math.PI, targetHeightMeters: 1.52 },
+  { id: 'armor-sw', url: './models/tavern_armor_stand.glb', labelAz: 'Giriş Zirehi', labelEn: 'Entry Armor Stand', position: [-7.05, 0, 5.45], rotationY: Math.PI / 3, targetHeightMeters: 1.90 },
+  { id: 'barrel-hearth', url: './models/wooden_barrel.glb', labelAz: 'Kamin Çəlləyi', labelEn: 'Hearthside Barrel', position: [-7.05, 0, 4.05], rotationY: 0.15, targetHeightMeters: 0.90 },
 ];
 
 function loadSavedItems(): TavernPlacedItem[] {
@@ -282,7 +279,7 @@ interface TavernLayoutState {
   hoveredItemId: string | null;
   isDraggingItem: boolean;
   showAddCatalog: boolean;
-  /** When true, selecting Mode 2 or Mode 3 clears non-selected gameplay tables for 1 focused hero table + DM throne */
+  /** Keep all 3 tables visible by default in the lobby so returning from any mode never hides other tables */
   focusSingleTable: boolean;
   openDoors: Record<TavernDoorId, boolean>;
   setEditMode: (edit: boolean) => void;
@@ -310,7 +307,7 @@ export const useTavernLayoutStore = create<TavernLayoutState>((set) => ({
   hoveredItemId: null,
   isDraggingItem: false,
   showAddCatalog: false,
-  focusSingleTable: true,
+  focusSingleTable: false,
   openDoors: {
     Door_Entry_L: false,
     Door_Entry_R: false,
