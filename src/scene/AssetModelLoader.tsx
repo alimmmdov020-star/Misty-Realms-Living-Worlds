@@ -8,6 +8,42 @@ import {
   applyFaceTextureToObject,
   FaceTextureOverrides,
 } from './modularTextures';
+import {
+  CharacterAnimationController,
+  mapHumanoidBones,
+  type AnimationState,
+} from './animation';
+
+function resolveAnimationState(playAnimation: boolean | string, seatedPose: boolean): AnimationState {
+  if (seatedPose) return 'sit';
+  if (typeof playAnimation !== 'string') return 'idle';
+  const s = playAnimation.toLowerCase();
+  if (/sit|seat|chair|bench/.test(s)) return 'sit';
+  if (/die|death|dead/.test(s)) return 'die';
+  if (/cast|spell|magic|summon/.test(s)) return 'cast';
+  if (/attack|slash|lunge|throw|over_shoulder|swing|punch|strike|chop|stab|shoot|spin/.test(s)) return 'attack';
+  if (/hit|hurt|damage/.test(s)) return 'hit';
+  if (/interact|pickup|grab|open|use/.test(s)) return 'interact';
+  if (/talk|speak|chat|cheer/.test(s)) return 'talk';
+  if (/run|sprint|jog/.test(s)) return 'run';
+  if (/walk|stroll|march/.test(s)) return 'walk';
+  return 'idle';
+}
+
+function isHumanoidSkeleton(root: THREE.Object3D): boolean {
+  let hasSkinned = false;
+  root.traverse((obj) => {
+    if ((obj as THREE.SkinnedMesh).isSkinnedMesh) hasSkinned = true;
+  });
+  if (!hasSkinned) return false;
+  const mapped = mapHumanoidBones(root);
+  const count = Object.keys(mapped.bones).length;
+  const hasCore = Boolean(mapped.bones.hips && (mapped.bones.spine || mapped.bones.chest || mapped.bones.head));
+  const hasLimbs = Boolean(
+    mapped.bones.leftUpLeg || mapped.bones.rightUpLeg || mapped.bones.leftArm || mapped.bones.rightArm,
+  );
+  return count >= 5 && hasCore && hasLimbs;
+}
 
 interface CachedGlbPayload {
   scene: THREE.Group;
@@ -117,9 +153,19 @@ export interface AssetModelLoaderProps {
   receiveShadow?: boolean;
   /** Play an embedded skeletal animation clip (smart normalized match; never falls back to Running when Idle/Sit requested) */
   playAnimation?: boolean | string;
-  /** If true and the GLB has no native sit clip, applies a clean Mixamo seated leg bend so the hero sits in their chair */
+  /** If true and the GLB has no native sit clip, applies a clean world-axis procedural seated pose so the hero sits in their chair */
   seatedPose?: boolean;
-  /** Optional 0..1 live microphone voice amplitude for subtle Mixamo puppet head-nod speaking feedback */
+  /** Optional ground speed in m/s to drive procedural walk/run cadence on humanoid rigs */
+  movementSpeed?: number;
+  /** Optional seat surface height in meters (root space) for procedural sitting */
+  seatHeight?: number;
+  /** Force procedural seated pose even if a broken/misaligned sit clip exists */
+  forceProceduralSit?: boolean;
+  /** Hide head bone in first-person mode while keeping torso, arms, hands, and legs visible */
+  firstPersonHideHead?: boolean;
+  /** Optional callback exposing the humanoid CharacterAnimationController (for headEye/hand sockets & live state control) */
+  onControllerReady?: (controller: CharacterAnimationController | null) => void;
+  /** Optional 0..1 live microphone voice amplitude for subtle puppet head-nod speaking feedback */
   talkingPulse?: number;
   /** Fallback Three.js elements rendered cleanly if the .glb file is not in public/models/ yet */
   fallback?: ReactNode;
@@ -148,24 +194,29 @@ export function AssetModelLoader({
   receiveShadow = true,
   playAnimation = false,
   seatedPose = false,
+  movementSpeed,
+  seatHeight,
+  forceProceduralSit = false,
+  firstPersonHideHead = false,
+  onControllerReady,
   talkingPulse = 0,
   fallback = null,
   onLoadedStatusChange,
 }: AssetModelLoaderProps) {
   const invalidate = useThree((s) => s.invalidate);
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
+  const controllerRef = useRef<CharacterAnimationController | null>(null);
   const headBoneRef = useRef<THREE.Object3D | null>(null);
-  const seatBonesRef = useRef<{
-    hips?: THREE.Object3D;
-    hipsBaseY?: number;
-    lUpLeg?: THREE.Object3D;
-    rUpLeg?: THREE.Object3D;
-    lLeg?: THREE.Object3D;
-    rLeg?: THREE.Object3D;
-  }>({});
-  const hasNativeSitRef = useRef(false);
   const seatedPoseRef = useRef(seatedPose);
   seatedPoseRef.current = seatedPose;
+  const movementSpeedRef = useRef(movementSpeed);
+  movementSpeedRef.current = movementSpeed;
+  const seatHeightRef = useRef(seatHeight);
+  seatHeightRef.current = seatHeight;
+  const forceProceduralSitRef = useRef(forceProceduralSit);
+  forceProceduralSitRef.current = forceProceduralSit;
+  const firstPersonHideHeadRef = useRef(firstPersonHideHead);
+  firstPersonHideHeadRef.current = firstPersonHideHead;
   const talkingPulseRef = useRef(talkingPulse);
   talkingPulseRef.current = talkingPulse;
   const [payload, setPayload] = useState<CachedGlbPayload | null>(() => {
@@ -286,31 +337,59 @@ export function AssetModelLoader({
     invalidate,
   ]);
 
-  useEffect(() => {
-    headBoneRef.current = null;
-    const sb: typeof seatBonesRef.current = {};
-    if (normalizedInstance) {
-      normalizedInstance.traverse((obj) => {
-        const n = obj.name;
-        if (!headBoneRef.current && /head$/i.test(n) && !/end/i.test(n)) {
-          headBoneRef.current = obj;
-        }
-        if (/hips$/i.test(n)) {
-          sb.hips = obj;
-          sb.hipsBaseY = obj.position.y;
-        } else if (/leftupleg$/i.test(n)) sb.lUpLeg = obj;
-        else if (/rightupleg$/i.test(n)) sb.rUpLeg = obj;
-        else if (/leftleg$/i.test(n)) sb.lLeg = obj;
-        else if (/rightleg$/i.test(n)) sb.rLeg = obj;
-      });
-    }
-    seatBonesRef.current = sb;
-    hasNativeSitRef.current = Boolean(
-      payload?.animations.some((a) => a.name.toLowerCase().includes('sit')),
-    );
-  }, [normalizedInstance, payload]);
+  const wantsController = Boolean(playAnimation || seatedPose || onControllerReady);
 
   useEffect(() => {
+    headBoneRef.current = null;
+    controllerRef.current?.dispose();
+    controllerRef.current = null;
+
+    if (!normalizedInstance || !payload) {
+      onControllerReady?.(null);
+      return;
+    }
+
+    normalizedInstance.traverse((obj) => {
+      if (!headBoneRef.current && /head$/i.test(obj.name) && !/end/i.test(obj.name)) {
+        headBoneRef.current = obj;
+      }
+    });
+
+    const humanoid = isHumanoidSkeleton(normalizedInstance);
+
+    if (humanoid && wantsController) {
+      const ctrl = new CharacterAnimationController(normalizedInstance, payload.animations, {
+        rootHeight: targetHeightMeters,
+        inPlace: true,
+        fadeDuration: 0.22,
+      });
+      const mappedHead = ctrl.rig.getBone('head');
+      if (mappedHead) headBoneRef.current = mappedHead;
+      controllerRef.current = ctrl;
+      onControllerReady?.(ctrl);
+      invalidate();
+      return () => {
+        ctrl.dispose();
+        if (controllerRef.current === ctrl) controllerRef.current = null;
+        onControllerReady?.(null);
+      };
+    }
+
+    onControllerReady?.(null);
+    return undefined;
+  }, [normalizedInstance, payload, targetHeightMeters, wantsController, onControllerReady, invalidate]);
+
+  useEffect(() => {
+    const ctrl = controllerRef.current;
+    if (ctrl) {
+      if (playAnimation || seatedPose) {
+        const targetState = resolveAnimationState(playAnimation, seatedPose);
+        ctrl.setState(targetState);
+        invalidate();
+      }
+      return;
+    }
+
     if (!normalizedInstance || !payload?.animations.length || !playAnimation) {
       mixerRef.current?.stopAllAction();
       mixerRef.current = null;
@@ -363,26 +442,33 @@ export function AssetModelLoader({
       mixer.uncacheRoot(normalizedInstance);
       mixerRef.current = null;
     };
-  }, [normalizedInstance, payload, playAnimation, invalidate]);
+  }, [normalizedInstance, payload, playAnimation, seatedPose, invalidate]);
 
   useFrame(({ clock }, delta) => {
-    if (mixerRef.current) {
-      mixerRef.current.update(Math.min(delta, 0.05));
-      invalidate();
-    }
-    if (seatedPoseRef.current && !hasNativeSitRef.current) {
-      const sb = seatBonesRef.current;
-      if (sb.lUpLeg) sb.lUpLeg.rotation.x = -1.24;
-      if (sb.rUpLeg) sb.rUpLeg.rotation.x = -1.24;
-      if (sb.lLeg) sb.lLeg.rotation.x = 1.28;
-      if (sb.rLeg) sb.rLeg.rotation.x = 1.28;
-      if (sb.hips && sb.hipsBaseY !== undefined) {
-        sb.hips.position.y = sb.hipsBaseY * 0.78;
+    const dt = Math.min(delta, 0.05);
+    const ctrl = controllerRef.current;
+    if (ctrl) {
+      ctrl.update(dt, {
+        speed: movementSpeedRef.current,
+        seatHeight: seatHeightRef.current,
+        forceProceduralSit: forceProceduralSitRef.current || (seatedPoseRef.current && !ctrl.hasClip('sit')),
+      });
+      const headSnap = ctrl.rig.getSnapshot('head');
+      if (headSnap) {
+        if (firstPersonHideHeadRef.current) {
+          headSnap.bone.scale.setScalar(0.0001);
+        } else {
+          headSnap.bone.scale.copy(headSnap.localScale);
+        }
       }
       invalidate();
+    } else if (mixerRef.current) {
+      mixerRef.current.update(dt);
+      invalidate();
     }
+
     const pulse = talkingPulseRef.current;
-    if (headBoneRef.current && pulse > 0.04) {
+    if (headBoneRef.current && pulse > 0.04 && !firstPersonHideHeadRef.current) {
       const t = clock.elapsedTime;
       headBoneRef.current.rotation.x += Math.sin(t * 16) * 0.14 * pulse;
       headBoneRef.current.rotation.z += Math.cos(t * 11) * 0.08 * pulse;
