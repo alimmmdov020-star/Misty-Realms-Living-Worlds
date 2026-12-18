@@ -25,7 +25,7 @@ export function TavernInteriorNpcs({ barkeepOnly = false }: { barkeepOnly?: bool
         position={[0.0, 0, -4.22]}
         rotation={[0, 0, 0]}
         targetHeightMeters={1.58}
-        playAnimation="Talk with Hands Open"
+        playAnimation="Talk_with_Hands_Open"
         castShadow
         receiveShadow
       />
@@ -38,7 +38,7 @@ export function TavernInteriorNpcs({ barkeepOnly = false }: { barkeepOnly?: bool
             position={[0.0, 0, 0.34]}
             rotation={[0, 0, 0]}
             targetHeightMeters={1.68}
-            playAnimation="Chair Sit Idle Male"
+            playAnimation="Chair_Sit_Idle_M"
             castShadow
             receiveShadow
           />

@@ -115,8 +115,10 @@ export interface AssetModelLoaderProps {
   tileScaleMeters?: number;
   castShadow?: boolean;
   receiveShadow?: boolean;
-  /** Play an embedded skeletal animation clip (true = first clip, or exact clip name like 'Walk', 'Idle', 'Attack_Lunge') */
+  /** Play an embedded skeletal animation clip (smart normalized match; never falls back to Running when Idle/Sit requested) */
   playAnimation?: boolean | string;
+  /** Optional 0..1 live microphone voice amplitude for subtle Mixamo puppet head-nod speaking feedback */
+  talkingPulse?: number;
   /** Fallback Three.js elements rendered cleanly if the .glb file is not in public/models/ yet */
   fallback?: ReactNode;
   onLoadedStatusChange?: (loaded: boolean) => void;
@@ -143,11 +145,15 @@ export function AssetModelLoader({
   castShadow = true,
   receiveShadow = true,
   playAnimation = false,
+  talkingPulse = 0,
   fallback = null,
   onLoadedStatusChange,
 }: AssetModelLoaderProps) {
   const invalidate = useThree((s) => s.invalidate);
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
+  const headBoneRef = useRef<THREE.Object3D | null>(null);
+  const talkingPulseRef = useRef(talkingPulse);
+  talkingPulseRef.current = talkingPulse;
   const [payload, setPayload] = useState<CachedGlbPayload | null>(() => {
     const cached = glbCache.get(url);
     return cached?.state === 'ready' ? cached.payload : null;
@@ -267,27 +273,61 @@ export function AssetModelLoader({
   ]);
 
   useEffect(() => {
+    headBoneRef.current = null;
+    if (normalizedInstance) {
+      normalizedInstance.traverse((obj) => {
+        if (!headBoneRef.current && /head$/i.test(obj.name) && !/end/i.test(obj.name)) {
+          headBoneRef.current = obj;
+        }
+      });
+    }
+  }, [normalizedInstance]);
+
+  useEffect(() => {
     if (!normalizedInstance || !payload?.animations.length || !playAnimation) {
       mixerRef.current?.stopAllAction();
       mixerRef.current = null;
       return;
     }
+
+    const norm = (s: string) => s.toLowerCase().replace(/[\s_-]+/g, '');
+    const anims = payload.animations;
+    const findIdleClip = () =>
+      anims.find((a) => norm(a.name) === 'idle') ??
+      anims.find((a) => norm(a.name).includes('idle') && !norm(a.name).includes('sit')) ??
+      anims.find((a) => !/run|walk/i.test(a.name)) ??
+      anims[0];
+
+    let clip: THREE.AnimationClip | undefined;
+    if (typeof playAnimation === 'string') {
+      const target = norm(playAnimation);
+      clip =
+        anims.find((a) => norm(a.name) === target) ??
+        (target.includes('sit') ? anims.find((a) => norm(a.name).includes('sit')) : undefined) ??
+        (target.includes('talk') || target.includes('interact')
+          ? anims.find((a) => norm(a.name).includes('talk'))
+          : undefined) ??
+        (target.includes('throw') ? anims.find((a) => norm(a.name).includes('throw')) : undefined) ??
+        (target.includes('attack') ? anims.find((a) => norm(a.name).includes('attack')) : undefined) ??
+        (target.includes('walk') ? anims.find((a) => norm(a.name).includes('walk')) : undefined) ??
+        (target.includes('run') ? anims.find((a) => norm(a.name).includes('run')) : undefined) ??
+        anims.find((a) => norm(a.name).includes(target)) ??
+        findIdleClip();
+    } else {
+      clip = findIdleClip();
+    }
+
     const mixer = new THREE.AnimationMixer(normalizedInstance);
-    const clip =
-      typeof playAnimation === 'string'
-        ? payload.animations.find((a) => a.name.toLowerCase() === playAnimation.toLowerCase()) ??
-          payload.animations[0]
-        : payload.animations[0];
     if (clip) {
       const action = mixer.clipAction(clip);
       action.reset();
-      if (typeof playAnimation === 'string' && playAnimation.startsWith('Attack')) {
+      if (typeof playAnimation === 'string' && /^(attack|throw|over_shoulder)/i.test(playAnimation)) {
         action.setLoop(THREE.LoopOnce, 1);
         action.clampWhenFinished = true;
       } else {
         action.setLoop(THREE.LoopRepeat, Infinity);
       }
-      action.fadeIn(0.12).play();
+      action.fadeIn(0.16).play();
       mixerRef.current = mixer;
       invalidate();
     }
@@ -298,10 +338,18 @@ export function AssetModelLoader({
     };
   }, [normalizedInstance, payload, playAnimation, invalidate]);
 
-  useFrame((_, delta) => {
-    if (!mixerRef.current) return;
-    mixerRef.current.update(Math.min(delta, 0.05));
-    invalidate();
+  useFrame(({ clock }, delta) => {
+    if (mixerRef.current) {
+      mixerRef.current.update(Math.min(delta, 0.05));
+      invalidate();
+    }
+    const pulse = talkingPulseRef.current;
+    if (headBoneRef.current && pulse > 0.04) {
+      const t = clock.elapsedTime;
+      headBoneRef.current.rotation.x += Math.sin(t * 16) * 0.14 * pulse;
+      headBoneRef.current.rotation.z += Math.cos(t * 11) * 0.08 * pulse;
+      invalidate();
+    }
   });
 
   if (!normalizedInstance) {

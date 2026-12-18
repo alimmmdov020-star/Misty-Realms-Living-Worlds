@@ -52,6 +52,7 @@ import {
 import { CampaignIntroCurtain, CampaignSetupWizardModal } from './CampaignSetupWizardModal';
 import { InGameEnchantedCardHand } from './InGameEnchantedCardHand';
 import { TabletopScryHud } from '../scene/tabletop/TabletopScryHud';
+import { MultiplayerVoiceBar } from './MultiplayerVoiceBar';
 
 const HAT_OPTIONS: { id: HatStyle; en: string; az: string }[] = [
   { id: 'none', en: 'No Hat', az: 'Papaqsız' },
@@ -1217,6 +1218,7 @@ export function TableOneWorkspace() {
       )}
 
       {/* 3D CAMPAIGN SETUP WIZARD & INTRO CURTAIN */}
+      <MultiplayerVoiceBar />
       <TabletopScryHud currentPlayerId={activeCharacterId} />
       <CampaignSetupWizardModal />
       <CampaignIntroCurtain />

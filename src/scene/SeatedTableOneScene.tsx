@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { useGameEngineStore } from '../store/useGameEngineStore';
 import { useLandingStore } from '../store/useLandingStore';
 import { isWorldLayerVisible, useTabletopMapStore } from '../store/useTabletopMapStore';
+import { useMultiplayerRoomStore } from '../store/useMultiplayerRoomStore';
 import { AssetModelLoader } from './AssetModelLoader';
 import { RollingDie3D } from './RollingDie3D';
 import { FirstPersonHeldCards3D } from './FirstPersonHeldCards3D';
@@ -68,6 +69,7 @@ function SeatedMeshyCompanion({
   rotationY,
   targetHeightMeters,
   animation,
+  talkingPulse = 0,
   isSelected,
   onSelect,
 }: {
@@ -78,6 +80,7 @@ function SeatedMeshyCompanion({
   rotationY: number;
   targetHeightMeters: number;
   animation: string;
+  talkingPulse?: number;
   isSelected: boolean;
   onSelect: () => void;
 }) {
@@ -94,6 +97,7 @@ function SeatedMeshyCompanion({
         url={glbUrl}
         targetHeightMeters={targetHeightMeters}
         playAnimation={animation}
+        talkingPulse={talkingPulse}
         castShadow
         receiveShadow
       />
@@ -132,6 +136,17 @@ export function SeatedTableOneScene() {
   const enterScryMode = useTabletopMapStore((s) => s.enterScryMode);
   const playerStates = useTabletopMapStore((s) => s.playerStates);
   const worldVisible = useTabletopMapStore(isWorldLayerVisible);
+  const localPosture = useMultiplayerRoomStore((s) => s.localPosture);
+  const localGesture = useMultiplayerRoomStore((s) => s.localGesture);
+  const voiceLevel = useMultiplayerRoomStore((s) => s.voiceLevel);
+  const dmAnim =
+    localGesture === 'throw'
+      ? 'Over_Shoulder_Throw'
+      : localGesture === 'talk'
+        ? 'Talk_with_Hands_Open'
+        : localPosture === 'seated'
+          ? 'Chair_Sit_Idle_M'
+          : 'Idle';
 
   useEffect(() => {
     if (!useTabletopMapStore.getState().activeBlueprint) {
@@ -230,7 +245,8 @@ export function SeatedTableOneScene() {
             position={[-1.56, 0, 0]}
             rotationY={Math.PI / 2}
             targetHeightMeters={1.68}
-            animation="Chair Sit Idle Male"
+            animation={dmAnim}
+            talkingPulse={activeRoleView === 'dm' ? voiceLevel : 0}
             isSelected={activeCharacterId === acrossChar.id}
             onSelect={() => setActiveCharacterId(acrossChar.id)}
           />
@@ -245,10 +261,11 @@ export function SeatedTableOneScene() {
         glbUrl={PLAYER_ROSTER_CHARACTERS[0].targetGlbPath}
         name={leftChar?.name ?? (language === 'az' ? 'Cücə Döyüşçü' : 'Dwarf Warrior')}
         roleLabel={leftChar?.roleTitle[language] ?? (language === 'az' ? 'Tank' : 'Tank')}
-        position={[-0.92, 0, -0.82]}
+        position={[-0.92, localPosture === 'seated' ? -0.14 : 0, -0.82]}
         rotationY={0.14}
         targetHeightMeters={1.45}
         animation="Idle"
+        talkingPulse={activeRoleView === 'player' ? voiceLevel : 0}
         isSelected={Boolean(leftChar && activeCharacterId === leftChar.id)}
         onSelect={() => leftChar && setActiveCharacterId(leftChar.id)}
       />
