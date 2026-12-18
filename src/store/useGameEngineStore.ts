@@ -19,6 +19,8 @@ import {
   TabletopCharacter,
   TriggerRule,
 } from '../engine/types';
+import type { PlayerAvatarId } from '../engine/characterRoster';
+import type { TableOneSettings } from './useTableSettingsStore';
 import {
   DEFAULT_ABILITY_TREE,
   DEFAULT_ACHIEVEMENTS,
@@ -100,6 +102,7 @@ interface GameEngineState {
     lang: 'en' | 'az';
   }) => void;
   setActiveRoleView: (role: 'dm' | 'player') => void;
+  applyTableOneSettings: (settings: TableOneSettings) => void;
   setSeatTilt: (tilt: SeatCameraTilt) => void;
   toggleDockTab: (tab: EngineDockTab) => void;
   closeDockPopover: () => void;
@@ -158,6 +161,27 @@ interface GameEngineState {
   dismissToast: (id: string) => void;
 }
 
+const PLAYER_AVATAR_APPEARANCES: Record<PlayerAvatarId, Partial<ModularPawnAppearance>> = {
+  'dwarf-warrior': {
+    bodyColor: '#1e3a8a',
+    cloakColor: '#3b82f6',
+    hat: 'knight-helm',
+    handItem: 'sword',
+  },
+  'fryingpan-adventurer': {
+    bodyColor: '#7c2d12',
+    cloakColor: '#f59e0b',
+    hat: 'tricorne',
+    handItem: 'tankard',
+  },
+  'jolly-elf-archer': {
+    bodyColor: '#14532d',
+    cloakColor: '#22c55e',
+    hat: 'ranger-hood',
+    handItem: 'moonbow',
+  },
+};
+
 export const useGameEngineStore = create<GameEngineState>((set, get) => ({
   campaign: DEFAULT_CAMPAIGN_IDENTITY,
   showSetupWizard: false,
@@ -193,6 +217,26 @@ export const useGameEngineStore = create<GameEngineState>((set, get) => ({
 
   setShowSetupWizard: (showSetupWizard) => set({ showSetupWizard }),
   setShowIntroCurtain: (showIntroCurtain) => set({ showIntroCurtain }),
+  applyTableOneSettings: (settings) =>
+    set((state) => ({
+      activeRoleView: settings.sessionRole,
+      mechanics: {
+        ...state.mechanics,
+        hpEnabled: settings.hpEnabled,
+        cardsEnabled: settings.playStyle === 'cards',
+      },
+      characters: state.characters.map((character) =>
+        character.id === 'char-player'
+          ? {
+              ...character,
+              appearance: {
+                ...character.appearance,
+                ...PLAYER_AVATAR_APPEARANCES[settings.playerAvatarId],
+              },
+            }
+          : character
+      ),
+    })),
 
   applyCampaignSetupWizard: ({ identity, mechanics, enabledStatCodes, zeroBasePointBuy, lang }) => {
     const code = identity.campaignCode.trim() || generateUnambiguousCampaignCode();

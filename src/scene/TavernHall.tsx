@@ -52,6 +52,7 @@ export function TavernInteriorNpcs({ barkeepOnly = false }: { barkeepOnly?: bool
             targetHeightMeters={PLAYER_ROSTER_CHARACTERS[0].targetHeightMeters}
             playAnimation="Idle"
             seatedPose
+            seatHeight={0.46}
             castShadow
             receiveShadow
           />
@@ -62,6 +63,7 @@ export function TavernInteriorNpcs({ barkeepOnly = false }: { barkeepOnly?: bool
             targetHeightMeters={PLAYER_ROSTER_CHARACTERS[1].targetHeightMeters}
             playAnimation="Idle"
             seatedPose
+            seatHeight={0.46}
             castShadow
             receiveShadow
           />
@@ -72,6 +74,7 @@ export function TavernInteriorNpcs({ barkeepOnly = false }: { barkeepOnly?: bool
             targetHeightMeters={PLAYER_ROSTER_CHARACTERS[2].targetHeightMeters}
             playAnimation="Idle"
             seatedPose
+            seatHeight={0.46}
             castShadow
             receiveShadow
           />

@@ -15,8 +15,8 @@
   --crimson: #ef4444;
   --text-main: #f9f1e6;
   --text-muted: #c2b09b;
-  --font-display: 'Cinzel', Georgia, serif;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 *,

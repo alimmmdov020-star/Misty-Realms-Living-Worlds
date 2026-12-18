@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { HybridWorldStylePreset } from '../data/cc0KitCatalog';
+import { applyFlattenPad, padBounds, type FlattenPad, type PadBounds } from './dmWorldBuilderEngine';
 import { PropInstancePool, planChunkDecorations, populateChunkGroup } from './chunkPopulator';
 import { InfiniteWorldSampler } from './worldSampler';
 
@@ -66,7 +67,8 @@ export function buildChunkTerrainGeometry(
   cx: number,
   cz: number,
   segments: number,
-  addSkirt: boolean
+  addSkirt: boolean,
+  flattenPads: readonly FlattenPad[] = []
 ): {
   geometry: THREE.BufferGeometry;
   minHeight: number;
@@ -84,6 +86,17 @@ export function buildChunkTerrainGeometry(
   const mainVertCount = gridStride * gridStride;
   const skirtVertCount = addSkirt ? gridStride * 4 : 0;
   const totalVerts = mainVertCount + skirtVertCount;
+  const padBoundsList = flattenPads.map(padBounds);
+  const sampleHeight = (x: number, z: number): number => {
+    let height = sampler.sampleHeight(x, z);
+    for (let i = 0; i < flattenPads.length; i++) {
+      const bounds = padBoundsList[i];
+      if (x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ) {
+        height = applyFlattenPad(height, x, z, flattenPads[i]);
+      }
+    }
+    return height;
+  };
 
   const positions = new Float32Array(totalVerts * 3);
   const normals = new Float32Array(totalVerts * 3);
@@ -106,15 +119,28 @@ export function buildChunkTerrainGeometry(
       const idx = iz * gridStride + ix;
 
       const s = sampler.sample(wx, wz);
-      const [nx, ny, nz] = sampler.sampleNormal(wx, wz, Math.max(1.2, step * 0.6));
+      const hasFlattenPad = padBoundsList.some(
+        (bounds) => wx >= bounds.minX && wx <= bounds.maxX && wz >= bounds.minZ && wz <= bounds.maxZ
+      );
+      let normal: [number, number, number];
+      if (hasFlattenPad) {
+        const epsilon = Math.max(0.35, step * 0.25);
+        const dx = (sampleHeight(wx + epsilon, wz) - sampleHeight(wx - epsilon, wz)) / (2 * epsilon);
+        const dz = (sampleHeight(wx, wz + epsilon) - sampleHeight(wx, wz - epsilon)) / (2 * epsilon);
+        const n = new THREE.Vector3(-dx, 1, -dz).normalize();
+        normal = [n.x, n.y, n.z];
+      } else {
+        normal = sampler.sampleNormal(wx, wz, Math.max(1.2, step * 0.6));
+      }
+      const height = flattenPads.length > 0 ? sampleHeight(wx, wz) : s.height;
 
       positions[idx * 3] = wx;
-      positions[idx * 3 + 1] = s.height;
+      positions[idx * 3 + 1] = height;
       positions[idx * 3 + 2] = wz;
 
-      normals[idx * 3] = nx;
-      normals[idx * 3 + 1] = ny;
-      normals[idx * 3 + 2] = nz;
+      normals[idx * 3] = normal[0];
+      normals[idx * 3 + 1] = normal[1];
+      normals[idx * 3 + 2] = normal[2];
 
       weights[idx * 4] = s.weights[0];
       weights[idx * 4 + 1] = s.weights[1];
@@ -124,9 +150,9 @@ export function buildChunkTerrainGeometry(
       extra[idx * 2] = s.roadMask;
       extra[idx * 2 + 1] = s.shoreWetness;
 
-      if (s.height < minHeight) minHeight = s.height;
-      sumHeight += s.height;
-      if (s.height < sampler.spec.seaLevel + 0.25) waterHits++;
+      if (height < minHeight) minHeight = height;
+      sumHeight += height;
+      if (height < sampler.spec.seaLevel + 0.25) waterHits++;
       if (s.roadMask > 0.35) roadHits++;
 
       wGrass += s.weights[0];
@@ -255,7 +281,8 @@ export function buildChunkTerrainGeometry(
 function buildChunkWaterGeometry(
   sampler: InfiniteWorldSampler,
   cx: number,
-  cz: number
+  cz: number,
+  flattenPads: readonly FlattenPad[] = []
 ): THREE.BufferGeometry {
   const half = CHUNK_SIZE * 0.5;
   const originX = cx * CHUNK_SIZE - half;
@@ -267,13 +294,24 @@ function buildChunkWaterGeometry(
   const positions = new Float32Array(stride * stride * 3);
   const depths = new Float32Array(stride * stride);
   const flows = new Float32Array(stride * stride * 2);
+  const padBoundsList = flattenPads.map(padBounds);
+  const sampleHeight = (x: number, z: number): number => {
+    let height = sampler.sampleHeight(x, z);
+    for (let i = 0; i < flattenPads.length; i++) {
+      const bounds = padBoundsList[i];
+      if (x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ) {
+        height = applyFlattenPad(height, x, z, flattenPads[i]);
+      }
+    }
+    return height;
+  };
 
   for (let iz = 0; iz <= WATER_SEGMENTS; iz++) {
     const wz = originZ + iz * step;
     for (let ix = 0; ix <= WATER_SEGMENTS; ix++) {
       const wx = originX + ix * step;
       const idx = iz * stride + ix;
-      const h = sampler.sampleHeight(wx, wz);
+      const h = flattenPads.length > 0 ? sampleHeight(wx, wz) : sampler.sampleHeight(wx, wz);
       const depth = Math.max(0, sea - h);
 
       positions[idx * 3] = wx;
@@ -282,8 +320,8 @@ function buildChunkWaterGeometry(
       depths[idx] = depth;
 
       // Subtle directional flow down-gradient
-      const gx = sampler.sampleHeight(wx - 4, wz) - sampler.sampleHeight(wx + 4, wz);
-      const gz = sampler.sampleHeight(wx, wz - 4) - sampler.sampleHeight(wx, wz + 4);
+      const gx = sampleHeight(wx - 4, wz) - sampleHeight(wx + 4, wz);
+      const gz = sampleHeight(wx, wz - 4) - sampleHeight(wx, wz + 4);
       const gl = Math.hypot(gx, gz) + 0.001;
       flows[idx * 2] = (gx / gl) * 0.25;
       flows[idx * 2 + 1] = (gz / gl) * 0.25;
@@ -326,6 +364,7 @@ export class InfiniteChunkManager {
   private terrainMat: THREE.Material;
   private waterMat: THREE.Material;
   private stylePreset: HybridWorldStylePreset;
+  private flattenPads: readonly FlattenPad[];
   private lastStats: ChunkStreamStats = {
     currentCx: 0,
     currentCz: 0,
@@ -338,12 +377,14 @@ export class InfiniteChunkManager {
     sampler: InfiniteWorldSampler,
     terrainMat: THREE.Material,
     waterMat: THREE.Material,
-    stylePreset: HybridWorldStylePreset = 'hybrid-blend'
+    stylePreset: HybridWorldStylePreset = 'stylized-pbr',
+    flattenPads: readonly FlattenPad[] = []
   ) {
     this.sampler = sampler;
     this.terrainMat = terrainMat;
     this.waterMat = waterMat;
     this.stylePreset = stylePreset;
+    this.flattenPads = flattenPads;
     this.rootGroup.name = 'InfiniteTerrainChunks';
     this.rootGroup.add(this.propPool.root);
   }
@@ -371,6 +412,42 @@ export class InfiniteChunkManager {
     this.clearAllChunks();
     this.discoveredChunks.clear();
     this.sampler = sampler;
+  }
+
+  setFlattenPads(flattenPads: readonly FlattenPad[]): void {
+    const previousById = new Map(this.flattenPads.map((pad) => [pad.id, pad]));
+    const nextById = new Map(flattenPads.map((pad) => [pad.id, pad]));
+    const changedBounds: PadBounds[] = [];
+
+    for (const [id, previous] of previousById) {
+      const next = nextById.get(id);
+      if (
+        !next ||
+        previous.x !== next.x ||
+        previous.z !== next.z ||
+        previous.radius !== next.radius ||
+        previous.falloff !== next.falloff ||
+        previous.targetY !== next.targetY
+      ) {
+        changedBounds.push(padBounds(previous));
+      }
+    }
+    for (const [id, next] of nextById) {
+      if (!previousById.has(id)) changedBounds.push(padBounds(next));
+    }
+
+    if (changedBounds.length === 0) return;
+    this.flattenPads = flattenPads;
+    for (const chunk of [...this.activeChunks.values()]) {
+      const minX = chunk.cx * CHUNK_SIZE - CHUNK_SIZE / 2;
+      const minZ = chunk.cz * CHUNK_SIZE - CHUNK_SIZE / 2;
+      const maxX = minX + CHUNK_SIZE;
+      const maxZ = minZ + CHUNK_SIZE;
+      const intersectsChangedPad = changedBounds.some(
+        (bounds) => bounds.maxX >= minX && bounds.minX <= maxX && bounds.maxZ >= minZ && bounds.minZ <= maxZ
+      );
+      if (intersectsChangedPad) this.spawnOrReplaceChunk(chunk.cx, chunk.cz, chunk.lod);
+    }
   }
 
   /** Synchronously builds immediate spawn ring so frame 1 is never empty. */
@@ -450,7 +527,7 @@ export class InfiniteChunkManager {
     }
 
     const segments = lod === 0 ? CHUNK_SEGMENTS_NEAR : CHUNK_SEGMENTS_FAR;
-    const built = buildChunkTerrainGeometry(this.sampler, cx, cz, segments, lod === 1);
+    const built = buildChunkTerrainGeometry(this.sampler, cx, cz, segments, lod === 1, this.flattenPads);
 
     const group = new THREE.Group();
     group.name = `Chunk_${cx}_${cz}_LOD${lod}`;
@@ -462,7 +539,7 @@ export class InfiniteChunkManager {
 
     let waterMesh: THREE.Mesh | null = null;
     if (built.hasWater) {
-      const wGeom = buildChunkWaterGeometry(this.sampler, cx, cz);
+      const wGeom = buildChunkWaterGeometry(this.sampler, cx, cz, this.flattenPads);
       waterMesh = new THREE.Mesh(wGeom, this.waterMat);
       waterMesh.renderOrder = 2;
       group.add(waterMesh);

@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { useLandingStore } from '../store/useLandingStore';
 import { EngineDockTab, SeatCameraTilt, useGameEngineStore } from '../store/useGameEngineStore';
+import { useTableSettingsStore, type StoryToneId } from '../store/useTableSettingsStore';
 import { SeatedTableOneScene } from '../scene/SeatedTableOneScene';
 import {
   calculateFinalDiceStat,
@@ -44,6 +45,7 @@ import {
   checkAbilityNodeUnlock,
   collectCharacterModifiers,
 } from '../engine/rulesEngine';
+import { PLAYER_ROSTER_CHARACTERS } from '../engine/characterRoster';
 import {
   CharacterExpression,
   HandItemStyle,
@@ -88,14 +90,18 @@ const COLOR_SWATCHES = ['#1e3a8a', '#14532d', '#7c2d12', '#2e1065', '#991b1b', '
 export function TableOneWorkspace() {
   const language = useLandingStore((s) => s.language);
   const setLanguage = useLandingStore((s) => s.setLanguage);
+  const setTablePlayStyle = useLandingStore((s) => s.setTablePlayStyle);
+  const setCustomDieSides = useLandingStore((s) => s.setCustomDieSides);
   const setActiveView = useLandingStore((s) => s.setActiveView);
+  const table1Settings = useTableSettingsStore((s) => s.table1);
+  const updateTable1 = useTableSettingsStore((s) => s.updateTable1);
+  const applyTableOneSettings = useGameEngineStore((s) => s.applyTableOneSettings);
   const isAz = language === 'az';
 
   const {
     campaign,
     setShowSetupWizard,
     activeRoleView,
-    setActiveRoleView,
     seatTilt,
     setSeatTilt,
     activeDockTab,
@@ -182,6 +188,24 @@ export function TableOneWorkspace() {
   const pendingPointsSum = Object.values(activeChar.pendingStatAllocations).reduce((a, b) => a + b, 0);
 
   const treesVisible = mechanics.progression !== 'LEVEL_ONLY';
+  const selectedAvatar = PLAYER_ROSTER_CHARACTERS.find((avatar) => avatar.id === table1Settings.playerAvatarId);
+
+  useEffect(() => {
+    applyTableOneSettings(table1Settings);
+    setTablePlayStyle(table1Settings.playStyle);
+    setCustomDieSides(table1Settings.dieSides);
+  }, [applyTableOneSettings, setCustomDieSides, setTablePlayStyle, table1Settings]);
+
+  const toggleHpSetting = () => updateTable1({ hpEnabled: !table1Settings.hpEnabled });
+  const toggleCardStyle = () =>
+    updateTable1({ playStyle: table1Settings.playStyle === 'cards' ? 'cardless-sheet' : 'cards' });
+
+  const toneNames: Record<StoryToneId, { en: string; az: string }> = {
+    'classic-fantasy': { en: 'Classic Fantasy', az: 'Klassik Fantaziya' },
+    'dark-mystery': { en: 'Dark Mystery', az: 'Qaranlıq Sirr' },
+    'tavern-comedy': { en: 'Tavern Comedy', az: 'Taverna Komediyası' },
+    'epic-war': { en: 'Epic War', az: 'Epik Müharibə' },
+  };
 
   const DOCK_TABS: { id: EngineDockTab; icon: React.ReactNode; en: string; az: string; hidden?: boolean }[] = [
     { id: 'dice', icon: <Dices size={15} />, en: 'Dice', az: 'Zər' },
@@ -385,6 +409,15 @@ export function TableOneWorkspace() {
         <div className="ws-char-telemetry">
           <span className="ws-char-name">{activeChar.name}</span>
           <span className="ws-chip">
+            👥 {table1Settings.playerCount} {isAz ? 'iştirakçı' : 'players'}
+          </span>
+          <span className="ws-chip">
+            🎭 {isAz ? toneNames[table1Settings.tone].az : toneNames[table1Settings.tone].en}
+          </span>
+          {selectedAvatar && table1Settings.sessionRole === 'player' && (
+            <span className="ws-chip">{isAz ? selectedAvatar.nameAz : selectedAvatar.nameEn}</span>
+          )}
+          <span className="ws-chip">
             {mechanics.hpEnabled
               ? `❤️ ${activeChar.hp}/${activeChar.maxHp}`
               : `🧠 ${activeChar.sanity}%${activeChar.isLosingControl ? ' ⚠️' : ''}`}
@@ -411,7 +444,7 @@ export function TableOneWorkspace() {
             <button
               type="button"
               className={activeRoleView === 'dm' ? 'is-active' : ''}
-              onClick={() => setActiveRoleView('dm')}
+              onClick={() => updateTable1({ sessionRole: 'dm' })}
             >
               <Eye size={12} />
               <span>DM</span>
@@ -419,7 +452,7 @@ export function TableOneWorkspace() {
             <button
               type="button"
               className={activeRoleView === 'player' ? 'is-active' : ''}
-              onClick={() => setActiveRoleView('player')}
+              onClick={() => updateTable1({ sessionRole: 'player' })}
             >
               <Shield size={12} />
               <span>{isAz ? 'Oyunçu' : 'Player'}</span>
@@ -1240,14 +1273,14 @@ export function TableOneWorkspace() {
                   <button
                     type="button"
                     className={`mech-pill-toggle ${mechanics.hpEnabled ? 'is-on' : 'is-off'}`}
-                    onClick={() => toggleCampaignMechanic('hpEnabled')}
+                    onClick={toggleHpSetting}
                   >
                     HP: {mechanics.hpEnabled ? 'ON' : 'OFF'}
                   </button>
                   <button
                     type="button"
                     className={`mech-pill-toggle ${mechanics.cardsEnabled ? 'is-on' : 'is-off'}`}
-                    onClick={() => toggleCampaignMechanic('cardsEnabled')}
+                    onClick={toggleCardStyle}
                   >
                     {isAz ? 'Kartlar' : 'Cards'}: {mechanics.cardsEnabled ? 'ON' : 'OFF'}
                   </button>

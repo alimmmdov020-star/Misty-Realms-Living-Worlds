@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { DmWorldBuilderHud } from './DmWorldBuilderHud';
-import { useTableSettingsStore } from '../store/useTableSettingsStore';
+import {
+  TABLE_III_ARCHETYPES,
+  useTableSettingsStore,
+} from '../store/useTableSettingsStore';
 import { useDmBuilderStore } from '../world-forge/dmBuilderStore';
 import { DmPlacementLayer } from '../world-forge/dmPlacementPreview';
-import { FlattenAwareTerrain } from '../world-forge/FlattenAwareTerrain';
 import {
   DM_ARCHETYPES,
   findBuildableSpot,
@@ -19,7 +21,13 @@ import {
   type HeightFn,
   type VillagePresetId,
 } from '../world-forge/dmWorldBuilderEngine';
+import { streamFor } from '../world-forge/rng';
 import { InfiniteWorldSampler } from '../world-forge/worldSampler';
+import {
+  FORGE_LIGHTING_THEMES,
+  type ForgeAtmosphereTheme,
+} from '../world-forge/terrainShaders';
+import { InfiniteTerrainLayer, WorldSky } from '../world-forge/InfiniteTerrainLayer';
 import { useLandingStore } from '../store/useLandingStore';
 import { syncDmBlueprintToTabletopMap } from '../scene/tabletop/dmToTabletopBridge';
 import { detectSoftwareWebGL } from '../scene/glPerf';
@@ -28,11 +36,7 @@ import { SoftwareGlFramePacer } from '../scene/SoftwareGlFramePacer';
 type FocusProbe = MutableRefObject<(() => { x: number; z: number }) | null>;
 
 function toDmArchetype(raw: string): DmArchetypeId {
-  if ((DM_ARCHETYPES as readonly string[]).includes(raw)) return raw as DmArchetypeId;
-  if (raw === 'highland-archipelago') return 'misty-highlands';
-  if (raw === 'fortress-plateau') return 'ashen-wastes';
-  if (raw === 'alpine-valley') return 'emerald-valley';
-  return 'emerald-valley';
+  return DM_ARCHETYPES.find((archetype) => archetype === raw) ?? 'alpine-valley';
 }
 
 /** Exposes "where is the centre of the screen on the ground" to the HUD callbacks. */
@@ -53,11 +57,20 @@ function CameraFocusProbe({ probeRef, heightFn }: { probeRef: FocusProbe; height
 }
 
 /** Directional sun whose shadow frustum follows what the DM is looking at. */
-function ShadowSun({ heightFn, soft }: { heightFn: HeightFn; soft: boolean }): ReactElement {
+function ShadowSun({
+  heightFn,
+  soft,
+  theme,
+}: {
+  heightFn: HeightFn;
+  soft: boolean;
+  theme: ForgeAtmosphereTheme;
+}): ReactElement {
   const light = useRef<THREE.DirectionalLight>(null);
   const camera = useThree((s) => s.camera);
   const target = useMemo(() => new THREE.Object3D(), []);
   const dir = useMemo(() => new THREE.Vector3(), []);
+  const sunDir = useMemo(() => new THREE.Vector3(...theme.sunDir).normalize(), [theme]);
   useFrame(() => {
     const l = light.current;
     if (!l) return;
@@ -66,7 +79,7 @@ function ShadowSun({ heightFn, soft }: { heightFn: HeightFn; soft: boolean }): R
     const fx = hit ? hit.x : camera.position.x;
     const fz = hit ? hit.z : camera.position.z;
     target.position.set(fx, hit ? hit.y : 0, fz);
-    l.position.set(fx + 76, (hit ? hit.y : 0) + 92, fz + 48);
+    l.position.copy(target.position).addScaledVector(sunDir, 120);
     target.updateMatrixWorld();
   });
   return (
@@ -75,8 +88,8 @@ function ShadowSun({ heightFn, soft }: { heightFn: HeightFn; soft: boolean }): R
       <directionalLight
         ref={light}
         target={target}
-        color="#ffebbf"
-        intensity={2.65}
+        color={theme.sunColor}
+        intensity={theme.sunIntensity}
         castShadow={!soft}
         shadow-mapSize={soft ? [1024, 1024] : [2048, 2048]}
         shadow-camera-left={-80}
@@ -98,32 +111,64 @@ export function WorldForgeView(): ReactElement | null {
   const blueprint = useDmBuilderStore((s) => s.builder.blueprint);
   const language = useLandingStore((s) => s.language);
   const setActiveView = useLandingStore((s) => s.setActiveView);
+  const worldSizeMeters = useTableSettingsStore((s) => s.table3.worldSizeMeters);
+  const lightingPreset = useTableSettingsStore((s) => s.table3.lightingPreset);
   const probeRef: FocusProbe = useRef(null);
   const soft = useMemo(() => detectSoftwareWebGL(), []);
+  const theme = FORGE_LIGHTING_THEMES[lightingPreset];
+  const maxCameraDistance = Math.max(150, worldSizeMeters * 0.18);
+  const renderRadius = Math.min(6, Math.max(2, Math.ceil(maxCameraDistance / 128)));
 
   const generateSeedWorld = useCallback(
     (seed: string, arch: DmArchetypeId, preset: VillagePresetId = 'village'): void => {
-      const st = useDmBuilderStore.getState();
-      st.resetBuilder(seed, arch);
+      const settings = useTableSettingsStore.getState().table3;
+      useDmBuilderStore.getState().resetBuilder(seed, arch);
       const nextSampler = new InfiniteWorldSampler(seed, arch);
       const base: HeightFn = (x, z) => nextSampler.sampleHeight(x, z);
-      const spot = findBuildableSpot(base, nextSampler.getWaterLevel(), 0, 0, 28, []);
-      useDmBuilderStore.getState().dispatch({
-        type: 'STAMP_VILLAGE',
-        stamp: generateVillageStamp(seed, spot.x, spot.z, base, preset),
-      });
+      const angleOffset = streamFor(seed, 'starter-settlements').next() * Math.PI * 2;
+
+      for (let index = 0; index < settings.settlementCount; index++) {
+        const blueprint = useDmBuilderStore.getState().builder.blueprint;
+        const flatHeight: HeightFn = (x, z) => sampleFlattenedHeight(base, x, z, blueprint.flattenPads);
+        const distance =
+          index === 0
+            ? 0
+            : Math.min(settings.worldSizeMeters * 0.32, 180 + (index - 1) * 120);
+        const angle = angleOffset + index * 2.399963229728653;
+        const targetX = Math.cos(angle) * distance;
+        const targetZ = Math.sin(angle) * distance;
+        const spot = findBuildableSpot(
+          flatHeight,
+          nextSampler.getWaterLevel(),
+          targetX,
+          targetZ,
+          28,
+          blueprint.placements,
+        );
+
+        useDmBuilderStore.getState().dispatch({
+          type: 'STAMP_VILLAGE',
+          stamp: generateVillageStamp(`${seed}:settlement-${index + 1}`, spot.x, spot.z, flatHeight, preset),
+        });
+      }
     },
     [],
   );
 
-  // Boot: seed the builder from table settings if empty, and auto-stamp a starter hamlet at spawn.
+  // Apply setup choices when entering the world, but preserve DM-placed objects on return.
   useEffect(() => {
-    const st = useDmBuilderStore.getState();
-    if (st.builder.blueprint.placements.length === 0) {
-      const table3 = useTableSettingsStore.getState().table3;
-      const seed = table3.worldSeed || 'MIST-VALE-42';
-      const arch = toDmArchetype(table3.archetype);
-      generateSeedWorld(seed, arch, 'village');
+    const settings = useTableSettingsStore.getState().table3;
+    const current = useDmBuilderStore.getState().builder.blueprint;
+    const hasManualPlacements = current.placements.some((placement) => !placement.groupId);
+    const configuredArchetype = TABLE_III_ARCHETYPES.find((item) => item.id === settings.archetype)?.id;
+    const needsSetup =
+      current.placements.length === 0 ||
+      current.seed !== settings.worldSeed ||
+      (configuredArchetype !== undefined && current.archetype !== configuredArchetype) ||
+      (!hasManualPlacements && current.settlementCenters.length !== settings.settlementCount);
+
+    if (needsSetup) {
+      generateSeedWorld(settings.worldSeed || 'MIST-VALE-42', toDmArchetype(settings.archetype));
     }
     setReady(true);
   }, [generateSeedWorld]);
@@ -148,7 +193,11 @@ export function WorldForgeView(): ReactElement | null {
   // Automatically sync every DM World Builder change to the Mode 1 Tabletop Living Map!
   useEffect(() => {
     if (!ready) return;
-    useTableSettingsStore.getState().updateTable3({ worldSeed: blueprint.seed });
+    const configuredArchetype = TABLE_III_ARCHETYPES.find((item) => item.id === blueprint.archetype)?.id;
+    useTableSettingsStore.getState().updateTable3({
+      worldSeed: blueprint.seed,
+      ...(configuredArchetype ? { archetype: configuredArchetype } : {}),
+    });
     syncDmBlueprintToTabletopMap(blueprint);
   }, [ready, blueprint]);
 
@@ -200,7 +249,7 @@ export function WorldForgeView(): ReactElement | null {
   if (!ready) return null;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: '#a9c7d9' }}>
+    <div style={{ position: 'fixed', inset: 0, background: theme.horizon }}>
       <Canvas
         frameloop={soft ? 'demand' : 'always'}
         shadows={!soft}
@@ -209,23 +258,25 @@ export function WorldForgeView(): ReactElement | null {
           antialias: !soft,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          toneMappingExposure: theme.exposure,
         }}
         camera={{ position: [34, 46, 44], fov: 50, near: 0.5, far: 3000 }}
       >
         <SoftwareGlFramePacer enabled={soft} idleGapMs={240} />
-        <color attach="background" args={['#a9c7d9']} />
-        <fog attach="fog" args={['#a9c7d9', 170, 820]} />
-        <hemisphereLight args={['#c9e4ff', '#4a402c', 0.95]} />
-        <ShadowSun heightFn={baseHeightFn} soft={soft} />
+        <color attach="background" args={[theme.horizon]} />
+        <fogExp2 attach="fog" args={[theme.fogColor, theme.fogDensity]} />
+        <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity]} />
+        <ShadowSun heightFn={baseHeightFn} soft={soft} theme={theme} />
+        <WorldSky theme={theme} />
         <CameraFocusProbe probeRef={probeRef} heightFn={flatHeight} />
 
-        <FlattenAwareTerrain sampler={sampler} pads={blueprint.flattenPads} archetype={blueprint.archetype} />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, waterLevel, 0]}>
-          <planeGeometry args={[4000, 4000]} />
-          <meshStandardMaterial color="#387ea8" transparent opacity={0.74} roughness={0.14} metalness={0.12} />
-        </mesh>
-
+        <InfiniteTerrainLayer
+          sampler={sampler}
+          flattenPads={blueprint.flattenPads}
+          renderRadius={soft ? Math.min(renderRadius, 3) : renderRadius}
+          soft={soft}
+          theme={theme}
+        />
         <DmPlacementLayer baseHeightFn={baseHeightFn} waterLevel={waterLevel} />
 
         <OrbitControls
@@ -234,7 +285,7 @@ export function WorldForgeView(): ReactElement | null {
           dampingFactor={0.12}
           maxPolarAngle={Math.PI * 0.485}
           minDistance={6}
-          maxDistance={420}
+          maxDistance={maxCameraDistance}
           target={[0, 6, 0]}
         />
       </Canvas>
@@ -270,7 +321,9 @@ export function WorldForgeView(): ReactElement | null {
               boxShadow: '0 8px 24px rgba(0,0,0,0.42)',
             }}
           >
-            {language === 'az' ? 'DEMO · TAM AÇIQ DÜNYA TEZLİKLƏ' : 'DEMO · FULL OPEN WORLD COMING SOON'}
+            {language === 'az'
+              ? `SONSUZ DÜNYA · ${worldSizeMeters} M BAXIŞ SAHƏSİ`
+              : `INFINITE WORLD · ${worldSizeMeters} M VIEW RANGE`}
           </div>
 
           <button
