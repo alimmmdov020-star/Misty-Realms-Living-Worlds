@@ -52,9 +52,9 @@ export const DM_CHARACTER: RosterCharacterSpec = {
   subtitleEn: 'Golden D20 talisman · World & economy master',
   portraitFrontUrl: './concept-3d/characters/roster/dm_dice_master.png',
   targetGlbPath: './models/external/dm_dice_master_rigged.glb',
-  fallbackGlbPath: './models/kits/kaykit-adventurers/Mage.glb',
+  fallbackGlbPath: './models/external/dm_dice_master_rigged.glb',
   targetHeightMeters: 1.72,
-  recommendedAnimations: ['Idle', 'Cast', 'Talk', 'Walk'],
+  recommendedAnimations: ['Idle', 'Walking', 'Running'],
   accent: '#a855f7',
 };
 
@@ -68,9 +68,9 @@ export const PLAYER_ROSTER_CHARACTERS: readonly RosterCharacterSpec[] = [
     subtitleEn: 'Horned helm · Frontline tank & melee',
     portraitFrontUrl: './concept-3d/characters/roster/hero_dwarf_warrior.png',
     targetGlbPath: './models/external/hero_dwarf_warrior_rigged.glb',
-    fallbackGlbPath: './models/kits/kaykit-adventurers/Knight.glb',
+    fallbackGlbPath: './models/external/hero_dwarf_warrior_rigged.glb',
     targetHeightMeters: 1.42,
-    recommendedAnimations: ['Idle', 'Walk', 'Run', 'Attack', 'Hit'],
+    recommendedAnimations: ['Idle', 'Walking', 'Running'],
     accent: '#f59e0b',
   },
   {
@@ -82,9 +82,9 @@ export const PLAYER_ROSTER_CHARACTERS: readonly RosterCharacterSpec[] = [
     subtitleEn: 'Frying pan & rope · Scrappy explorer',
     portraitFrontUrl: './concept-3d/characters/roster/hero_fryingpan_adventurer.png',
     targetGlbPath: './models/external/hero_fryingpan_adventurer_rigged.glb',
-    fallbackGlbPath: './models/kits/kaykit-adventurers/Rogue_Hooded.glb',
+    fallbackGlbPath: './models/external/hero_fryingpan_adventurer_rigged.glb',
     targetHeightMeters: 1.74,
-    recommendedAnimations: ['Idle', 'Walk', 'Run', 'Attack', 'Wave'],
+    recommendedAnimations: ['Idle', 'Walking', 'Running'],
     accent: '#38bdf8',
   },
   {
@@ -96,9 +96,9 @@ export const PLAYER_ROSTER_CHARACTERS: readonly RosterCharacterSpec[] = [
     subtitleEn: 'Bell cap & bow · Cheerful ranger',
     portraitFrontUrl: './concept-3d/characters/roster/hero_jolly_elf_archer.png',
     targetGlbPath: './models/external/hero_jolly_elf_archer_rigged.glb',
-    fallbackGlbPath: './models/kits/kaykit-adventurers/Ranger.glb',
+    fallbackGlbPath: './models/external/hero_jolly_elf_archer_rigged.glb',
     targetHeightMeters: 1.36,
-    recommendedAnimations: ['Idle', 'Walk', 'Run', 'Attack', 'Jump'],
+    recommendedAnimations: ['Idle', 'Walking', 'Running'],
     accent: '#4ade80',
   },
 ];

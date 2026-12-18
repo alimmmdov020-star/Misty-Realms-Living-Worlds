@@ -3,7 +3,11 @@ import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { TimberLobbyBuilding } from './TimberLobbyBuilding';
 import { AssetModelLoader } from './AssetModelLoader';
-import { BARKEEP_CHARACTER } from '../engine/characterRoster';
+import {
+  BARKEEP_CHARACTER,
+  DM_CHARACTER,
+  PLAYER_ROSTER_CHARACTERS,
+} from '../engine/characterRoster';
 
 /**
  * Animated Tavern Hall NPCs (Barkeep behind the L-Bar + lively KayKit patrons around the hall).
@@ -24,32 +28,42 @@ export function TavernInteriorNpcs() {
         castShadow
         receiveShadow
       />
-      {/* Friendly Knight warming by the stone fireplace */}
+      {/* Dwarf Warrior warming by the stone fireplace */}
       <AssetModelLoader
-        url="./models/kits/kaykit-adventurers/Knight.glb"
+        url={PLAYER_ROSTER_CHARACTERS[0].targetGlbPath}
         position={[-5.32, 0, 1.85]}
         rotation={[0, -Math.PI * 0.35, 0]}
-        targetHeightMeters={1.68}
+        targetHeightMeters={PLAYER_ROSTER_CHARACTERS[0].targetHeightMeters}
         playAnimation="Idle"
         castShadow
         receiveShadow
       />
-      {/* Hooded Rogue celebrating near the bar stools */}
+      {/* Skillet Adventurer near the bar stools */}
       <AssetModelLoader
-        url="./models/kits/kaykit-adventurers/Rogue_Hooded.glb"
+        url={PLAYER_ROSTER_CHARACTERS[1].targetGlbPath}
         position={[2.32, 0, -1.85]}
         rotation={[0, -Math.PI * 0.68, 0]}
-        targetHeightMeters={1.64}
-        playAnimation="Cheer"
+        targetHeightMeters={PLAYER_ROSTER_CHARACTERS[1].targetHeightMeters}
+        playAnimation="Idle"
         castShadow
         receiveShadow
       />
-      {/* Guild Mage inspecting the alchemist corner bench */}
+      {/* Jolly Elf Archer by the oak tables */}
       <AssetModelLoader
-        url="./models/kits/kaykit-adventurers/Mage.glb"
+        url={PLAYER_ROSTER_CHARACTERS[2].targetGlbPath}
+        position={[3.45, 0, 1.65]}
+        rotation={[0, -Math.PI * 0.78, 0]}
+        targetHeightMeters={PLAYER_ROSTER_CHARACTERS[2].targetHeightMeters}
+        playAnimation="Idle"
+        castShadow
+        receiveShadow
+      />
+      {/* Dice Master Wizard inspecting the alchemist corner bench */}
+      <AssetModelLoader
+        url={DM_CHARACTER.targetGlbPath}
         position={[-5.05, 0, -1.68]}
         rotation={[0, -Math.PI * 0.48, 0]}
-        targetHeightMeters={1.66}
+        targetHeightMeters={DM_CHARACTER.targetHeightMeters}
         playAnimation="Idle"
         castShadow
         receiveShadow

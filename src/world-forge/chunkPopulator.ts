@@ -13,6 +13,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createDracoGltfLoader } from '../scene/dracoGltfLoader';
 import type { HybridWorldStylePreset } from '../data/cc0KitCatalog';
 import { streamFor } from './rng';
 import type { InfiniteWorldSampler } from './worldSampler';
@@ -605,7 +606,7 @@ function extractAsset(url: string, scene: THREE.Object3D): LoadedPropAsset {
 export function loadPropAsset(url: string): Promise<LoadedPropAsset> {
   const hit = assetCache.get(url);
   if (hit) return hit;
-  sharedLoader ??= new GLTFLoader();
+  sharedLoader ??= createDracoGltfLoader();
   const loader = sharedLoader;
   const promise = loader
     .loadAsync(url)

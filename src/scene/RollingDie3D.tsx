@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createDracoGltfLoader } from './dracoGltfLoader';
 import { CustomDieDefinition } from '../engine/types';
 import { buildProceduralDieTexture } from '../engine/diceEngine';
 import { useGameEngineStore } from '../store/useGameEngineStore';
@@ -66,7 +66,7 @@ export function RollingDie3D({
       setLoadedGlb(null);
       return;
     }
-    const loader = new GLTFLoader();
+    const loader = createDracoGltfLoader();
     loader.load(die.glbUrl, (gltf) => {
       const root = gltf.scene.clone(true);
       const box = new THREE.Box3().setFromObject(root);

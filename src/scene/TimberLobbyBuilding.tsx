@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ThreeEvent, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createDracoGltfLoader } from './dracoGltfLoader';
 import {
   TAVERN_DOOR_HINGE_SIGN,
   TavernDoorId,
@@ -52,7 +52,7 @@ function loadGlbScene(url: string): Promise<THREE.Group> {
   const inflight = loadPromises[url];
   if (inflight) return inflight;
 
-  const loader = new GLTFLoader();
+  const loader = createDracoGltfLoader();
   const promise = new Promise<THREE.Group>((resolve, reject) => {
     loader.load(
       url,

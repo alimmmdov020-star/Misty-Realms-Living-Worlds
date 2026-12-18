@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { createDracoGltfLoader } from './dracoGltfLoader';
 import {
   applyFaceTextureToObject,
   FaceTextureOverrides,
@@ -23,7 +24,7 @@ let sharedGltfLoader: GLTFLoader | null = null;
 
 function getGltfLoader(): GLTFLoader {
   if (!sharedGltfLoader) {
-    sharedGltfLoader = new GLTFLoader();
+    sharedGltfLoader = createDracoGltfLoader();
   }
   return sharedGltfLoader;
 }

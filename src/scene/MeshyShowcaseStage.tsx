@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createDracoGltfLoader } from './dracoGltfLoader';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { ShowcaseModelItem } from '../data/meshyShowcaseCatalog';
@@ -311,7 +311,7 @@ function LocalUploadedGlbModel({
     let cancelled = false;
     onLoadingChange?.(true);
 
-    const loader = new GLTFLoader();
+    const loader = createDracoGltfLoader();
     loader.parse(
       buffer.slice(0),
       '',
